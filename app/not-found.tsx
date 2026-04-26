@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/button-link";
+﻿import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export default function NotFound() {
@@ -7,7 +7,7 @@ export default function NotFound() {
       <EmptyState
         icon="404"
         title="Bu sayfa bulunamadı."
-        description="Bağlantı eski olabilir ya da içerik artık burada olmayabilir."
+        description="Bağlantı eski olabilir ya da içerik taşınmış olabilir."
         action={<ButtonLink href="/">Ana Sayfaya Dön</ButtonLink>}
       />
     </div>

@@ -1,0 +1,72 @@
+﻿import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CreatePostForm } from "@/components/feed/create-post-form";
+import { FeedTimeline } from "@/components/feed/feed-timeline";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { formatZodiacSign } from "@/lib/format/astrova";
+import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
+import { getRoomDescription } from "@/lib/queries/astrology";
+import { getFeedPage } from "@/lib/queries/community";
+import { getCurrentUserProfile } from "@/lib/queries/profiles";
+
+type PageProps = {
+  params: Promise<{ burc: string }>;
+};
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { burc } = await params;
+  return {
+    title: `${formatZodiacSign(burc)} Odası`,
+  };
+}
+
+export default async function RoomDetailPage({ params }: PageProps) {
+  const { burc } = await params;
+  if (!zodiacSigns.includes(burc as ZodiacSign)) {
+    notFound();
+  }
+
+  const sign = burc as ZodiacSign;
+  const [currentProfile, feedPage] = await Promise.all([
+    getCurrentUserProfile(),
+    getFeedPage({ roomSign: sign }),
+  ]);
+
+  return (
+    <div className="page-stack">
+      <header className="page-header">
+        <span className="eyebrow">{formatZodiacSign(sign)} Odası</span>
+        <h1 className="page-title">{formatZodiacSign(sign)} odası</h1>
+        <p className="page-copy">{getRoomDescription(sign)}</p>
+      </header>
+
+      <div className="inline-actions">
+        <ButtonLink href="/analiz">Detaylı analiz al</ButtonLink>
+        <ButtonLink href="/odalar" variant="ghost">
+          Tüm odalar
+        </ButtonLink>
+      </div>
+
+      {currentProfile ? (
+        <CreatePostForm
+          currentProfile={currentProfile}
+          roomSign={sign}
+          promptTitle="Bugün bu odada neler konuşuluyor?"
+        />
+      ) : (
+        <EmptyState
+          icon="AUTH"
+          title="Bu odada paylaşım yapmak için giriş yap."
+          description="Giriş yaptıktan sonra odada hemen paylaşım yapabilirsin."
+        />
+      )}
+
+      <FeedTimeline
+        initialPage={feedPage}
+        isAuthenticated={Boolean(currentProfile)}
+        roomSign={sign}
+      />
+    </div>
+  );
+}

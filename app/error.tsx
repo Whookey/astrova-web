@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -13,7 +13,7 @@ export default function GlobalError({
       <EmptyState
         icon="ERR"
         title="Bir şeyler ters gitti."
-        description="Sayfa yüklenemedi. İstersen tekrar deneyebilirsin."
+        description="Sayfa açılamadı. İstersen tekrar deneyebilirsin."
         action={
           <button className="button" type="button" onClick={reset}>
             Tekrar dene

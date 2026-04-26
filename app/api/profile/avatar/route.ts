@@ -1,6 +1,6 @@
-import path from "node:path";
-import { NextResponse } from "next/server";
+﻿import path from "node:path";
 import { revalidatePath } from "next/cache";
+import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { assertAvatarFile } from "@/lib/profile/validation";
 
@@ -13,10 +13,7 @@ const extensionByMime: Record<string, string> = {
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
-      { status: 503 },
-    );
+    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
   }
 
   const {
@@ -24,7 +21,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
   }
 
   try {
@@ -32,7 +29,7 @@ export async function POST(request: Request) {
     const fileEntry = formData.get("avatar");
 
     if (!(fileEntry instanceof File)) {
-      return NextResponse.json({ error: "Profil fotoğrafı gerekli." }, { status: 400 });
+      return apiFailure("AVATAR_REQUIRED", "Profil fotoğrafı seçmelisin.", 400);
     }
 
     assertAvatarFile(fileEntry);
@@ -59,10 +56,7 @@ export async function POST(request: Request) {
       data: { publicUrl },
     } = supabase.storage.from("avatars").getPublicUrl(storagePath);
 
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ avatar_url: publicUrl })
-      .eq("id", user.id);
+    const { error: profileError } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", user.id);
 
     if (profileError) {
       throw profileError;
@@ -80,13 +74,13 @@ export async function POST(request: Request) {
       revalidatePath(`/u/${String(refreshedProfile.username)}`);
     }
 
-    return NextResponse.json({ avatarUrl: publicUrl });
+    return apiSuccess({ avatarUrl: publicUrl });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Profil fotoğrafı yüklenemedi.",
-      },
-      { status: 400 },
-    );
+    console.error("avatar upload failed", {
+      scope: "api_profile_avatar_post",
+      userId: user.id,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return apiFailure("AVATAR_UPLOAD_FAILED", "Profil fotoğrafı yüklenemedi. Tekrar deneyebilirsin.", 400);
   }
 }

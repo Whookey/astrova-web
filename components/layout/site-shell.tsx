@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { Suspense } from "react";
+﻿import Link from "next/link";
 import { getCurrentUserProfile } from "@/lib/queries/profiles";
+import { NotificationsPopover } from "@/components/notifications/notifications-popover";
 import { MobileNav } from "./mobile-nav";
-import { SignOutButton } from "./sign-out-button";
+import { ProfileMenu } from "./profile-menu";
 
 export async function SiteShell({
   children,
@@ -27,29 +27,24 @@ export async function SiteShell({
             </span>
           </Link>
           <nav className="shell__nav" aria-label="Ana gezinme">
-            <Link className="button--muted" href="/gunluk-burcum">
-              Günlük Yorum
+            <Link className="button--muted" href="/">
+              Ana Sayfa
             </Link>
             <Link className="button--muted" href="/odalar">
               Burç Odaları
             </Link>
-            <Link className="button--muted" href="/analiz">
-              Detaylı Analiz
-            </Link>
             <Link className="button--muted" href="/topluluk">
               Topluluk
             </Link>
-            <Link className="button--muted" href="/bildirimler">
-              Bildirimler
+            <Link className="button--muted" href="/analiz">
+              Detaylı Analiz
             </Link>
+          </nav>
+          <div className="shell__actions">
             {currentProfile ? (
               <>
-                <Link className="button--ghost" href={`/u/${currentProfile.username}`}>
-                  Profil
-                </Link>
-                <Suspense fallback={null}>
-                  <SignOutButton />
-                </Suspense>
+                <NotificationsPopover />
+                <ProfileMenu username={currentProfile.username} />
               </>
             ) : (
               <>
@@ -61,7 +56,7 @@ export async function SiteShell({
                 </Link>
               </>
             )}
-          </nav>
+          </div>
         </div>
       </header>
       <main id="main-content" className="shell__content">
@@ -70,13 +65,12 @@ export async function SiteShell({
       <footer className="shell__footer">
         <div className="footer-card footer-card--split">
           <p className="muted">
-            Günlük yorumunu oku, Burç Odaları&apos;na katıl ve arkadaşlarınla aynı hesap
-            üzerinden devam et.
+            Günlük yorumunu oku, Burç Odaları’na katıl ve toplulukla bağlantıda kal.
           </p>
-          <p className="tiny-copy">Özel alanlar korunur ve arama motorlarına açılmaz.</p>
+          <p className="tiny-copy">Hesabınla ilgili alanlar yalnızca giriş yapanlara açıktır.</p>
         </div>
       </footer>
-      <MobileNav currentUsername={currentProfile?.username ?? null} />
+      <MobileNav />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -9,6 +9,28 @@ import {
   ensureUsernameAvailable,
   getZodiacSignFromBirthDate,
 } from "@/lib/supabase/auth";
+
+function toFriendlyRegisterError(message: string) {
+  const value = message.toLowerCase();
+
+  if (value.includes("already") || value.includes("dolu") || value.includes("username")) {
+    return "Bu kullanıcı adı dolu. Farklı bir ad deneyebilirsin.";
+  }
+
+  if (value.includes("password")) {
+    return "Şifren en az 8 karakter olmalı.";
+  }
+
+  if (value.includes("email") && value.includes("invalid")) {
+    return "E-posta adresini kontrol et.";
+  }
+
+  if (value.includes("rate") || value.includes("too many")) {
+    return "Çok sık denedin. Birazdan tekrar deneyebilirsin.";
+  }
+
+  return "Kayıt tamamlanamadı. Bilgileri kontrol edip tekrar dene.";
+}
 
 export function RegisterForm({
   nextPath,
@@ -84,7 +106,8 @@ export function RegisterForm({
         setMessage("Hesabın oluşturuldu. Devam etmek için e-postanı doğrula.");
       }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Kayıt tamamlanamadı.");
+      const rawMessage = submitError instanceof Error ? submitError.message : "";
+      setError(toFriendlyRegisterError(rawMessage));
     } finally {
       setBusy(false);
     }
@@ -164,7 +187,7 @@ export function RegisterForm({
           onChange={(event) => setBio(event.target.value)}
         />
       </div>
-      <p className="field-hint">Bilgilerin Astrova hesabına kaydedilir.</p>
+      <p className="field-hint">Bilgilerin hesabına kaydedilir.</p>
       {!publicEnvAvailable ? (
         <p className="message--error">Kayıt şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>
       ) : null}

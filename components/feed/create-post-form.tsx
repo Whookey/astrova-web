@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -66,13 +66,23 @@ export function CreatePostForm({
       });
 
       const payload = (await response.json()) as {
-        error?: string;
+        success?: boolean;
+        data?: {
+          post?: AstroPost;
+          warning?: string | null;
+        } | null;
+        error?: { message?: string } | string;
         post?: AstroPost;
         warning?: string | null;
       };
 
-      if (!response.ok || !payload.post) {
-        throw new Error(payload.error ?? "Paylaşım gönderilemedi.");
+      const post = payload.data?.post ?? payload.post;
+      const warning = payload.data?.warning ?? payload.warning ?? null;
+      const messageFromApi =
+        typeof payload.error === "string" ? payload.error : payload.error?.message;
+
+      if (!response.ok || !post) {
+        throw new Error(messageFromApi ?? "Paylaşım yapılamadı. Metnin kaybolmadı, tekrar deneyebilirsin.");
       }
 
       setContent("");
@@ -80,14 +90,15 @@ export function CreatePostForm({
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-      onPostCreated?.(payload.post);
-      setMessage(
-        payload.warning ??
-          (roomSign ? "Paylaşım Burç Odası'nda yayında." : "Paylaşımın akışta yayında."),
-      );
+      onPostCreated?.(post);
+      setMessage(warning ?? (roomSign ? "Paylaşımın odada yayında." : "Paylaşımın akışta yayında."));
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Paylaşım gönderilemedi.");
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Paylaşım yapılamadı. Metnin kaybolmadı, tekrar deneyebilirsin.",
+      );
     } finally {
       setBusy(false);
     }

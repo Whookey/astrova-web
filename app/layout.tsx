@@ -1,7 +1,16 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
-import { SiteShell } from "@/components/layout/site-shell";
-import { publicSiteUrl } from "@/lib/config/env";
+import Script from "next/script";
+import {
+  publicBingSiteVerification,
+  publicClarityProjectId,
+  publicEnableAds,
+  publicAdsenseClientId,
+  publicGaMeasurementId,
+  publicGoogleSiteVerification,
+  publicSiteUrl,
+  sentryDsn,
+} from "@/lib/config/env";
 import "./globals.css";
 
 const headingFont = Space_Grotesk({
@@ -20,16 +29,14 @@ export const metadata: Metadata = {
     default: "Astrova | Burç Temalı Sosyal Topluluk",
     template: "%s | Astrova",
   },
-  description:
-    "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni göster.",
+  description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
   applicationName: "Astrova",
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "Astrova | Burç Temalı Sosyal Topluluk",
-    description:
-      "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni göster.",
+    description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
     url: publicSiteUrl,
     siteName: "Astrova",
     type: "website",
@@ -37,8 +44,15 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Astrova | Burç Temalı Sosyal Topluluk",
-    description:
-      "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni göster.",
+    description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
+  },
+  verification: {
+    google: publicGoogleSiteVerification || undefined,
+    other: publicBingSiteVerification
+      ? {
+          "msvalidate.01": publicBingSiteVerification,
+        }
+      : undefined,
   },
 };
 
@@ -52,13 +66,39 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="tr"
-      className={`${headingFont.variable} ${bodyFont.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="tr" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
       <body>
-        <SiteShell>{children}</SiteShell>
+        {publicGaMeasurementId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${publicGaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${publicGaMeasurementId}');`}
+            </Script>
+          </>
+        ) : null}
+        {publicClarityProjectId ? (
+          <Script id="clarity-init" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${publicClarityProjectId}");`}
+          </Script>
+        ) : null}
+        {sentryDsn ? (
+          <Script id="sentry-public-dsn" strategy="afterInteractive">
+            {`window.__ASTROVA_SENTRY_DSN__='${sentryDsn}';`}
+          </Script>
+        ) : null}
+        {publicEnableAds && publicAdsenseClientId ? (
+          <Script
+            id="adsense-loader"
+            strategy="afterInteractive"
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publicAdsenseClientId}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+        {children}
       </body>
     </html>
   );

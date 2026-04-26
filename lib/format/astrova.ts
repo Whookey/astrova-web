@@ -43,13 +43,21 @@ export function formatPostKind(kind: AstroPost["kind"]) {
 export function formatNotificationKind(kind: AstroNotification["kind"]) {
   switch (kind) {
     case "like":
+    case "post_like":
       return "Beğeni";
     case "comment":
+    case "post_comment":
       return "Yorum";
     case "reply":
       return "Yanıt";
     case "follow":
+    case "friend_request":
+    case "friend_accept":
       return "Arkadaşlık";
+    case "analysis_ready":
+      return "Analiz";
+    case "mention":
+      return "Bahsetme";
     case "badge":
       return "Rozet";
     case "level_up":
@@ -69,13 +77,22 @@ export function formatNotificationBody(notification: AstroNotification) {
 
   switch (notification.kind) {
     case "like":
+    case "post_like":
       return customBody || `${actor} paylaşımını beğendi.`;
     case "comment":
+    case "post_comment":
       return customBody || `${actor} paylaşımına yorum yaptı.`;
     case "reply":
       return customBody || `${actor} yorumuna yanıt verdi.`;
     case "follow":
+    case "friend_request":
       return customBody || `${actor} sana arkadaşlık isteği gönderdi.`;
+    case "friend_accept":
+      return customBody || `${actor} arkadaşlık isteğini kabul etti.`;
+    case "analysis_ready":
+      return customBody || "Detaylı analizin hazır.";
+    case "mention":
+      return customBody || `${actor} senden bir paylaşımda bahsetti.`;
     case "badge":
       return customBody || "Yeni bir rozet kazandın.";
     case "level_up":

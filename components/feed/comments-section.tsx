@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -15,11 +15,7 @@ type CommentsSectionProps = {
   currentProfile: AstroProfile | null;
 };
 
-export function CommentsSection({
-  postId,
-  initialPage,
-  currentProfile,
-}: Readonly<CommentsSectionProps>) {
+export function CommentsSection({ postId, initialPage, currentProfile }: Readonly<CommentsSectionProps>) {
   const router = useRouter();
   const [comments, setComments] = useState(initialPage.comments);
   const [hasMore, setHasMore] = useState(initialPage.hasMore);
@@ -134,12 +130,9 @@ export function CommentsSection({
                 <div className="author-row">
                   <PostAvatar profile={comment.author ?? null} className="avatar avatar--comment" />
                   <div className="author-copy">
-                    <strong className="author-name">
-                      {comment.author?.display_name ?? "Astrova kullanıcısı"}
-                    </strong>
+                    <strong className="author-name">{comment.author?.display_name ?? "Astrova kullanıcısı"}</strong>
                     <span className="comment-meta">
-                      @{comment.author?.username ?? "unknown"} / {formatZodiacSign(comment.author?.zodiac_sign)} /{" "}
-                      Seviye {comment.author?.star_level ?? 1} /{" "}
+                      @{comment.author?.username ?? "unknown"} / {formatZodiacSign(comment.author?.zodiac_sign)} / Seviye {comment.author?.star_level ?? 1} /{" "}
                       <time dateTime={comment.created_at} title={formatDateTime(comment.created_at)}>
                         {formatRelativeDate(comment.created_at)}
                       </time>
@@ -169,11 +162,7 @@ export function CommentsSection({
       ) : null}
 
       {!currentProfile ? (
-        <EmptyState
-          icon="AUTH"
-          title="Yorum yapmak için giriş yap."
-          description="Okuyabilirsin, yorum için hesabınla devam etmen gerekir."
-        />
+        <EmptyState icon="AUTH" title="Yorum yapmak için giriş yap." description="Okuyabilirsin, yorum için hesabınla devam et." />
       ) : (
         <form className="card comment-form" onSubmit={handleSubmit}>
           <div className="field">

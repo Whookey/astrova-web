@@ -120,12 +120,14 @@ export type DailyHoroscopeSummary = {
   headline: string | null;
   short_summary: string | null;
   energy_hint: string | null;
+  is_fallback?: boolean;
 };
 
 export type DailyHoroscopeAnalysis = {
   user_id: string;
   date_key: string;
   zodiac_sign: ZodiacSign;
+  analysis_type?: "free" | "premium";
   general: string;
   love: string;
   money: string;

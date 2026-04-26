@@ -1,4 +1,4 @@
-import {
+﻿import {
   type DailyHoroscopeAnalysis,
   type DailyHoroscopeSummary,
   type ZodiacRoomSummary,
@@ -7,24 +7,48 @@ import {
 } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getDateKey } from "@/lib/time/date-key";
 
 const roomDescriptions: Record<ZodiacSign, string> = {
-  aries: "Cesaret dolu Koç enerjisinin paylaşımları burada toplanır.",
+  aries: "Cesur Koç enerjisinin paylaşımları burada toplanır.",
   taurus: "Boğa odasında huzur, güven ve keyifli sohbetler öne çıkar.",
-  gemini: "İkizler odasında merak, sohbet ve hızlı fikir akışı eksik olmaz.",
-  cancer: "Yengeç odası duyguları, sezgileri ve yakın bağları konuşur.",
-  leo: "Aslan odası görünürlük, özgüven ve yaratıcı ifade alanıdır.",
-  virgo: "Başak odasında düzenli, ince düşünülmüş ve faydalı paylaşımlar öne çıkar.",
+  gemini: "İkizler odasında merak ve hızlı fikir akışı eksik olmaz.",
+  cancer: "Yengeç odasında duygular, sezgiler ve yakın bağlar konuşulur.",
+  leo: "Aslan odası görünürlük, özgüven ve yaratıcılık alanıdır.",
+  virgo: "Başak odasında düzenli ve faydalı paylaşımlar öne çıkar.",
   libra: "Terazi odası uyum, ilişkiler ve estetik bakışla şekillenir.",
   scorpio: "Akrep odasında derinlik, dönüşüm ve güçlü sezgiler konuşulur.",
   sagittarius: "Yay odası keşif, macera ve büyük resmi sevenleri buluşturur.",
-  capricorn: "Oğlak odasında hedefler, sabır ve kalıcı ilerleme ön plandadır.",
+  capricorn: "Oğlak odasında hedefler, sabır ve kalıcı ilerleme öndedir.",
   aquarius: "Kova odası özgün fikirleri ve topluluk vizyonunu bir araya getirir.",
   pisces: "Balık odası sezgi, ilham ve duygusal akışla doludur.",
 };
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+const fallbackEnergyBySign: Record<ZodiacSign, string> = {
+  aries: "Hızlı ve cesur",
+  taurus: "Sakin ve dengeli",
+  gemini: "Meraklı ve canlı",
+  cancer: "Duygusal ve sezgisel",
+  leo: "Güçlü ve görünür",
+  virgo: "Düzenli ve net",
+  libra: "Uyumlu ve zarif",
+  scorpio: "Derin ve odaklı",
+  sagittarius: "Özgür ve neşeli",
+  capricorn: "Kararlı ve sabırlı",
+  aquarius: "Yenilikçi ve özgün",
+  pisces: "Yumuşak ve ilhamlı",
+};
+
+function fallbackSummary(sign: ZodiacSign, dateKey: string): DailyHoroscopeSummary {
+  return {
+    zodiac_sign: sign,
+    date: dateKey,
+    headline: `${formatZodiacSign(sign)} için kısa özet`,
+    short_summary:
+      "Bugün acele etmeden ilerle. Küçük ama net adımlar gününü daha rahat hale getirir.",
+    energy_hint: fallbackEnergyBySign[sign],
+    is_fallback: true,
+  };
 }
 
 export async function getDailyHoroscopeSummary(sign: ZodiacSign | null | undefined) {
@@ -32,30 +56,41 @@ export async function getDailyHoroscopeSummary(sign: ZodiacSign | null | undefin
     return null;
   }
 
+  const dateKey = getDateKey();
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return null;
+    return fallbackSummary(sign, dateKey);
   }
 
-  const { data } = await supabase
-    .from("daily_horoscopes")
-    .select("zodiac_sign,date,headline,short_summary,energy_hint")
-    .eq("zodiac_sign", sign)
-    .eq("date", todayKey())
-    .limit(1)
-    .maybeSingle();
+  try {
+    const { data } = await supabase
+      .from("daily_horoscopes")
+      .select("zodiac_sign,date,headline,short_summary,energy_hint")
+      .eq("zodiac_sign", sign)
+      .eq("date", dateKey)
+      .limit(1)
+      .maybeSingle();
 
-  if (!data) {
-    return null;
+    if (!data) {
+      return fallbackSummary(sign, dateKey);
+    }
+
+    return {
+      zodiac_sign: data.zodiac_sign as ZodiacSign,
+      date: String(data.date),
+      headline: (data.headline as string | null | undefined) ?? null,
+      short_summary: (data.short_summary as string | null | undefined) ?? null,
+      energy_hint: (data.energy_hint as string | null | undefined) ?? null,
+      is_fallback: false,
+    } satisfies DailyHoroscopeSummary;
+  } catch (error) {
+    console.error("daily horoscope fetch failed", {
+      scope: "getDailyHoroscopeSummary",
+      sign,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return fallbackSummary(sign, dateKey);
   }
-
-  return {
-    zodiac_sign: data.zodiac_sign as ZodiacSign,
-    date: String(data.date),
-    headline: (data.headline as string | null | undefined) ?? null,
-    short_summary: (data.short_summary as string | null | undefined) ?? null,
-    energy_hint: (data.energy_hint as string | null | undefined) ?? null,
-  } satisfies DailyHoroscopeSummary;
 }
 
 export async function getOwnDetailedAnalysis(sign: ZodiacSign | null | undefined) {
@@ -78,9 +113,9 @@ export async function getOwnDetailedAnalysis(sign: ZodiacSign | null | undefined
 
   const { data } = await supabase
     .from("daily_horoscope_analyses")
-    .select("user_id,date_key,zodiac_sign,general,love,money,career,social,advice,generated_at")
+    .select("user_id,date_key,zodiac_sign,analysis_type,general,love,money,career,social,advice,generated_at")
     .eq("user_id", user.id)
-    .eq("date_key", todayKey())
+    .eq("date_key", getDateKey())
     .limit(1)
     .maybeSingle();
 
@@ -92,6 +127,7 @@ export async function getOwnDetailedAnalysis(sign: ZodiacSign | null | undefined
     user_id: String(data.user_id),
     date_key: String(data.date_key),
     zodiac_sign: data.zodiac_sign as ZodiacSign,
+    analysis_type: (data.analysis_type as "free" | "premium" | undefined) ?? "free",
     general: String(data.general ?? ""),
     love: String(data.love ?? ""),
     money: String(data.money ?? ""),
@@ -114,7 +150,7 @@ export async function getZodiacRoomSummaries(): Promise<ZodiacRoomSummary[]> {
     }));
   }
 
-  const today = todayKey();
+  const today = getDateKey();
   const countsAndPreviews = await Promise.all(
     zodiacSigns.map(async (sign) => {
       const [{ count }, { data: horoscope }] = await Promise.all([

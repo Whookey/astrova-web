@@ -1,9 +1,19 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 export function SignOutButton() {
+  return <SignOutButtonInner />;
+}
+
+export function SignOutButtonInner({
+  className = "button--muted",
+  label = "Çıkış Yap",
+}: Readonly<{
+  className?: string;
+  label?: string;
+}>) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -16,8 +26,8 @@ export function SignOutButton() {
   }
 
   return (
-    <button className="button--muted" type="button" onClick={handleSignOut}>
-      Çıkış Yap
+    <button className={className} type="button" onClick={handleSignOut}>
+      {label}
     </button>
   );
 }

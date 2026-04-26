@@ -1,7 +1,7 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { getFeedPage, getPostById } from "@/lib/queries/community";
 import type { ZodiacSign } from "@/lib/domain/astrova";
 import {
@@ -66,16 +66,13 @@ export async function GET(request: Request) {
     roomSign: roomSign ? (roomSign as ZodiacSign) : null,
   });
 
-  return NextResponse.json(page);
+  return apiSuccess(page);
 }
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
-      { status: 503 },
-    );
+    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
   }
 
   const {
@@ -83,7 +80,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
+    return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
   }
 
   try {
@@ -181,14 +178,14 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError || !insertedPost?.id) {
-      throw insertError ?? new Error("Paylaşım oluşturulamadı.");
+      throw new Error("POST_INSERT_FAILED");
     }
 
     await syncHashtagsForPost(String(insertedPost.id), postInput.body);
 
     const post = await getPostById(String(insertedPost.id));
     if (!post) {
-      throw new Error("Paylaşım hazırlandı ama yeniden yüklenemedi.");
+      throw new Error("POST_FETCH_AFTER_CREATE_FAILED");
     }
 
     revalidatePath("/");
@@ -203,13 +200,31 @@ export async function POST(request: Request) {
       revalidatePath(`/u/${post.author.username}`);
     }
 
-    return NextResponse.json({ post, warning }, { status: 201 });
+    return apiSuccess({ post, warning }, 201);
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Paylaşım gönderilemedi.",
-      },
-      { status: 400 },
-    );
+    const rawMessage = error instanceof Error ? error.message : "unknown_error";
+    console.error("post create failed", {
+      scope: "api_posts_post",
+      userId: user.id,
+      error: rawMessage,
+    });
+
+    if (
+      rawMessage.includes("500 karakter") ||
+      rawMessage.includes("Boş gönderi") ||
+      rawMessage.includes("between 1 and 500")
+    ) {
+      return apiFailure("INVALID_POST_BODY", "Paylaşım metnini kontrol et ve tekrar dene.", 400);
+    }
+
+    if (rawMessage.includes("8 MB") || rawMessage.includes("JPG, PNG veya WebP")) {
+      return apiFailure("INVALID_IMAGE", rawMessage, 400);
+    }
+
+    if (rawMessage.includes("rate_limited")) {
+      return apiFailure("RATE_LIMITED", "Çok hızlı paylaşım yaptın. Biraz sonra tekrar dene.", 429);
+    }
+
+    return apiFailure("POST_CREATE_FAILED", "Paylaşım gönderilemedi. Tekrar deneyebilirsin.", 400);
   }
 }

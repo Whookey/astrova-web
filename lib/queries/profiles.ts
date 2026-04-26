@@ -411,6 +411,44 @@ export async function getPostsForProfile(username: string): Promise<AstroPost[]>
   }));
 }
 
+export async function getFriendsForProfile(
+  username: string,
+  limit = 24,
+): Promise<AstroProfile[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return [];
+  }
+
+  const profile = await getProfileByUsername(username);
+  if (!profile) {
+    return [];
+  }
+
+  const { data } = await supabase
+    .from("friendships")
+    .select("requester_id,addressee_id")
+    .eq("status", "accepted")
+    .or(`requester_id.eq.${profile.id},addressee_id.eq.${profile.id}`)
+    .limit(Math.max(1, Math.min(80, limit)));
+
+  const friendIds = [...new Set((data ?? []).map((row) => {
+    const requesterId = String(row.requester_id ?? "");
+    const addresseeId = String(row.addressee_id ?? "");
+    return requesterId === profile.id ? addresseeId : requesterId;
+  }).filter(Boolean))];
+
+  if (friendIds.length === 0) {
+    return [];
+  }
+
+  const profilesById = await getProfilesByIds(supabase, friendIds);
+  return friendIds
+    .map((id) => profilesById.get(id))
+    .filter((item): item is AstroProfile => Boolean(item))
+    .slice(0, limit);
+}
+
 export async function getDiscoverProfiles(limit = 5): Promise<AstroProfile[]> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import type {
@@ -12,6 +12,24 @@ type Props = {
   summary: DailyHoroscopeSummary | null;
   initialAnalysis: DailyHoroscopeAnalysis | null;
 };
+
+function toFriendlyAnalysisError(message: string) {
+  const value = message.toLowerCase();
+
+  if (value.includes("giriş") || value.includes("unauthorized")) {
+    return "Devam etmek için giriş yapmalısın.";
+  }
+
+  if (value.includes("burç") || value.includes("zodiac")) {
+    return "Burç bilgini kontrol edip tekrar dene.";
+  }
+
+  if (value.includes("servis") || value.includes("unavailable") || value.includes("function")) {
+    return "Analiz şu an kullanılamıyor. Birazdan tekrar deneyebilirsin.";
+  }
+
+  return "Analiz oluşturulamadı. Birazdan tekrar deneyebilirsin.";
+}
 
 export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Readonly<Props>) {
   const [analysis, setAnalysis] = useState(initialAnalysis);
@@ -32,21 +50,22 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
       });
 
       const payload = (await response.json()) as {
-        error?: string;
+        success?: boolean;
+        data?: { analysis?: DailyHoroscopeAnalysis } | null;
+        error?: { message?: string } | string;
         analysis?: DailyHoroscopeAnalysis;
       };
+      const analysisFromApi = payload.data?.analysis ?? payload.analysis;
+      const messageFromApi = typeof payload.error === "string" ? payload.error : payload.error?.message;
 
-      if (!response.ok || !payload.analysis) {
-        throw new Error(payload.error ?? "Analiz şu anda hazırlanamadı. Biraz sonra tekrar dene.");
+      if (!response.ok || !analysisFromApi) {
+        throw new Error(messageFromApi ?? "Analiz oluşturulamadı. Birazdan tekrar deneyebilirsin.");
       }
 
-      setAnalysis(payload.analysis);
+      setAnalysis(analysisFromApi);
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Analiz şu anda hazırlanamadı. Biraz sonra tekrar dene.",
-      );
+      const rawMessage = requestError instanceof Error ? requestError.message : "";
+      setError(toFriendlyAnalysisError(rawMessage));
     } finally {
       setBusy(false);
     }
@@ -58,15 +77,22 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
         <div className="section-row">
           <div className="page-stack">
             <strong className="author-name">Detaylı yorum</strong>
-            <span className="muted">
-              {summary?.headline || "Bugünün enerjisine biraz daha yakından bak."}
-            </span>
+            <span className="muted">{summary?.headline || "Bugünün enerjisine daha yakından bak."}</span>
           </div>
           <button className="button" type="button" onClick={handleGenerate} disabled={busy}>
             {busy ? "Hazırlanıyor..." : analysis ? "Yenile" : "Analizi Başlat"}
           </button>
         </div>
-        {error ? <p className="message--error">{error}</p> : null}
+        {error ? (
+          <div className="page-stack">
+            <p className="message--error">{error}</p>
+            <div className="inline-actions">
+              <button className="button--muted" type="button" onClick={handleGenerate} disabled={busy}>
+                Tekrar Dene
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {analysis ? (

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
@@ -63,17 +63,25 @@ export function ProfileEditForm({
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      const payload = (await response.json().catch(() => null)) as
+        | {
+            success?: boolean;
+            error?: { message?: string } | string;
+          }
+        | null;
+
+      const messageFromApi =
+        typeof payload?.error === "string" ? payload.error : payload?.error?.message;
 
       if (!response.ok) {
-        throw new Error(payload?.error ?? "Profil kaydedilemedi.");
+        throw new Error(messageFromApi ?? "Profil güncellenemedi.");
       }
 
       setState({ error: null, success: "Profil güncellendi." });
       router.refresh();
     } catch (error) {
       setState({
-        error: error instanceof Error ? error.message : "Profil kaydedilemedi.",
+        error: error instanceof Error ? error.message : "Profil güncellenemedi.",
         success: null,
       });
     } finally {
@@ -100,14 +108,18 @@ export function ProfileEditForm({
       });
 
       const payload = (await response.json().catch(() => null)) as
-        | { error?: string; avatarUrl?: string }
+        | { success?: boolean; data?: { avatarUrl?: string }; error?: { message?: string } | string }
         | null;
 
-      if (!response.ok || !payload?.avatarUrl) {
-        throw new Error(payload?.error ?? "Profil fotoğrafı yüklenemedi.");
+      const messageFromApi =
+        typeof payload?.error === "string" ? payload.error : payload?.error?.message;
+      const nextAvatarUrl = payload?.data?.avatarUrl;
+
+      if (!response.ok || !nextAvatarUrl) {
+        throw new Error(messageFromApi ?? "Profil fotoğrafı yüklenemedi.");
       }
 
-      setAvatarUrl(payload.avatarUrl);
+      setAvatarUrl(nextAvatarUrl);
       setState({ error: null, success: "Profil fotoğrafın güncellendi." });
       router.refresh();
     } catch (error) {
@@ -195,10 +207,8 @@ export function ProfileEditForm({
 
             <div className="meta-row">
               <span className="meta-chip">Burç: {formatZodiacSign(zodiacPreview)}</span>
-              <span className="meta-chip">Yıldız Seviyesi: {profile.star_level}</span>
-              {profile.total_stars !== null ? (
-                <span className="meta-chip">Toplam Yıldız: {profile.total_stars}</span>
-              ) : null}
+              <span className="meta-chip">Seviye: {profile.star_level}</span>
+              {profile.total_stars !== null ? <span className="meta-chip">Yıldız: {profile.total_stars}</span> : null}
             </div>
 
             <div className="field">

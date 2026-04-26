@@ -1,4 +1,4 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+﻿import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { AstroNotification } from "@/lib/domain/astrova";
 
 export async function getCurrentUserNotifications(): Promise<{
@@ -19,7 +19,7 @@ export async function getCurrentUserNotifications(): Promise<{
     return { signedIn: false, unreadCount: 0, notifications: [] };
   }
 
-  const [{ data }, { count }] = await Promise.all([
+  const [{ data, error: listError }, { count, error: countError }] = await Promise.all([
     supabase
       .from("notifications")
       .select(
@@ -34,6 +34,16 @@ export async function getCurrentUserNotifications(): Promise<{
       .eq("user_id", user.id)
       .is("read_at", null),
   ]);
+
+  if (listError || countError) {
+    console.error("notification fetch failed", {
+      scope: "queries_notifications",
+      userId: user.id,
+      listError: listError?.message ?? null,
+      countError: countError?.message ?? null,
+    });
+    throw listError ?? countError;
+  }
 
   const notifications = (data ?? []).map((row) => {
     const actor = row.actor as

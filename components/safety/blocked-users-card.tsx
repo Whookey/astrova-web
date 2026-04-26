@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -65,12 +65,7 @@ export function BlockedUsersCard({
                 </div>
               </div>
               <div className="inline-actions">
-                <button
-                  className="button"
-                  type="button"
-                  disabled={busyId === user.id}
-                  onClick={() => handleUnblock(user)}
-                >
+                <button className="button" type="button" disabled={busyId === user.id} onClick={() => handleUnblock(user)}>
                   {busyId === user.id ? "Kaydediliyor..." : "Engeli Kaldır"}
                 </button>
               </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,16 +8,20 @@ import { formatRelativeDate } from "@/lib/format/date";
 import { formatNotificationBody, formatNotificationKind } from "@/lib/format/astrova";
 
 function hrefForNotification(notification: AstroNotification) {
-  if (notification.kind === "follow" && notification.actor?.username) {
+  if (["follow", "friend_request", "friend_accept"].includes(notification.kind) && notification.actor?.username) {
     return `/u/${notification.actor.username}`;
   }
 
   if (
-    ["like", "comment", "reply"].includes(notification.kind) &&
+    ["like", "post_like", "comment", "post_comment", "reply", "mention"].includes(notification.kind) &&
     notification.target_type === "post" &&
     notification.target_id
   ) {
     return `/p/${notification.target_id}`;
+  }
+
+  if (notification.kind === "analysis_ready") {
+    return "/analiz";
   }
 
   return null;
@@ -44,9 +48,13 @@ export function NotificationsList({
       body: JSON.stringify(notificationId ? { notificationId } : {}),
     });
 
-    const payload = (await response.json()) as { error?: string };
+    const payload = (await response.json()) as {
+      success?: boolean;
+      error?: { message?: string } | string;
+    };
+    const messageFromApi = typeof payload.error === "string" ? payload.error : payload.error?.message;
     if (!response.ok) {
-      throw new Error(payload.error ?? "Bildirimler güncellenemedi.");
+      throw new Error(messageFromApi ?? "Bildirimler güncellenemedi.");
     }
   }
 
@@ -70,15 +78,13 @@ export function NotificationsList({
               await markRead();
               router.refresh();
             } catch (submitError) {
-              setError(
-                submitError instanceof Error ? submitError.message : "Bildirimler güncellenemedi.",
-              );
+              setError(submitError instanceof Error ? submitError.message : "Bildirimler güncellenemedi.");
             } finally {
               setMarkingAll(false);
             }
           }}
         >
-          {markingAll ? "Kaydediliyor..." : "Tümünü Okundu Yap"}
+          {markingAll ? "Kaydediliyor..." : "Tümünü okundu yap"}
         </button>
       </div>
 
@@ -87,10 +93,7 @@ export function NotificationsList({
         const unread = notification.read_at === null;
 
         return (
-          <div
-            key={notification.id}
-            className={`card notification-card${unread ? " notification-card--unread" : ""}`}
-          >
+          <div key={notification.id} className={`card notification-card${unread ? " notification-card--unread" : ""}`}>
             <div className="page-stack">
               <div className="post-header">
                 <div className="page-stack">
@@ -122,7 +125,7 @@ export function NotificationsList({
                     Aç
                   </Link>
                 ) : (
-                  <span className="tiny-copy">Bu bildirim burada açılmıyor.</span>
+                  <span className="tiny-copy">Bu bildirim burada açılamıyor.</span>
                 )}
                 {unread ? (
                   <button
@@ -137,16 +140,14 @@ export function NotificationsList({
                         router.refresh();
                       } catch (submitError) {
                         setError(
-                          submitError instanceof Error
-                            ? submitError.message
-                            : "Bildirimler güncellenemedi.",
+                          submitError instanceof Error ? submitError.message : "Bildirimler güncellenemedi.",
                         );
                       } finally {
                         setBusyId(null);
                       }
                     }}
                   >
-                    {busyId === notification.id ? "Kaydediliyor..." : "Okundu Yap"}
+                    {busyId === notification.id ? "Kaydediliyor..." : "Okundu yap"}
                   </button>
                 ) : null}
               </div>

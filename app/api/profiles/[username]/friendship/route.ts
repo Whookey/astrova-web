@@ -36,13 +36,14 @@ async function refreshProfilePaths(username: string) {
 async function createFriendNotification(args: {
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>;
   userId: string;
+  kind: string;
   actorId: string;
   targetId: string;
   body: string;
 }) {
   const { error } = await args.supabase.from("notifications").insert({
     user_id: args.userId,
-    kind: "follow",
+    kind: args.kind,
     actor_id: args.actorId,
     target_type: "profile",
     target_id: args.targetId,
@@ -135,8 +136,9 @@ export async function POST(
       await createFriendNotification({
         supabase,
         userId: targetUserId,
+        kind: "friend_request",
         actorId: user.id,
-        targetId: user.id,
+        targetId: targetUserId,
         body: "Sana arkadaşlık isteği gönderdi.",
       });
 
@@ -165,8 +167,9 @@ export async function POST(
       await createFriendNotification({
         supabase,
         userId: String(existing.requester_id),
+        kind: "friend_accept",
         actorId: user.id,
-        targetId: user.id,
+        targetId: String(existing.requester_id),
         body: "Arkadaşlık isteğini kabul etti.",
       });
 

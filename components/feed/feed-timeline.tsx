@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import type { AstroFeedPage, AstroPost, ZodiacSign } from "@/lib/domain/astrova";
@@ -34,23 +34,25 @@ export function FeedTimeline({
         cache: "no-store",
       });
       const payload = (await response.json()) as {
-        error?: string;
-        posts?: AstroPost[];
-        hasMore?: boolean;
-        nextOffset?: number;
+        success?: boolean;
+        data?: AstroFeedPage | null;
+        error?: { message?: string } | string;
       };
 
-      if (!response.ok || !payload.posts) {
-        throw new Error(payload.error ?? "Akış yüklenemedi.");
+      const messageFromApi =
+        typeof payload.error === "string" ? payload.error : payload.error?.message;
+      const nextPage = payload.data;
+
+      if (!response.ok || !nextPage) {
+        throw new Error(messageFromApi ?? "Akış yüklenemedi.");
       }
 
-      const nextPosts = payload.posts;
       setPosts((current) => [
         ...current,
-        ...nextPosts.filter((post) => !current.some((item) => item.id === post.id)),
+        ...nextPage.posts.filter((post) => !current.some((item) => item.id === post.id)),
       ]);
-      setHasMore(Boolean(payload.hasMore));
-      setNextOffset(Number(payload.nextOffset ?? nextOffset));
+      setHasMore(nextPage.hasMore);
+      setNextOffset(nextPage.nextOffset);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Akış yüklenemedi.");
     } finally {
@@ -63,7 +65,7 @@ export function FeedTimeline({
       <EmptyState
         icon="FEED"
         title={roomSign ? "Bu odada henüz paylaşım yok." : "Henüz paylaşım yok."}
-        description="İlk paylaşımı sen yap."
+        description="İlk paylaşımı sen yapabilirsin."
       />
     );
   }
@@ -81,9 +83,7 @@ export function FeedTimeline({
           </button>
         </div>
       ) : null}
-      {!hasMore && posts.length > 0 ? (
-        <p className="tiny-copy timeline-end">Şimdilik bu kadar.</p>
-      ) : null}
+      {!hasMore && posts.length > 0 ? <p className="tiny-copy timeline-end">Şimdilik bu kadar.</p> : null}
     </div>
   );
 }

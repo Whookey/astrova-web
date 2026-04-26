@@ -22,8 +22,8 @@ export function validateAndSanitizePostInput(input: {
   const body = sanitizePostBody(input.body ?? "");
   const hasImage = Boolean(input.hasImage);
 
-  if (!hasImage && (body.length < 8 || body.length > 500)) {
-    throw new Error("Görsel eklemediğinde gönderin 8 ile 500 karakter arasında olmalı.");
+  if (!hasImage && body.length > 500) {
+    throw new Error("Gönderin en fazla 500 karakter olabilir.");
   }
 
   if (hasImage && body.length > 500) {

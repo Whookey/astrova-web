@@ -1,10 +1,28 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { publicEnvAvailable } from "@/lib/config/env";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signInWithIdentifier } from "@/lib/supabase/auth";
+
+function toFriendlyLoginError(message: string) {
+  const value = message.toLowerCase();
+
+  if (value.includes("invalid login") || value.includes("invalid") || value.includes("credentials")) {
+    return "E-posta/kullanıcı adı veya şifre hatalı.";
+  }
+
+  if (value.includes("email not confirmed") || value.includes("doğrula") || value.includes("confirm")) {
+    return "Önce e-posta adresini doğrulamalısın.";
+  }
+
+  if (value.includes("too many") || value.includes("rate")) {
+    return "Çok sık denedin. Birazdan tekrar deneyebilirsin.";
+  }
+
+  return "Giriş yapılamadı. Bilgilerini kontrol edip tekrar dene.";
+}
 
 export function LoginForm({
   nextPath,
@@ -42,11 +60,12 @@ export function LoginForm({
         password,
       });
       const next = nextPath;
-      setMessage("Giriş yapıldı.");
+      setMessage("Giriş başarılı.");
       router.push(next && next.startsWith("/") ? next : "/");
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Giriş yapılamadı.");
+      const rawMessage = submitError instanceof Error ? submitError.message : "";
+      setError(toFriendlyLoginError(rawMessage));
     } finally {
       setBusy(false);
     }
@@ -79,7 +98,6 @@ export function LoginForm({
           required
         />
       </div>
-      <p className="field-hint">Aynı hesabınla web ve mobilde devam edersin.</p>
       {!publicEnvAvailable ? (
         <p className="message--error">Giriş şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>
       ) : null}

@@ -1,15 +1,12 @@
-import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+﻿import { revalidatePath } from "next/cache";
+import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { validateAndSanitizeProfileInput } from "@/lib/profile/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function PATCH(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
-      { status: 503 },
-    );
+    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
   }
 
   const {
@@ -17,7 +14,7 @@ export async function PATCH(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
+    return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
   }
 
   try {
@@ -47,7 +44,7 @@ export async function PATCH(request: Request) {
     }
 
     if (!currentProfile) {
-      return NextResponse.json({ error: "Profil bulunamadı." }, { status: 404 });
+      return apiFailure("PROFILE_NOT_FOUND", "Profil bulunamadı.", 404);
     }
 
     const currentUsername = String(currentProfile.username ?? "");
@@ -58,11 +55,10 @@ export async function PATCH(request: Request) {
       if (lastUpdated) {
         const nextAllowedAt = new Date(lastUpdated.getTime() + 14 * 24 * 60 * 60 * 1000);
         if (Date.now() < nextAllowedAt.getTime()) {
-          return NextResponse.json(
-            {
-              error: "Kullanıcı adı yalnızca 14 günde bir değiştirilebilir.",
-            },
-            { status: 400 },
+          return apiFailure(
+            "USERNAME_CHANGE_LIMIT",
+            "Kullanıcı adını 14 günde bir değiştirebilirsin.",
+            400,
           );
         }
       }
@@ -79,7 +75,7 @@ export async function PATCH(request: Request) {
       }
 
       if ((usernameConflict ?? []).length > 0) {
-        return NextResponse.json({ error: "Bu kullanıcı adı dolu." }, { status: 409 });
+        return apiFailure("USERNAME_TAKEN", "Bu kullanıcı adı dolu.", 409);
       }
 
       usernameUpdatedAt = new Date().toISOString();
@@ -110,13 +106,13 @@ export async function PATCH(request: Request) {
     revalidatePath("/settings/profile");
     revalidatePath(`/u/${String(updatedProfile.username ?? input.username)}`);
 
-    return NextResponse.json({ profile: updatedProfile });
+    return apiSuccess({ profile: updatedProfile });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Profil kaydedilemedi.",
-      },
-      { status: 400 },
-    );
+    console.error("profile update failed", {
+      scope: "api_profile_patch",
+      userId: user.id,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return apiFailure("PROFILE_UPDATE_FAILED", "Profil güncellenemedi. Tekrar deneyebilirsin.", 400);
   }
 }

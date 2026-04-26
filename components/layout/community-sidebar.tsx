@@ -1,9 +1,8 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { PostAvatar } from "@/components/feed/post-avatar";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { SectionTitle } from "@/components/ui/section-title";
-import { publicAppDownloadUrl } from "@/lib/config/env";
 import type { AstroPost, AstroProfile, ZodiacRoomSummary } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 
@@ -24,12 +23,6 @@ function activeSignsFromPosts(posts: AstroPost[]) {
     .slice(0, 4);
 }
 
-function topProfiles(profiles: AstroProfile[]) {
-  return [...profiles]
-    .sort((left, right) => (right.xp_total ?? 0) - (left.xp_total ?? 0))
-    .slice(0, 4);
-}
-
 export function CommunitySidebar({
   currentProfile,
   feedPosts,
@@ -46,7 +39,6 @@ export function CommunitySidebar({
   showRoomsForAuthenticated?: boolean;
 }>) {
   const activeSigns = activeSignsFromPosts(feedPosts);
-  const highlightedProfiles = topProfiles(suggestedProfiles);
   const visibleProfiles = suggestedProfiles.slice(0, currentProfile ? 4 : 5);
 
   return (
@@ -55,7 +47,7 @@ export function CommunitySidebar({
         <Card>
           <SectionTitle
             title="Senin alanın"
-            copy="Profilin, yıldız seviyen ve arkadaşlık durumların mobil uygulamayla senkron kalır."
+            copy="Profilin ve arkadaşların burada seninle kalır."
           />
           <div className="mini-profile">
             <div className="profile-summary">
@@ -69,7 +61,7 @@ export function CommunitySidebar({
             </div>
             <div className="meta-row">
               <span className="meta-chip">{formatZodiacSign(currentProfile.zodiac_sign)}</span>
-              <span className="meta-chip">Yıldız Seviyesi {currentProfile.star_level}</span>
+              <span className="meta-chip">Seviye {currentProfile.star_level}</span>
               <span className="meta-chip">Arkadaş {currentProfile.friend_count}</span>
             </div>
             <ButtonLink href="/profil/ayarlar" variant="ghost">
@@ -82,10 +74,10 @@ export function CommunitySidebar({
       <Card>
         <SectionTitle
           title={currentProfile ? "Arkadaş önerileri" : "Topluluktan öne çıkanlar"}
-          copy="Görünen liste doğrudan Astrova veritabanındaki açık profillerden gelir."
+          copy="Burada tanıyabileceğin kişiler görünür."
         />
         {visibleProfiles.length === 0 ? (
-          <p className="muted">Şu anda gösterilecek açık profil görünmüyor.</p>
+          <p className="muted">Şu an öneri görünmüyor.</p>
         ) : (
           <div className="sidebar-list">
             {visibleProfiles.map((profile) => (
@@ -108,7 +100,7 @@ export function CommunitySidebar({
         <Card>
           <SectionTitle
             title="Burç Odaları"
-            copy="Topluluğa girmeden önce hangi odada nasıl bir enerji var, hızlıca göz at."
+            copy="Bugün hangi odada neler konuşuluyor, hızlıca bak."
           />
           <div className="page-stack">
             {rooms.slice(0, 4).map((room) => (
@@ -126,8 +118,8 @@ export function CommunitySidebar({
       {currentProfile && !showRoomsForAuthenticated ? (
         <Card>
           <SectionTitle
-            title="Burç hareketi"
-            copy="Bugün hangi odaların daha canlı olduğunu hızlıca gör."
+            title="Odalar hareketleniyor"
+            copy="Akışta öne çıkan burç odaları."
           />
           {activeSigns.length === 0 ? (
             <p className="muted">Akış hareketlendikçe aktif odalar burada görünür.</p>
@@ -143,37 +135,6 @@ export function CommunitySidebar({
           )}
         </Card>
       ) : null}
-
-      {highlightedProfiles.length > 0 ? (
-        <Card>
-          <SectionTitle
-            title="Yıldızı yükselenler"
-            copy="Yıldız seviyesi mobil uygulamadaki oyun ilerlemesiyle güçlenir."
-          />
-          <div className="page-stack">
-            {highlightedProfiles.map((profile) => (
-              <Link key={profile.id} href={`/u/${profile.username}`} className="sidebar-sign">
-                <strong>{profile.display_name}</strong>
-                <span className="tiny-copy">
-                  {formatZodiacSign(profile.zodiac_sign)} / Seviye {profile.star_level}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-
-      <Card>
-        <SectionTitle title="Mobil deneyim" copy="Tam Astrova deneyimi mobil uygulamada." />
-        <div className="page-stack">
-          <p className="muted">Yıldız seviyeni yükseltmek için Astrova mobil uygulamasında oyna.</p>
-          {publicAppDownloadUrl ? (
-            <ButtonLink href={publicAppDownloadUrl}>Uygulamaya geç</ButtonLink>
-          ) : (
-            <p className="tiny-copy">Mobil uygulama bağlantısı eklendiğinde burada görünecek.</p>
-          )}
-        </div>
-      </Card>
     </aside>
   );
 }

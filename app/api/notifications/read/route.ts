@@ -1,14 +1,11 @@
-import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+﻿import { revalidatePath } from "next/cache";
+import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function PATCH(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
-      { status: 503 },
-    );
+    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
   }
 
   const {
@@ -16,19 +13,13 @@ export async function PATCH(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
+    return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
   }
 
   try {
-    const body = (await request.json().catch(() => null)) as
-      | { notificationId?: string }
-      | null;
+    const body = (await request.json().catch(() => null)) as { notificationId?: string } | null;
     const now = new Date().toISOString();
-    let query = supabase
-      .from("notifications")
-      .update({ read_at: now })
-      .eq("user_id", user.id)
-      .is("read_at", null);
+    let query = supabase.from("notifications").update({ read_at: now }).eq("user_id", user.id).is("read_at", null);
 
     const notificationId = String(body?.notificationId ?? "").trim();
     if (notificationId) {
@@ -41,13 +32,14 @@ export async function PATCH(request: Request) {
     }
 
     revalidatePath("/notifications");
-    return NextResponse.json({ ok: true });
+    revalidatePath("/bildirimler");
+    return apiSuccess({ ok: true });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Bildirimler güncellenemedi.",
-      },
-      { status: 400 },
-    );
+    console.error("notification read failed", {
+      scope: "api_notifications_read",
+      userId: user.id,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return apiFailure("NOTIFICATIONS_UPDATE_FAILED", "Bildirimler güncellenemedi.", 400);
   }
 }
