@@ -35,11 +35,15 @@ export function CommunitySidebar({
   feedPosts,
   rooms,
   suggestedProfiles,
+  showCurrentProfileCard = true,
+  showRoomsForAuthenticated = false,
 }: Readonly<{
   currentProfile: AstroProfile | null;
   feedPosts: AstroPost[];
   rooms: ZodiacRoomSummary[];
   suggestedProfiles: AstroProfile[];
+  showCurrentProfileCard?: boolean;
+  showRoomsForAuthenticated?: boolean;
 }>) {
   const activeSigns = activeSignsFromPosts(feedPosts);
   const highlightedProfiles = topProfiles(suggestedProfiles);
@@ -47,7 +51,7 @@ export function CommunitySidebar({
 
   return (
     <aside className="community-sidebar page-stack" aria-label="Topluluktan öne çıkanlar">
-      {currentProfile ? (
+      {currentProfile && showCurrentProfileCard ? (
         <Card>
           <SectionTitle
             title="Senin alanın"
@@ -100,7 +104,7 @@ export function CommunitySidebar({
         )}
       </Card>
 
-      {!currentProfile ? (
+      {!currentProfile || showRoomsForAuthenticated ? (
         <Card>
           <SectionTitle
             title="Burç Odaları"
@@ -119,7 +123,7 @@ export function CommunitySidebar({
         </Card>
       ) : null}
 
-      {currentProfile ? (
+      {currentProfile && !showRoomsForAuthenticated ? (
         <Card>
           <SectionTitle
             title="Burç hareketi"

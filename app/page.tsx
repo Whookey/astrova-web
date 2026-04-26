@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CreatePostForm } from "@/components/feed/create-post-form";
 import { FeedTimeline } from "@/components/feed/feed-timeline";
+import { PostAvatar } from "@/components/feed/post-avatar";
 import { CommunitySidebar } from "@/components/layout/community-sidebar";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionTitle } from "@/components/ui/section-title";
 import { publicEnvAvailable } from "@/lib/config/env";
-import type { ZodiacRoomSummary } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { getDailyHoroscopeSummary, getZodiacRoomSummaries } from "@/lib/queries/astrology";
 import { getFeedPage } from "@/lib/queries/community";
@@ -18,21 +20,61 @@ export const metadata: Metadata = {
     "Burcunla başla, yıldızını yükselt. Astrova'da günlük yorumunu gör, odalara katıl ve gerçek topluluğa bağlan.",
 };
 
-function RoomList({ rooms }: Readonly<{ rooms: ZodiacRoomSummary[] }>) {
+function ProfileCard({
+  username,
+  displayName,
+  zodiacSign,
+  starLevel,
+  friendCount,
+  avatarUrl,
+}: Readonly<{
+  username: string;
+  displayName: string;
+  zodiacSign: string;
+  starLevel: number;
+  friendCount: number;
+  avatarUrl: string | null;
+}>) {
   return (
-    <div className="sidebar-list">
-      {rooms.slice(0, 4).map((room) => (
-        <a key={room.sign} href={`/odalar/${room.sign}`} className="sidebar-row">
-          <div className="sidebar-row__copy">
-            <strong className="author-name">{room.name}</strong>
-            <span className="author-handle">{room.description}</span>
-          </div>
-          <span className="tiny-copy">
-            {room.postCount !== null ? `${room.postCount} paylaşım` : ""}
-          </span>
-        </a>
-      ))}
-    </div>
+    <Card className="page-stack">
+      <SectionTitle
+        title="Profil"
+        copy="Profilin, yıldız seviyen ve arkadaşlık durumların burada görünür."
+      />
+      <div className="profile-summary">
+        <PostAvatar
+          profile={{
+            id: username,
+            username,
+            display_name: displayName,
+            zodiac_sign: zodiacSign as never,
+            avatar_url: avatarUrl,
+            bio: null,
+            xp_total: 0,
+            follower_count: 0,
+            following_count: 0,
+            friend_count: friendCount,
+            total_stars: null,
+            star_level: starLevel,
+          }}
+          className="avatar avatar--large"
+        />
+        <div className="profile-copy">
+          <strong className="profile-name">{displayName}</strong>
+          <Link className="profile-handle" href={`/u/${username}`}>
+            @{username}
+          </Link>
+        </div>
+      </div>
+      <div className="meta-row">
+        <span className="meta-chip">{formatZodiacSign(zodiacSign)}</span>
+        <span className="meta-chip">Yıldız Seviyesi {starLevel}</span>
+        <span className="meta-chip">Arkadaş {friendCount}</span>
+      </div>
+      <ButtonLink href="/profil/ayarlar" variant="ghost">
+        Profili düzenle
+      </ButtonLink>
+    </Card>
   );
 }
 
@@ -52,27 +94,38 @@ export default async function HomePage() {
   return (
     <div className="page-stack">
       {currentProfile ? (
-        <section className="hero-card community-hero community-hero--compact">
-          <span className="eyebrow">Günlük burcun hazır</span>
-          <h1 className="page-title">
-            {dailySummary
-              ? `Bugünkü ${formatZodiacSign(currentProfile.zodiac_sign)} yorumunu oku`
-              : "Günlük burcun hazır"}
-          </h1>
-          <p className="page-copy">
-            {dailySummary?.short_summary ||
-              "Bugünün enerjisini oku, yorumunu keşfet ve toplulukla paylaş."}
-          </p>
-          <div className="hero-actions">
-            <ButtonLink href="/gunluk-burcum">Günlük Burcumu Gör</ButtonLink>
-            <ButtonLink href="/odalar" variant="ghost">
-              Burç Odaları
-            </ButtonLink>
-            <ButtonLink href="/analiz" variant="ghost">
-              Detaylı Analiz
-            </ButtonLink>
-          </div>
-        </section>
+        <div className="hero-grid">
+          <section className="hero-card community-hero community-hero--compact">
+            <span className="eyebrow">Günlük burcun hazır</span>
+            <h1 className="page-title">
+              {dailySummary
+                ? `Bugünkü ${formatZodiacSign(currentProfile.zodiac_sign)} yorumunu oku`
+                : "Günlük burcun hazır"}
+            </h1>
+            <p className="page-copy">
+              {dailySummary?.short_summary ||
+                "Bugünün enerjisini oku, yorumunu keşfet ve toplulukla paylaş."}
+            </p>
+            <div className="hero-actions">
+              <ButtonLink href="/gunluk-burcum">Günlük Burcumu Gör</ButtonLink>
+              <ButtonLink href="/odalar" variant="ghost">
+                Burç Odaları
+              </ButtonLink>
+              <ButtonLink href="/analiz" variant="ghost">
+                Detaylı Analiz
+              </ButtonLink>
+            </div>
+          </section>
+
+          <ProfileCard
+            username={currentProfile.username}
+            displayName={currentProfile.display_name}
+            zodiacSign={currentProfile.zodiac_sign}
+            starLevel={currentProfile.star_level}
+            friendCount={currentProfile.friend_count}
+            avatarUrl={currentProfile.avatar_url}
+          />
+        </div>
       ) : (
         <section className="hero-card community-hero">
           <span className="eyebrow">Astrova topluluğu</span>
@@ -101,32 +154,23 @@ export default async function HomePage() {
             />
           ) : (
             <>
-              {currentProfile ? (
-                <>
-                  <section className="card page-stack">
-                    <SectionTitle
-                      title="Burç Odaları"
-                      copy="Bugün burcunda neler konuşuluyor? Gerçek oda akışlarına tek dokunuşla geç."
-                    />
-                    <RoomList rooms={rooms} />
-                  </section>
-                  <CreatePostForm currentProfile={currentProfile} />
-                </>
-              ) : (
+              {currentProfile ? <CreatePostForm currentProfile={currentProfile} /> : null}
+
+              {!currentProfile ? (
                 <section className="card page-stack public-preview-card">
                   <SectionTitle
                     title="Topluluktan öne çıkanlar"
                     copy="Açık gönderiler gerçek verilerden yüklenir. Katıldığında beğeni, yorum ve arkadaşlık hareketlerin aynı hesabında görünür."
                   />
                 </section>
-              )}
+              ) : null}
 
               <div className="page-stack">
                 <SectionTitle
                   title={currentProfile ? "Topluluk" : "Herkese açık paylaşımlar"}
                   copy={
                     currentProfile
-                      ? "Günlük yorumun, odaların ve gerçek topluluk akışın aynı sayfada."
+                      ? "Günlük yorumun ve gerçek topluluk akışın aynı sayfada."
                       : "Gizlilik kurallarına uygun gerçek topluluk gönderileri burada görünür."
                   }
                 />
@@ -136,16 +180,6 @@ export default async function HomePage() {
                   isAuthenticated={Boolean(currentProfile)}
                 />
               </div>
-
-              {!currentProfile ? (
-                <section className="card page-stack">
-                  <SectionTitle
-                    title="Burç Odaları"
-                    copy="Bugün hangi odada daha çok hareket var, hızlıca göz at ve doğrudan ilgili akışa geç."
-                  />
-                  <RoomList rooms={rooms} />
-                </section>
-              ) : null}
             </>
           )}
         </div>
@@ -155,6 +189,8 @@ export default async function HomePage() {
           feedPosts={feedPage.posts}
           rooms={rooms}
           suggestedProfiles={suggestedProfiles}
+          showCurrentProfileCard={false}
+          showRoomsForAuthenticated={Boolean(currentProfile)}
         />
       </div>
     </div>

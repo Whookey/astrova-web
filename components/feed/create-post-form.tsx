@@ -68,6 +68,7 @@ export function CreatePostForm({
       const payload = (await response.json()) as {
         error?: string;
         post?: AstroPost;
+        warning?: string | null;
       };
 
       if (!response.ok || !payload.post) {
@@ -80,7 +81,10 @@ export function CreatePostForm({
         fileInputRef.current.value = "";
       }
       onPostCreated?.(payload.post);
-      setMessage(roomSign ? "Paylaşım Burç Odası'nda yayında." : "Paylaşımın akışta yayında.");
+      setMessage(
+        payload.warning ??
+          (roomSign ? "Paylaşım Burç Odası'nda yayında." : "Paylaşımın akışta yayında."),
+      );
       router.refresh();
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Paylaşım gönderilemedi.");

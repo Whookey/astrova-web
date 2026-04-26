@@ -87,13 +87,36 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { error: rateLimitError } = await supabase.rpc("assert_rate_limit", {
-      p_action: "create_post",
-      p_max: 20,
-      p_window_seconds: 60,
-    });
-    if (rateLimitError) {
-      throw rateLimitError;
+    try {
+      const { error: rateLimitError } = await supabase.rpc("assert_rate_limit", {
+        p_action: "create_post",
+        p_max: 20,
+        p_window_seconds: 60,
+      });
+      if (rateLimitError) {
+        const message = rateLimitError.message?.toLowerCase() ?? "";
+        const code = String((rateLimitError as { code?: string }).code ?? "");
+        const ignorable =
+          code === "42883" ||
+          code === "PGRST202" ||
+          message.includes("assert_rate_limit") ||
+          message.includes("function") ||
+          message.includes("not found");
+
+        if (!ignorable) {
+          throw rateLimitError;
+        }
+      }
+    } catch (rateLimitError) {
+      const message =
+        rateLimitError instanceof Error ? rateLimitError.message.toLowerCase() : "";
+      if (
+        !message.includes("assert_rate_limit") &&
+        !message.includes("function") &&
+        !message.includes("not found")
+      ) {
+        throw rateLimitError;
+      }
     }
 
     const formData = await request.formData();
@@ -109,6 +132,7 @@ export async function POST(request: Request) {
     });
 
     let imageUrls: string[] = [];
+    let warning: string | null = null;
 
     if (imageEntry instanceof File && imageEntry.size > 0) {
       assertPostImageFile(imageEntry);
@@ -128,14 +152,18 @@ export async function POST(request: Request) {
         });
 
       if (uploadError) {
-        throw uploadError;
+        if (postInput.body.length > 0) {
+          warning = "Görsel yüklenemedi. Gönderin görselsiz paylaşıldı.";
+        } else {
+          throw uploadError;
+        }
+      } else {
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("posts").getPublicUrl(storagePath);
+
+        imageUrls = [publicUrl];
       }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("posts").getPublicUrl(storagePath);
-
-      imageUrls = [publicUrl];
     }
 
     const kind = imageUrls.length > 0 ? "image" : "text";
@@ -175,7 +203,7 @@ export async function POST(request: Request) {
       revalidatePath(`/u/${post.author.username}`);
     }
 
-    return NextResponse.json({ post }, { status: 201 });
+    return NextResponse.json({ post, warning }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
       {
