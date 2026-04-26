@@ -33,16 +33,13 @@ export function CreatePostForm({
       <EmptyState
         icon="AUTH"
         title="Paylaşım yapmak için giriş yap."
-        description="Gönderi paylaşmak için Astrova hesabınla oturum açman gerekir."
+        description="Toplulukta paylaşım yapmak için hesabınla devam et."
       />
     );
   }
 
   const trimmedLength = content.trim().length;
-  const canSubmit =
-    !busy &&
-    trimmedLength <= 500 &&
-    (trimmedLength >= 8 || selectedImage !== null);
+  const canSubmit = !busy && trimmedLength <= 500 && (trimmedLength >= 8 || selectedImage !== null);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,7 +71,7 @@ export function CreatePostForm({
       };
 
       if (!response.ok || !payload.post) {
-        throw new Error(payload.error ?? "Gönderi paylaşılamadı.");
+        throw new Error(payload.error ?? "Paylaşım gönderilemedi.");
       }
 
       setContent("");
@@ -83,14 +80,10 @@ export function CreatePostForm({
         fileInputRef.current.value = "";
       }
       onPostCreated?.(payload.post);
-      setMessage(roomSign ? "Paylaşımın odada yayınlandı." : "Gönderin toplulukta paylaşıldı.");
+      setMessage(roomSign ? "Paylaşım Burç Odası'nda yayında." : "Paylaşımın akışta yayında.");
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Gönderi paylaşılamadı.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Paylaşım gönderilemedi.");
     } finally {
       setBusy(false);
     }
@@ -108,24 +101,20 @@ export function CreatePostForm({
         </div>
         <div className="field">
           <label htmlFor="post-content">
-            {promptTitle ?? (roomSign ? "Odanla bir şey paylaş" : "Toplulukla bir şey paylaş")}
+            {promptTitle ?? (roomSign ? "Burç Odası'na yaz" : "Bir şey paylaş")}
           </label>
           <textarea
             id="post-content"
             name="post-content"
             value={content}
             maxLength={500}
-            placeholder={
-              roomSign
-                ? "Bugün bu burç enerjisinde ne hissediyorsun?"
-                : "Bugün burcun ne söylüyor?"
-            }
+            placeholder={roomSign ? "Bugün bu odada ne konuşulsun?" : "Aklından geçen bir şeyi yaz..."}
             onChange={(event) => setContent(event.target.value)}
           />
         </div>
         <div className="composer-toolbar">
           <label className="button--muted composer-upload" htmlFor="post-image">
-            {selectedImage ? "Görsel seçildi" : "Görsel ekle"}
+            {selectedImage ? "Görsel eklendi" : "Görsel ekle"}
           </label>
           <input
             ref={fileInputRef}
@@ -140,14 +129,12 @@ export function CreatePostForm({
           />
           <span className="tiny-copy">{trimmedLength}/500</span>
         </div>
-        {selectedImage ? (
-          <p className="field-hint">Yüklemeye hazır: {selectedImage.name}</p>
-        ) : null}
+        {selectedImage ? <p className="field-hint">Hazır: {selectedImage.name}</p> : null}
         {error ? <p className="message--error" role="alert">{error}</p> : null}
         {message ? <p className="message--success" role="status">{message}</p> : null}
         <div className="button-row">
           <button className="button" type="submit" disabled={!canSubmit}>
-            {busy ? "Paylaşılıyor..." : "Paylaş"}
+            {busy ? "Gönderiliyor..." : "Paylaş"}
           </button>
           <button
             className="button--muted"

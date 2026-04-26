@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { publicEnvAvailable } from "@/lib/config/env";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signInWithIdentifier } from "@/lib/supabase/auth";
 
 export function LoginForm({
@@ -42,15 +42,11 @@ export function LoginForm({
         password,
       });
       const next = nextPath;
-      setMessage("Giriş yapıldı. Topluluk akışına yönlendiriliyorsun.");
+      setMessage("Giriş yapıldı.");
       router.push(next && next.startsWith("/") ? next : "/");
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Giriş tamamlanamadı.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Giriş yapılamadı.");
     } finally {
       setBusy(false);
     }
@@ -64,7 +60,7 @@ export function LoginForm({
           id="identifier"
           name="identifier"
           autoComplete="username"
-          placeholder="burcunyildizi veya kullanici@example.com"
+          placeholder="kullaniciadi veya ornek@eposta.com"
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           required
@@ -77,19 +73,15 @@ export function LoginForm({
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="En az 6 karakter"
+          placeholder="Şifreni gir"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
         />
       </div>
-      <p className="field-hint">
-        Bu form, Astrova&apos;nın mevcut altyapısını ve mobilde kullanılan giriş düzenini kullanır.
-      </p>
+      <p className="field-hint">Aynı hesabınla web ve mobilde devam edersin.</p>
       {!publicEnvAvailable ? (
-        <p className="message--error">
-          Gerekli genel Supabase değişkenleri eksik olduğu için giriş kapalı.
-        </p>
+        <p className="message--error">Giriş şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>
       ) : null}
       {error ? <p className="message--error" role="alert">{error}</p> : null}
       {message ? <p className="message--success" role="status">{message}</p> : null}

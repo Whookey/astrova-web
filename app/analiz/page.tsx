@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { AnalysisRequestCard } from "@/components/analysis/analysis-request-card";
-import { requireCurrentUserProfile } from "@/lib/auth/guards";
 import { Card } from "@/components/ui/card";
 import { SectionTitle } from "@/components/ui/section-title";
+import { requireCurrentUserProfile } from "@/lib/auth/guards";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { getDailyHoroscopeSummary, getOwnDetailedAnalysis } from "@/lib/queries/astrology";
 
@@ -25,25 +25,29 @@ export default async function AnalysisPage() {
     <div className="page-stack">
       <header className="page-header">
         <span className="eyebrow">Detaylı Analiz</span>
-        <h1 className="page-title">Sana özel astrolojik yorum</h1>
+        <h1 className="page-title">Bugün senin için ne söylüyor?</h1>
         <p className="page-copy">
-          {formatZodiacSign(profile.zodiac_sign)} burcu için premium hissiyatlı, güvenli ve tek dokunuşla erişilen analiz alanı.
+          {formatZodiacSign(profile.zodiac_sign)} burcu için hazırlanmış kısa ve net yorumlar burada.
         </p>
       </header>
 
       <div className="settings-grid">
         <Card>
-          <SectionTitle title="Analiz türleri" />
+          <SectionTitle title="Sende neler var?" />
           <div className="settings-list">
-            <div className="settings-item"><strong>Günlük Detaylı Analiz</strong></div>
-            <div className="settings-item"><strong>Kişilik Analizi</strong></div>
-            <div className="settings-item"><strong>Aşk ve Uyum Analizi</strong></div>
-            <div className="settings-item"><strong>Kariyer ve Para Analizi</strong></div>
-            <div className="settings-item"><strong>Haftalık Enerji Analizi</strong></div>
+            <div className="settings-item">
+              <strong>Günlük yorum</strong>
+            </div>
+            <div className="settings-item">
+              <strong>Aşk ve iletişim</strong>
+            </div>
+            <div className="settings-item">
+              <strong>İş ve para</strong>
+            </div>
           </div>
         </Card>
         <Card>
-          <SectionTitle title="Kimlik kartın" />
+          <SectionTitle title="Profil özeti" />
           <div className="settings-list">
             <div className="settings-item">
               <strong>Burcun</strong>
@@ -55,7 +59,7 @@ export default async function AnalysisPage() {
             </div>
             <div className="settings-item">
               <strong>Toplam Yıldız</strong>
-              <span className="muted">{profile.total_stars ?? "Yıldız seviyesi henüz oluşmadı"}</span>
+              <span className="muted">{profile.total_stars ?? "Henüz görünmüyor"}</span>
             </div>
           </div>
         </Card>

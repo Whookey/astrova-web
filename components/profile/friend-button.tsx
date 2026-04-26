@@ -67,9 +67,7 @@ export function FriendButton({
       }
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Arkadaşlık işlemi tamamlanamadı.",
+        submitError instanceof Error ? submitError.message : "Arkadaşlık işlemi tamamlanamadı.",
       );
     } finally {
       setBusy(false);
@@ -81,7 +79,7 @@ export function FriendButton({
       {status === "incoming_pending" ? (
         <div className="button-row">
           <button className="button" type="button" onClick={() => handleAction("accept")} disabled={busy}>
-            {busy ? "Kaydediliyor..." : "İsteği Kabul Et"}
+            {busy ? "Kaydediliyor..." : "Kabul Et"}
           </button>
           <button className="button--muted" type="button" onClick={() => handleAction("decline")} disabled={busy}>
             Reddet
@@ -93,11 +91,7 @@ export function FriendButton({
           type="button"
           onClick={() =>
             handleAction(
-              status === "friends"
-                ? "remove"
-                : status === "outgoing_pending"
-                  ? "remove"
-                  : "request",
+              status === "friends" ? "remove" : status === "outgoing_pending" ? "remove" : "request",
             )
           }
           disabled={busy}
@@ -105,17 +99,15 @@ export function FriendButton({
           {busy
             ? "Kaydediliyor..."
             : status === "friends"
-              ? "Arkadaşlığı Kaldır"
+              ? "Arkadaşlıktan Çıkar"
               : status === "outgoing_pending"
                 ? "İstek Gönderildi"
                 : "Arkadaş Ekle"}
         </button>
       )}
       {error ? <p className="message--error">{error}</p> : null}
-      {!isAuthenticated ? (
-        <p className="tiny-copy">Arkadaş eklemek için giriş yapman gerekir.</p>
-      ) : null}
-      {status === "friends" ? <p className="tiny-copy">Bu kullanıcıyla arkadaşsınız.</p> : null}
+      {!isAuthenticated ? <p className="tiny-copy">Arkadaş eklemek için giriş yap.</p> : null}
+      {status === "friends" ? <p className="tiny-copy">Artık arkadaşsınız.</p> : null}
     </div>
   );
 }

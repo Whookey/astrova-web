@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { DailyHoroscopeAnalysis, DailyHoroscopeSummary, ZodiacSign } from "@/lib/domain/astrova";
+import type {
+  DailyHoroscopeAnalysis,
+  DailyHoroscopeSummary,
+  ZodiacSign,
+} from "@/lib/domain/astrova";
 
 type Props = {
   zodiacSign: ZodiacSign;
@@ -33,9 +37,7 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
       };
 
       if (!response.ok || !payload.analysis) {
-        throw new Error(
-          payload.error ?? "Analiz şu anda hazırlanamadı. Lütfen biraz sonra tekrar dene.",
-        );
+        throw new Error(payload.error ?? "Analiz şu anda hazırlanamadı. Biraz sonra tekrar dene.");
       }
 
       setAnalysis(payload.analysis);
@@ -43,7 +45,7 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "Analiz şu anda hazırlanamadı. Lütfen biraz sonra tekrar dene.",
+          : "Analiz şu anda hazırlanamadı. Biraz sonra tekrar dene.",
       );
     } finally {
       setBusy(false);
@@ -55,13 +57,13 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
       <div className="card page-stack">
         <div className="section-row">
           <div className="page-stack">
-            <strong className="author-name">Sana özel astrolojik yorum</strong>
+            <strong className="author-name">Detaylı yorum</strong>
             <span className="muted">
-              {summary?.headline || "Bugünün enerjisini daha derin okumak için analizini hazırla."}
+              {summary?.headline || "Bugünün enerjisine biraz daha yakından bak."}
             </span>
           </div>
           <button className="button" type="button" onClick={handleGenerate} disabled={busy}>
-            {busy ? "Hazırlanıyor..." : analysis ? "Analizi Yeniden Gör" : "Analizini hazırla"}
+            {busy ? "Hazırlanıyor..." : analysis ? "Yenile" : "Analizi Başlat"}
           </button>
         </div>
         {error ? <p className="message--error">{error}</p> : null}
@@ -70,15 +72,15 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
       {analysis ? (
         <div className="settings-grid">
           <div className="settings-item">
-            <strong>Bugünün genel enerjisi</strong>
+            <strong>Genel enerji</strong>
             <span className="muted">{analysis.general}</span>
           </div>
           <div className="settings-item">
-            <strong>Duygusal alan</strong>
+            <strong>Aşk</strong>
             <span className="muted">{analysis.love}</span>
           </div>
           <div className="settings-item">
-            <strong>İletişim</strong>
+            <strong>Sosyal alan</strong>
             <span className="muted">{analysis.social}</span>
           </div>
           <div className="settings-item">
@@ -86,11 +88,11 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
             <span className="muted">{analysis.career}</span>
           </div>
           <div className="settings-item">
-            <strong>Dikkat etmen gereken nokta</strong>
+            <strong>Para</strong>
             <span className="muted">{analysis.money}</span>
           </div>
           <div className="settings-item">
-            <strong>Bugünün küçük önerisi</strong>
+            <strong>Bugün için not</strong>
             <span className="muted">{analysis.advice}</span>
           </div>
         </div>

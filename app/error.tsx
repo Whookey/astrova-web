@@ -12,11 +12,11 @@ export default function GlobalError({
     <div className="page-stack">
       <EmptyState
         icon="ERR"
-        title="Bu sayfa beklenmedik bir hatayla karşılaştı."
-        description="Sahte içerik gösterilmiyor. İstersen aşağıdan tekrar deneyebilirsin."
+        title="Bir şeyler ters gitti."
+        description="Sayfa yüklenemedi. İstersen tekrar deneyebilirsin."
         action={
           <button className="button" type="button" onClick={reset}>
-            Tekrar Dene
+            Tekrar dene
           </button>
         }
       />

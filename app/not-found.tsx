@@ -6,9 +6,9 @@ export default function NotFound() {
     <div className="page-stack">
       <EmptyState
         icon="404"
-        title="Aradığın sayfa bulunamadı."
-        description="Bağlantı eski olabilir, içerik kaldırılmış olabilir ya da sayfa özel olabilir."
-        action={<ButtonLink href="/">Ana sayfaya dön</ButtonLink>}
+        title="Bu sayfa bulunamadı."
+        description="Bağlantı eski olabilir ya da içerik artık burada olmayabilir."
+        action={<ButtonLink href="/">Ana Sayfaya Dön</ButtonLink>}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateReportInput } from "@/lib/safety/validation";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 async function targetExists(
   targetType: string,
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
+      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
       { status: 503 },
     );
   }
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
   }
 
   try {
@@ -72,10 +72,7 @@ export async function POST(request: Request) {
     }
 
     if (input.targetType === "profile" && input.targetId === user.id) {
-      return NextResponse.json(
-        { error: "Kendi profilini şikayet edemezsin." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Kendi profilini şikayet edemezsin." }, { status: 400 });
     }
 
     const payload = {

@@ -14,7 +14,7 @@ export async function signInWithIdentifier(
   },
 ) {
   if (!publicEnvAvailable) {
-    throw new Error("Genel Supabase ayarları eksik.");
+    throw new Error("Giriş şu anda kullanılamıyor.");
   }
 
   const response = await fetch(getFunctionUrl("auth-login"), {
@@ -77,6 +77,10 @@ export async function ensureUsernameAvailable(
 
 export function getZodiacSignFromBirthDate(value: string): ZodiacSign {
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Doğum tarihini kontrol et.");
+  }
+
   const month = date.getUTCMonth() + 1;
   const day = date.getUTCDate();
 

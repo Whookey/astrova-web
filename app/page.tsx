@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { CommunitySidebar } from "@/components/layout/community-sidebar";
 import { CreatePostForm } from "@/components/feed/create-post-form";
 import { FeedTimeline } from "@/components/feed/feed-timeline";
+import { CommunitySidebar } from "@/components/layout/community-sidebar";
 import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionTitle } from "@/components/ui/section-title";
 import { publicEnvAvailable } from "@/lib/config/env";
+import type { ZodiacRoomSummary } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { getDailyHoroscopeSummary, getZodiacRoomSummaries } from "@/lib/queries/astrology";
 import { getFeedPage } from "@/lib/queries/community";
@@ -16,6 +17,24 @@ export const metadata: Metadata = {
   description:
     "Burcunla başla, yıldızını yükselt. Astrova'da günlük yorumunu gör, odalara katıl ve gerçek topluluğa bağlan.",
 };
+
+function RoomList({ rooms }: Readonly<{ rooms: ZodiacRoomSummary[] }>) {
+  return (
+    <div className="sidebar-list">
+      {rooms.slice(0, 4).map((room) => (
+        <a key={room.sign} href={`/odalar/${room.sign}`} className="sidebar-row">
+          <div className="sidebar-row__copy">
+            <strong className="author-name">{room.name}</strong>
+            <span className="author-handle">{room.description}</span>
+          </div>
+          <span className="tiny-copy">
+            {room.postCount !== null ? `${room.postCount} paylaşım` : ""}
+          </span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const [currentProfile, feedPage, suggestedProfiles, rooms] = publicEnvAvailable
@@ -59,7 +78,8 @@ export default async function HomePage() {
           <span className="eyebrow">Astrova topluluğu</span>
           <h1 className="page-title">Burcunla başla, yıldızını yükselt.</h1>
           <p className="page-copy">
-            Tek hesapla web ve mobilde aynı profil, aynı arkadaşlar, aynı gönderiler ve aynı astroloji deneyimi seni bekliyor.
+            Tek hesapla web ve mobilde aynı profil, aynı arkadaşlar, aynı gönderiler ve
+            aynı astroloji deneyimi seni bekliyor.
           </p>
           <div className="hero-actions">
             <ButtonLink href="/giris">Giriş Yap</ButtonLink>
@@ -76,32 +96,22 @@ export default async function HomePage() {
             <EmptyState
               icon="ENV"
               title="Topluluk bağlantısı henüz hazır değil."
-              description="Gerçek topluluk akışını açmak için gerekli Supabase istemci ayarları eksik."
+              description="Gerçek topluluk akışlarını açmak için gerekli Supabase istemci ayarları eksik."
               action={<ButtonLink href="/kayit-ol">Kayıt ol</ButtonLink>}
             />
           ) : (
             <>
-              <section className="card page-stack">
-                <SectionTitle
-                  title="Burç Odaları"
-                  copy="Bugün burcunda neler konuşuluyor? Gerçek oda akışlarına tek dokunuşla geç."
-                />
-                <div className="sidebar-list">
-                  {rooms.slice(0, 4).map((room) => (
-                    <a key={room.sign} href={`/odalar/${room.sign}`} className="sidebar-row">
-                      <div className="sidebar-row__copy">
-                        <strong className="author-name">{room.name}</strong>
-                        <span className="author-handle">{room.description}</span>
-                      </div>
-                      <span className="tiny-copy">
-                        {room.postCount !== null ? `${room.postCount} paylaşım` : ""}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </section>
               {currentProfile ? (
-                <CreatePostForm currentProfile={currentProfile} />
+                <>
+                  <section className="card page-stack">
+                    <SectionTitle
+                      title="Burç Odaları"
+                      copy="Bugün burcunda neler konuşuluyor? Gerçek oda akışlarına tek dokunuşla geç."
+                    />
+                    <RoomList rooms={rooms} />
+                  </section>
+                  <CreatePostForm currentProfile={currentProfile} />
+                </>
               ) : (
                 <section className="card page-stack public-preview-card">
                   <SectionTitle
@@ -110,6 +120,7 @@ export default async function HomePage() {
                   />
                 </section>
               )}
+
               <div className="page-stack">
                 <SectionTitle
                   title={currentProfile ? "Topluluk" : "Herkese açık paylaşımlar"}
@@ -125,12 +136,24 @@ export default async function HomePage() {
                   isAuthenticated={Boolean(currentProfile)}
                 />
               </div>
+
+              {!currentProfile ? (
+                <section className="card page-stack">
+                  <SectionTitle
+                    title="Burç Odaları"
+                    copy="Bugün hangi odada daha çok hareket var, hızlıca göz at ve doğrudan ilgili akışa geç."
+                  />
+                  <RoomList rooms={rooms} />
+                </section>
+              ) : null}
             </>
           )}
         </div>
+
         <CommunitySidebar
           currentProfile={currentProfile}
           feedPosts={feedPage.posts}
+          rooms={rooms}
           suggestedProfiles={suggestedProfiles}
         />
       </div>

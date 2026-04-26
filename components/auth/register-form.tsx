@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { publicEnvAvailable } from "@/lib/config/env";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   ensureUsernameAvailable,
   getZodiacSignFromBirthDate,
@@ -50,13 +50,10 @@ export function RegisterForm({
     setMessage(null);
 
     try {
-      const usernameAvailable = await ensureUsernameAvailable(
-        supabase,
-        cleanUsername,
-      );
+      const usernameAvailable = await ensureUsernameAvailable(supabase, cleanUsername);
 
       if (!usernameAvailable) {
-        throw new Error("Bu kullanıcı adı zaten kullanılıyor.");
+        throw new Error("Bu kullanıcı adı dolu.");
       }
 
       const zodiacSign = getZodiacSignFromBirthDate(birthDate);
@@ -79,21 +76,15 @@ export function RegisterForm({
       }
 
       if (response.data.session) {
-        setMessage("Hesabın oluşturuldu ve giriş yapıldı.");
+        setMessage("Hesabın hazır.");
         const next = nextPath;
         router.push(next && next.startsWith("/") ? next : `/u/${cleanUsername}`);
         router.refresh();
       } else {
-        setMessage(
-          "Hesabın oluşturuldu. E-posta doğrulaması açıksa önce onu tamamlaman gerekir.",
-        );
+        setMessage("Hesabın oluşturuldu. Devam etmek için e-postanı doğrula.");
       }
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Kayıt tamamlanamadı.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Kayıt tamamlanamadı.");
     } finally {
       setBusy(false);
     }
@@ -108,7 +99,7 @@ export function RegisterForm({
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="sen@astrova.app"
+          placeholder="ornek@eposta.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
@@ -133,7 +124,7 @@ export function RegisterForm({
           id="username"
           name="username"
           autoComplete="username"
-          placeholder="astrova_kullanici_adi"
+          placeholder="astrova_kullanici"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           required
@@ -144,7 +135,7 @@ export function RegisterForm({
         <input
           id="displayName"
           name="displayName"
-          placeholder="Toplulukta nasıl görüneceksin?"
+          placeholder="Profilinde görünecek ad"
           value={displayName}
           onChange={(event) => setDisplayName(event.target.value)}
           required
@@ -168,18 +159,14 @@ export function RegisterForm({
           id="bio"
           name="bio"
           maxLength={140}
-          placeholder="Kısa bir tanıtım yazabilirsin"
+          placeholder="Kendinden kısaca bahset"
           value={bio}
           onChange={(event) => setBio(event.target.value)}
         />
       </div>
-      <p className="field-hint">
-        Kayıt doğrudan Astrova&apos;nın mevcut hesap ve profil akışına yazılır.
-      </p>
+      <p className="field-hint">Bilgilerin Astrova hesabına kaydedilir.</p>
       {!publicEnvAvailable ? (
-        <p className="message--error">
-          Gerekli genel Supabase değişkenleri eksik olduğu için kayıt kapalı.
-        </p>
+        <p className="message--error">Kayıt şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>
       ) : null}
       {error ? <p className="message--error" role="alert">{error}</p> : null}
       {message ? (
@@ -189,7 +176,7 @@ export function RegisterForm({
       ) : null}
       <div className="button-row">
         <button className="button" type="submit" disabled={!canSubmit}>
-          {busy ? "Hesap oluşturuluyor..." : "Kayıt Ol"}
+          {busy ? "Hazırlanıyor..." : "Kayıt Ol"}
         </button>
       </div>
     </form>

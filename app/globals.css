@@ -401,6 +401,19 @@ img {
   gap: 14px;
 }
 
+.community-hero:not(.community-hero--compact) {
+  justify-items: center;
+  text-align: center;
+}
+
+.community-hero:not(.community-hero--compact) .page-title {
+  max-width: 12ch;
+}
+
+.community-hero:not(.community-hero--compact) .page-copy {
+  max-width: 56rem;
+}
+
 .community-hero--compact {
   gap: 10px;
 }
@@ -408,6 +421,10 @@ img {
 .form-shell {
   width: min(100%, 560px);
   margin: 0 auto;
+}
+
+.auth-page-shell {
+  padding-top: 24px;
 }
 
 .form-shell--wide {

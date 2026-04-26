@@ -62,7 +62,7 @@ export function CommentsSection({
 
       const payload = (await response.json()) as AstroCommentPage & { error?: string };
       if (!response.ok) {
-        throw new Error(payload.error ?? "Yorum paylaşılamadı.");
+        throw new Error(payload.error ?? "Yorum gönderilemedi.");
       }
 
       setComments(payload.comments ?? comments);
@@ -71,9 +71,7 @@ export function CommentsSection({
       setDraft("");
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : "Yorum paylaşılamadı.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Yorum gönderilemedi.");
     } finally {
       setBusy(false);
     }
@@ -98,9 +96,7 @@ export function CommentsSection({
       setNextOffset(Number(payload.nextOffset ?? 0));
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : "Yorum silinemedi.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Yorum silinemedi.");
     } finally {
       setBusy(false);
     }
@@ -142,8 +138,7 @@ export function CommentsSection({
                       {comment.author?.display_name ?? "Astrova kullanıcısı"}
                     </strong>
                     <span className="comment-meta">
-                      @{comment.author?.username ?? "unknown"} /{" "}
-                      {formatZodiacSign(comment.author?.zodiac_sign)} /{" "}
+                      @{comment.author?.username ?? "unknown"} / {formatZodiacSign(comment.author?.zodiac_sign)} /{" "}
                       Seviye {comment.author?.star_level ?? 1} /{" "}
                       <time dateTime={comment.created_at} title={formatDateTime(comment.created_at)}>
                         {formatRelativeDate(comment.created_at)}
@@ -151,12 +146,7 @@ export function CommentsSection({
                     </span>
                   </div>
                   {canDelete ? (
-                    <button
-                      className="button--muted"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleDelete(comment.id)}
-                    >
+                    <button className="button--muted" type="button" disabled={busy} onClick={() => handleDelete(comment.id)}>
                       Sil
                     </button>
                   ) : currentProfile ? (
@@ -173,7 +163,7 @@ export function CommentsSection({
       {hasMore ? (
         <div className="load-more-row">
           <button className="button--ghost" type="button" onClick={handleLoadMore} disabled={loadingMore}>
-            {loadingMore ? "Yorumlar yükleniyor..." : "Daha fazla yorum"}
+            {loadingMore ? "Yükleniyor..." : "Daha Fazla Yorum"}
           </button>
         </div>
       ) : null}
@@ -182,24 +172,24 @@ export function CommentsSection({
         <EmptyState
           icon="AUTH"
           title="Yorum yapmak için giriş yap."
-          description="Okuma açık, yorum paylaşımı ise giriş gerektirir."
+          description="Okuyabilirsin, yorum için hesabınla devam etmen gerekir."
         />
       ) : (
         <form className="card comment-form" onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="comment-body">Yorum ekle</label>
+            <label htmlFor="comment-body">Yorumun</label>
             <textarea
               id="comment-body"
               name="comment-body"
               maxLength={180}
               value={draft}
-              placeholder="Düşünceni kısa ve net paylaş..."
+              placeholder="Bir şey yaz..."
               onChange={(event) => setDraft(event.target.value)}
             />
           </div>
           <div className="button-row">
             <button className="button" type="submit" disabled={busy || draft.trim().length < 2}>
-              {busy ? "Paylaşılıyor..." : "Yorum Yap"}
+              {busy ? "Gönderiliyor..." : "Yorum Yap"}
             </button>
           </div>
         </form>

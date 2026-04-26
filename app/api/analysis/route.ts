@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { getFunctionUrl } from "@/lib/config/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
+const genericAnalysisError = "Analiz şu anda hazırlanamadı. Biraz sonra tekrar dene.";
+
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Analiz şu anda hazırlanamadı. Lütfen biraz sonra tekrar dene." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: genericAnalysisError }, { status: 503 });
   }
 
   const {
@@ -19,17 +18,14 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user || !session?.access_token) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
   }
 
   const body = (await request.json().catch(() => null)) as { zodiacSign?: string } | null;
   const zodiacSign = body?.zodiacSign?.trim().toLowerCase();
 
   if (!zodiacSign) {
-    return NextResponse.json(
-      { error: "Analiz şu anda hazırlanamadı. Lütfen biraz sonra tekrar dene." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: genericAnalysisError }, { status: 400 });
   }
 
   try {
@@ -90,9 +86,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("analysis route error", error);
-    return NextResponse.json(
-      { error: "Analiz şu anda hazırlanamadı. Lütfen biraz sonra tekrar dene." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: genericAnalysisError }, { status: 500 });
   }
 }

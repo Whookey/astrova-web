@@ -23,15 +23,11 @@ export function BlockedUsersCard({
       });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(payload.error ?? "Kullanıcının engeli kaldırılamadı.");
+        throw new Error(payload.error ?? "Engel kaldırılamadı.");
       }
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Kullanıcının engeli kaldırılamadı.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Engel kaldırılamadı.");
     } finally {
       setBusyId(null);
     }
@@ -40,7 +36,7 @@ export function BlockedUsersCard({
   return (
     <div className="page-stack">
       {users.length === 0 ? (
-        <p className="muted">Bu hesap için engellenmiş kullanıcı yok.</p>
+        <p className="muted">Engellediğin biri yok.</p>
       ) : (
         <div className="settings-list">
           {users.map((user) => (

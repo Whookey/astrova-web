@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateAndSanitizeProfileInput } from "@/lib/profile/validation";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function PATCH(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
+      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
       { status: 503 },
     );
   }
@@ -17,7 +17,7 @@ export async function PATCH(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
   }
 
   try {
@@ -79,10 +79,7 @@ export async function PATCH(request: Request) {
       }
 
       if ((usernameConflict ?? []).length > 0) {
-        return NextResponse.json(
-          { error: "Bu kullanıcı adı zaten kullanılıyor." },
-          { status: 409 },
-        );
+        return NextResponse.json({ error: "Bu kullanıcı adı dolu." }, { status: 409 });
       }
 
       usernameUpdatedAt = new Date().toISOString();
@@ -117,7 +114,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Profil güncellenemedi.",
+        error: error instanceof Error ? error.message : "Profil kaydedilemedi.",
       },
       { status: 400 },
     );

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import type { AstroPost, AstroProfile } from "@/lib/domain/astrova";
-import { publicAppDownloadUrl } from "@/lib/config/env";
-import { Card } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button-link";
-import { SectionTitle } from "@/components/ui/section-title";
 import { PostAvatar } from "@/components/feed/post-avatar";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Card } from "@/components/ui/card";
+import { SectionTitle } from "@/components/ui/section-title";
+import { publicAppDownloadUrl } from "@/lib/config/env";
+import type { AstroPost, AstroProfile, ZodiacRoomSummary } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 
 function activeSignsFromPosts(posts: AstroPost[]) {
@@ -33,10 +33,12 @@ function topProfiles(profiles: AstroProfile[]) {
 export function CommunitySidebar({
   currentProfile,
   feedPosts,
+  rooms,
   suggestedProfiles,
 }: Readonly<{
   currentProfile: AstroProfile | null;
   feedPosts: AstroPost[];
+  rooms: ZodiacRoomSummary[];
   suggestedProfiles: AstroProfile[];
 }>) {
   const activeSigns = activeSignsFromPosts(feedPosts);
@@ -44,17 +46,13 @@ export function CommunitySidebar({
   const visibleProfiles = suggestedProfiles.slice(0, currentProfile ? 4 : 5);
 
   return (
-    <aside className="community-sidebar page-stack" aria-label="Topluluk öne çıkanları">
-      <Card>
-        <SectionTitle
-          title={currentProfile ? "Senin alanın" : "Topluluğa katıl"}
-          copy={
-            currentProfile
-              ? "Profilin, yıldız seviyen ve arkadaşlık durumların mobil uygulamayla senkron kalır."
-              : "Tek hesapla giriş yap, sonra web ve mobilde aynı gönderileri ve arkadaşlarını gör."
-          }
-        />
-        {currentProfile ? (
+    <aside className="community-sidebar page-stack" aria-label="Topluluktan öne çıkanlar">
+      {currentProfile ? (
+        <Card>
+          <SectionTitle
+            title="Senin alanın"
+            copy="Profilin, yıldız seviyen ve arkadaşlık durumların mobil uygulamayla senkron kalır."
+          />
           <div className="mini-profile">
             <div className="profile-summary">
               <PostAvatar profile={currentProfile} className="avatar avatar--large" />
@@ -74,20 +72,8 @@ export function CommunitySidebar({
               Profili düzenle
             </ButtonLink>
           </div>
-        ) : (
-          <div className="page-stack">
-            <p className="muted">
-              Gerçek topluluğu incele, sonra aynı hesabınla giriş yapıp paylaşım yapmaya başla.
-            </p>
-            <div className="button-row">
-              <ButtonLink href="/giris">Giriş Yap</ButtonLink>
-              <ButtonLink href="/kayit-ol" variant="ghost">
-                Kayıt Ol
-              </ButtonLink>
-            </div>
-          </div>
-        )}
-      </Card>
+        </Card>
+      ) : null}
 
       <Card>
         <SectionTitle
@@ -113,6 +99,25 @@ export function CommunitySidebar({
           </div>
         )}
       </Card>
+
+      {!currentProfile ? (
+        <Card>
+          <SectionTitle
+            title="Burç Odaları"
+            copy="Topluluğa girmeden önce hangi odada nasıl bir enerji var, hızlıca göz at."
+          />
+          <div className="page-stack">
+            {rooms.slice(0, 4).map((room) => (
+              <Link key={room.sign} href={`/odalar/${room.sign}`} className="sidebar-sign">
+                <strong>{room.name}</strong>
+                <span className="tiny-copy">
+                  {room.postCount !== null ? `${room.postCount} paylaşım` : room.description}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       {currentProfile ? (
         <Card>
@@ -161,9 +166,7 @@ export function CommunitySidebar({
           {publicAppDownloadUrl ? (
             <ButtonLink href={publicAppDownloadUrl}>Uygulamaya geç</ButtonLink>
           ) : (
-            <button className="button--muted" type="button" disabled>
-              Yakında
-            </button>
+            <p className="tiny-copy">Mobil uygulama bağlantısı eklendiğinde burada görünecek.</p>
           )}
         </div>
       </Card>

@@ -62,10 +62,8 @@ export function FeedTimeline({
     return (
       <EmptyState
         icon="FEED"
-        title={roomSign ? "Bu odada henüz paylaşım yok." : "Henüz gönderi yok."}
-        description={
-          roomSign ? "İlk paylaşımı sen yap." : "İlk paylaşımı sen yap."
-        }
+        title={roomSign ? "Bu odada henüz paylaşım yok." : "Henüz paylaşım yok."}
+        description="İlk paylaşımı sen yap."
       />
     );
   }
@@ -79,12 +77,12 @@ export function FeedTimeline({
       {hasMore ? (
         <div className="load-more-row">
           <button className="button--ghost" type="button" onClick={handleLoadMore} disabled={busy}>
-            {busy ? "Yükleniyor..." : "Daha fazla gönderi"}
+            {busy ? "Yükleniyor..." : "Daha Fazla"}
           </button>
         </div>
       ) : null}
       {!hasMore && posts.length > 0 ? (
-        <p className="tiny-copy timeline-end">Şimdilik en güncel gönderileri gördün.</p>
+        <p className="tiny-copy timeline-end">Şimdilik bu kadar.</p>
       ) : null}
     </div>
   );

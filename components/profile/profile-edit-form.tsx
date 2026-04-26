@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AstroProfileDetails } from "@/lib/domain/astrova";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
-import { getZodiacSignFromBirthDate } from "@/lib/supabase/auth";
+import type { AstroProfileDetails } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { sanitizeUsername } from "@/lib/profile/validation";
-import { ButtonLink } from "@/components/ui/button-link";
+import { getZodiacSignFromBirthDate } from "@/lib/supabase/auth";
 
 type SaveState = {
   error: string | null;
@@ -63,19 +63,17 @@ export function ProfileEditForm({
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: string }
-        | null;
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
 
       if (!response.ok) {
-        throw new Error(payload?.error ?? "Profil güncellenemedi.");
+        throw new Error(payload?.error ?? "Profil kaydedilemedi.");
       }
 
-      setState({ error: null, success: "Profilin kaydedildi." });
+      setState({ error: null, success: "Profil güncellendi." });
       router.refresh();
     } catch (error) {
       setState({
-        error: error instanceof Error ? error.message : "Profil güncellenemedi.",
+        error: error instanceof Error ? error.message : "Profil kaydedilemedi.",
         success: null,
       });
     } finally {
@@ -142,11 +140,9 @@ export function ProfileEditForm({
               )}
               <div className="page-stack">
                 <strong className="author-name">Profil fotoğrafı</strong>
-                <span className="muted">
-                  Astrova&apos;nın ortak avatar alanında saklanır.
-                </span>
+                <span className="muted">Fotoğrafın profilinde görünür.</span>
                 <label className="button--muted" style={{ width: "fit-content" }}>
-                  {uploadingAvatar ? "Yükleniyor..." : "Fotoğraf yükle"}
+                  {uploadingAvatar ? "Yükleniyor..." : "Fotoğraf Yükle"}
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
@@ -170,8 +166,8 @@ export function ProfileEditForm({
             </div>
             <p className="field-hint">
               {canChangeUsername
-                ? "Kullanıcı adında küçük harf, sayı ve alt çizgi kullanabilirsin."
-                : `Kullanıcı adını yeniden değiştirebileceğin tarih: ${profile.next_username_change_at_label}.`}
+                ? "Küçük harf, sayı ve alt çizgi kullanabilirsin."
+                : `Kullanıcı adını tekrar değiştirebileceğin tarih: ${profile.next_username_change_at_label}.`}
             </p>
 
             <div className="field">
@@ -211,7 +207,7 @@ export function ProfileEditForm({
                 id="bio"
                 name="bio"
                 maxLength={140}
-                placeholder="Kısa bir tanıtım yazabilirsin"
+                placeholder="Kendinden kısaca bahset"
                 value={bio}
                 onChange={(event) => setBio(event.target.value)}
               />
@@ -222,7 +218,7 @@ export function ProfileEditForm({
 
             <div className="button-row">
               <button className="button" type="submit" disabled={saving}>
-                {saving ? "Kaydediliyor..." : "Profili Kaydet"}
+                {saving ? "Kaydediliyor..." : "Kaydet"}
               </button>
               <ButtonLink href={`/u/${sanitizeUsername(username) || profile.username}`} variant="muted">
                 Profili Gör

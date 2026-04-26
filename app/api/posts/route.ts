@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
+      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
       { status: 503 },
     );
   }
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
   }
 
   try {
@@ -153,14 +153,14 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError || !insertedPost?.id) {
-      throw insertError ?? new Error("Gönderi oluşturulamadı.");
+      throw insertError ?? new Error("Paylaşım oluşturulamadı.");
     }
 
     await syncHashtagsForPost(String(insertedPost.id), postInput.body);
 
     const post = await getPostById(String(insertedPost.id));
     if (!post) {
-      throw new Error("Gönderi oluşturuldu ama yeniden yüklenemedi.");
+      throw new Error("Paylaşım hazırlandı ama yeniden yüklenemedi.");
     }
 
     revalidatePath("/");
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Gönderi paylaşılamadı.",
+        error: error instanceof Error ? error.message : "Paylaşım gönderilemedi.",
       },
       { status: 400 },
     );

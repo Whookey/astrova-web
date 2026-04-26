@@ -18,7 +18,7 @@ Copy `.env.example` to `.env.local` and fill in the public client values for the
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SITE_URL=https://astro-va.com
 NEXT_PUBLIC_APP_DOWNLOAD_URL=https://example.com/astrova-mobile
 ```
 
@@ -29,6 +29,7 @@ Notes:
 - The login screen can use Astrova's existing `auth-login` Edge Function when the public env values are present.
 - Password reset and email redirect URLs should be added in Supabase before production launch.
 - `NEXT_PUBLIC_APP_DOWNLOAD_URL` is optional. Leave it empty if you do not have a real mobile download or waitlist link yet.
+- For Netlify production deploys, add the same values in `Site configuration > Environment variables`. `.env.local` is not uploaded from this repo.
 
 ## Available Routes
 

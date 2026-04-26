@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { AstroComment, AstroPost } from "@/lib/domain/astrova";
-import { formatDateTime, formatRelativeDate } from "@/lib/format/date";
 import { ReportAction } from "@/components/safety/report-action";
+import { formatDateTime, formatRelativeDate } from "@/lib/format/date";
 import { formatPostKind, formatZodiacSign } from "@/lib/format/astrova";
 import { PostActions } from "./post-actions";
 import { PostAvatar } from "./post-avatar";
@@ -24,9 +24,7 @@ export function PostCard({
         <div className="author-row">
           <PostAvatar profile={profile} />
           <div className="author-copy">
-            <strong className="author-name">
-              {profile?.display_name ?? "Astrova kullanıcısı"}
-            </strong>
+            <strong className="author-name">{profile?.display_name ?? "Astrova kullanıcısı"}</strong>
             <Link className="author-handle" href={`/u/${profile?.username ?? "unknown"}`}>
               @{profile?.username ?? "unknown"}
             </Link>
@@ -34,7 +32,7 @@ export function PostCard({
               <span className="meta-chip">{formatZodiacSign(profile?.zodiac_sign)}</span>
               <span className="meta-chip">Yıldız Seviyesi {profile?.star_level ?? 1}</span>
               {profile?.total_stars !== null && profile?.total_stars !== undefined ? (
-                <span className="meta-chip">Toplam Yıldız {profile.total_stars}</span>
+                <span className="meta-chip">{profile.total_stars} Yıldız</span>
               ) : null}
             </div>
           </div>
@@ -46,7 +44,7 @@ export function PostCard({
       <div className="page-stack">
         {post.room_zodiac_sign ? (
           <Link className="eyebrow" href={`/odalar/${post.room_zodiac_sign}`}>
-            {formatZodiacSign(post.room_zodiac_sign)} odası
+            {formatZodiacSign(post.room_zodiac_sign)} Odası
           </Link>
         ) : null}
         <p className="post-body">{post.body}</p>
@@ -57,7 +55,7 @@ export function PostCard({
                 key={`${post.id}-${imageUrl}`}
                 className="post-media"
                 src={imageUrl}
-                alt={`@${profile?.username ?? "astrova"} kullanıcısının gönderi görseli ${index + 1}`}
+                alt={`Gönderi görseli ${index + 1}`}
                 width={1200}
                 height={1200}
               />
@@ -74,15 +72,10 @@ export function PostCard({
         <div className="inline-actions">
           {profile ? (
             <Link className="button--muted" href={`/u/${profile.username}`}>
-              Profili Gör
+              Profile Git
             </Link>
           ) : null}
-          <ReportAction
-            targetType="post"
-            targetId={post.id}
-            isAuthenticated={isAuthenticated}
-            compact
-          />
+          <ReportAction targetType="post" targetId={post.id} isAuthenticated={isAuthenticated} compact />
         </div>
         <PostActions
           postId={post.id}
@@ -97,10 +90,7 @@ export function PostCard({
               <div key={comment.id} className="comment-card">
                 <span className="comment-meta">
                   @{comment.author?.username ?? "unknown"} /{" "}
-                  <time
-                    dateTime={comment.created_at}
-                    title={formatDateTime(comment.created_at)}
-                  >
+                  <time dateTime={comment.created_at} title={formatDateTime(comment.created_at)}>
                     {formatRelativeDate(comment.created_at)}
                   </time>
                 </span>

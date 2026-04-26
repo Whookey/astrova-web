@@ -54,9 +54,9 @@ export function NotificationsList({
     <div className="page-stack">
       <div className="section-row">
         <div className="page-stack">
-          <strong className="author-name">Okunmamış bildirimler</strong>
+          <strong className="author-name">Bildirimler</strong>
           <span className="muted">
-            {unreadCount > 0 ? `${unreadCount} okunmamış bildirim` : "Tüm bildirimleri okudun."}
+            {unreadCount > 0 ? `${unreadCount} yeni bildirim var.` : "Şimdilik yeni bildirim yok."}
           </span>
         </div>
         <button
@@ -71,16 +71,14 @@ export function NotificationsList({
               router.refresh();
             } catch (submitError) {
               setError(
-                submitError instanceof Error
-                  ? submitError.message
-                  : "Bildirimler güncellenemedi.",
+                submitError instanceof Error ? submitError.message : "Bildirimler güncellenemedi.",
               );
             } finally {
               setMarkingAll(false);
             }
           }}
         >
-          {markingAll ? "Kaydediliyor..." : "Tümünü okundu işaretle"}
+          {markingAll ? "Kaydediliyor..." : "Tümünü Okundu Yap"}
         </button>
       </div>
 
@@ -89,23 +87,22 @@ export function NotificationsList({
         const unread = notification.read_at === null;
 
         return (
-          <div key={notification.id} className={`card notification-card${unread ? " notification-card--unread" : ""}`}>
+          <div
+            key={notification.id}
+            className={`card notification-card${unread ? " notification-card--unread" : ""}`}
+          >
             <div className="page-stack">
               <div className="post-header">
                 <div className="page-stack">
-                  <strong className="author-name">
-                    {notification.actor?.display_name ?? "Astrova"}
-                  </strong>
-                  <span className="author-handle">
-                    @{notification.actor?.username ?? "system"}
-                  </span>
+                  <strong className="author-name">{notification.actor?.display_name ?? "Astrova"}</strong>
+                  <span className="author-handle">@{notification.actor?.username ?? "astrova"}</span>
                 </div>
                 <span className="pill">{formatRelativeDate(notification.created_at)}</span>
               </div>
               <p className="post-body">{formatNotificationBody(notification)}</p>
               <div className="meta-row">
                 <span className="meta-chip">{formatNotificationKind(notification.kind)}</span>
-                <span className="meta-chip">{unread ? "Okunmadı" : "Okundu"}</span>
+                <span className="meta-chip">{unread ? "Yeni" : "Okundu"}</span>
               </div>
               <div className="inline-actions">
                 {href ? (
@@ -125,9 +122,7 @@ export function NotificationsList({
                     Aç
                   </Link>
                 ) : (
-                  <button className="button--muted" type="button" disabled>
-                    Yalnızca mobilde açılır
-                  </button>
+                  <span className="tiny-copy">Bu bildirim burada açılmıyor.</span>
                 )}
                 {unread ? (
                   <button
@@ -151,7 +146,7 @@ export function NotificationsList({
                       }
                     }}
                   >
-                    {busyId === notification.id ? "Kaydediliyor..." : "Okundu işaretle"}
+                    {busyId === notification.id ? "Kaydediliyor..." : "Okundu Yap"}
                   </button>
                 ) : null}
               </div>

@@ -40,9 +40,7 @@ export default async function NotificationsPage() {
       <header className="page-header">
         <span className="eyebrow">Bildirimler</span>
         <h1 className="page-title">Bildirimlerin</h1>
-        <p className="page-copy">
-          Topluluktaki önemli hareketler burada toplanır.
-        </p>
+        <p className="page-copy">Topluluktaki önemli hareketler burada toplanır.</p>
       </header>
       <NotificationsList notifications={notifications} unreadCount={unreadCount} />
     </div>

@@ -28,7 +28,7 @@ export async function SiteShell({
           </Link>
           <nav className="shell__nav" aria-label="Ana gezinme">
             <Link className="button--muted" href="/gunluk-burcum">
-              Günlük Burcum
+              Günlük Yorum
             </Link>
             <Link className="button--muted" href="/odalar">
               Burç Odaları
@@ -70,12 +70,10 @@ export async function SiteShell({
       <footer className="shell__footer">
         <div className="footer-card footer-card--split">
           <p className="muted">
-            Burcunla başla, yıldızını yükselt. Astrova web ve mobilde aynı hesap,
-            aynı arkadaşlar ve aynı topluluk verileriyle çalışır.
+            Günlük yorumunu oku, Burç Odaları&apos;na katıl ve arkadaşlarınla aynı hesap
+            üzerinden devam et.
           </p>
-          <p className="tiny-copy">
-            Özel alanlar korunur ve arama motorlarına açılmaz.
-          </p>
+          <p className="tiny-copy">Özel alanlar korunur ve arama motorlarına açılmaz.</p>
         </div>
       </footer>
       <MobileNav currentUsername={currentProfile?.username ?? null} />

@@ -13,8 +13,8 @@ type ReportActionProps = {
 const reasonOptions = [
   { value: "spam", label: "Spam" },
   { value: "harassment", label: "Taciz" },
-  { value: "impersonation", label: "Taklit" },
-  { value: "abuse", label: "Kötüye kullanım" },
+  { value: "impersonation", label: "Taklit hesap" },
+  { value: "abuse", label: "Uygunsuz içerik" },
   { value: "other", label: "Diğer" },
 ];
 
@@ -66,11 +66,7 @@ export function ReportAction({
       setDetails("");
       setOpen(false);
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Şikayet gönderilemedi.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Şikayet gönderilemedi.");
     } finally {
       setBusy(false);
     }
@@ -94,7 +90,7 @@ export function ReportAction({
       {open ? (
         <form className="card report-form" onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor={`${targetType}-${targetId}-reason`}>Neden</label>
+            <label htmlFor={`${targetType}-${targetId}-reason`}>Sebep</label>
             <select
               id={`${targetType}-${targetId}-reason`}
               value={reason}
@@ -108,12 +104,12 @@ export function ReportAction({
             </select>
           </div>
           <div className="field">
-            <label htmlFor={`${targetType}-${targetId}-details`}>Açıklama</label>
+            <label htmlFor={`${targetType}-${targetId}-details`}>Kısa not</label>
             <textarea
               id={`${targetType}-${targetId}-details`}
               maxLength={500}
               value={details}
-              placeholder="İstersen kısa bir açıklama ekleyebilirsin."
+              placeholder="İstersen kısa bir not ekleyebilirsin."
               onChange={(event) => setDetails(event.target.value)}
             />
           </div>
@@ -129,9 +125,7 @@ export function ReportAction({
       ) : null}
       {error ? <p className="message--error">{error}</p> : null}
       {message ? <p className="message--success">{message}</p> : null}
-      {!isAuthenticated ? (
-        <p className="tiny-copy">Şikayet göndermek için giriş yap.</p>
-      ) : null}
+      {!isAuthenticated ? <p className="tiny-copy">Şikayet göndermek için giriş yap.</p> : null}
     </div>
   );
 }

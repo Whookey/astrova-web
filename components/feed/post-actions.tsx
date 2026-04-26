@@ -53,9 +53,7 @@ export function PostActions({
       setLikedByViewer(Boolean(payload.likedByViewer));
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : "Beğeni güncellenemedi.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Beğeni güncellenemedi.");
     } finally {
       setBusy(false);
     }
@@ -65,20 +63,14 @@ export function PostActions({
     <div className="post-actions-stack">
       <div className="inline-actions">
         <button className="button--muted" type="button" onClick={handleLikeToggle} disabled={busy}>
-          {busy
-            ? "Kaydediliyor..."
-            : likedByViewer
-              ? `Beğeniden Çık (${likeCount})`
-              : `Beğen (${likeCount})`}
+          {busy ? "Kaydediliyor..." : likedByViewer ? `Beğeniyi Kaldır (${likeCount})` : `Beğen (${likeCount})`}
         </button>
         <Link className="button--ghost" href={`/p/${postId}`}>
           Yorumlar ({initialCommentCount})
         </Link>
       </div>
       {error ? <p className="message--error">{error}</p> : null}
-      {!isAuthenticated ? (
-        <p className="tiny-copy">Gönderileri beğenmek ve yorumlara katılmak için giriş yap.</p>
-      ) : null}
+      {!isAuthenticated ? <p className="tiny-copy">Beğenmek ve yorum yapmak için giriş yap.</p> : null}
     </div>
   );
 }

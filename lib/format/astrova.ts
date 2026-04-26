@@ -30,14 +30,14 @@ export function formatZodiacSign(sign: string | null | undefined) {
 
 export function formatPostKind(kind: AstroPost["kind"]) {
   if (kind === "image") {
-    return "Görselli gönderi";
+    return "Fotoğraflı paylaşım";
   }
 
   if (kind === "text") {
-    return "Gönderi";
+    return "Paylaşım";
   }
 
-  return "Topluluk gönderisi";
+  return "Topluluk paylaşımı";
 }
 
 export function formatNotificationKind(kind: AstroNotification["kind"]) {
@@ -55,7 +55,7 @@ export function formatNotificationKind(kind: AstroNotification["kind"]) {
     case "level_up":
       return "Seviye";
     case "challenge":
-      return "Meydan";
+      return "Düello";
     case "challenge_result":
       return "Sonuç";
     default:
@@ -69,9 +69,9 @@ export function formatNotificationBody(notification: AstroNotification) {
 
   switch (notification.kind) {
     case "like":
-      return customBody || `${actor} gönderini beğendi.`;
+      return customBody || `${actor} paylaşımını beğendi.`;
     case "comment":
-      return customBody || `${actor} gönderine yorum yaptı.`;
+      return customBody || `${actor} paylaşımına yorum yaptı.`;
     case "reply":
       return customBody || `${actor} yorumuna yanıt verdi.`;
     case "follow":
@@ -79,10 +79,11 @@ export function formatNotificationBody(notification: AstroNotification) {
     case "badge":
       return customBody || "Yeni bir rozet kazandın.";
     case "level_up":
-      return customBody || "Yıldız seviyen yükseldi.";
+      return customBody || "Yıldız Seviyen yükseldi.";
     case "challenge":
+      return customBody || "Yeni bir düello çağrın var.";
     case "challenge_result":
-      return customBody || "Meydan hareketin güncellendi.";
+      return customBody || "Düello sonucu geldi.";
     default:
       return customBody || "Yeni bir bildirim var.";
   }

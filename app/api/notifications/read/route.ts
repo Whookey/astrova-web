@@ -6,7 +6,7 @@ export async function PATCH(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
+      { error: "Uygulama bağlantısı şu anda kullanılamıyor." },
       { status: 503 },
     );
   }
@@ -16,7 +16,7 @@ export async function PATCH(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Giriş yapman gerekiyor." }, { status: 401 });
+    return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
   }
 
   try {
