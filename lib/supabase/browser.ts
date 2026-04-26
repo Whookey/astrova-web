@@ -1,0 +1,24 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  publicEnvAvailable,
+  publicSupabaseAnonKey,
+  publicSupabaseUrl,
+} from "@/lib/config/env";
+
+let browserClient: SupabaseClient | null = null;
+
+export function createBrowserSupabaseClient() {
+  if (!publicEnvAvailable) {
+    return null;
+  }
+
+  if (browserClient) {
+    return browserClient;
+  }
+
+  browserClient = createBrowserClient(publicSupabaseUrl, publicSupabaseAnonKey);
+  return browserClient;
+}
