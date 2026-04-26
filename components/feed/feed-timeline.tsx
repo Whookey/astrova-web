@@ -65,7 +65,7 @@ export function FeedTimeline({
       <EmptyState
         icon="FEED"
         title={roomSign ? "Bu odada henüz paylaşım yok." : "Henüz paylaşım yok."}
-        description="İlk paylaşımı sen yapabilirsin."
+        description="İlk paylaşımı sen yap."
       />
     );
   }
@@ -79,7 +79,7 @@ export function FeedTimeline({
       {hasMore ? (
         <div className="load-more-row">
           <button className="button--ghost" type="button" onClick={handleLoadMore} disabled={busy}>
-            {busy ? "Yükleniyor..." : "Daha Fazla"}
+            {busy ? "Yükleniyor..." : "Daha fazla"}
           </button>
         </div>
       ) : null}

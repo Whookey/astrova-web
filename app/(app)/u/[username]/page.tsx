@@ -6,8 +6,7 @@ import { publicSiteUrl } from "@/lib/config/env";
 import { PostAvatar } from "@/components/feed/post-avatar";
 import { PostCard } from "@/components/feed/post-card";
 import { FriendButton } from "@/components/profile/friend-button";
-import { BlockUserButton } from "@/components/safety/block-user-button";
-import { ReportAction } from "@/components/safety/report-action";
+import { ProfileMoreMenu } from "@/components/profile/profile-more-menu";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -95,24 +94,12 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
             <div className="profile-copy">
               <h1 className="page-title">{profile.display_name}</h1>
               <span className="profile-handle">@{profile.username}</span>
-              <div className="meta-row">
-                <span className="meta-chip">{formatZodiacSign(profile.zodiac_sign)}</span>
-                <span className="meta-chip">Seviye {profile.star_level}</span>
-                <span className="meta-chip">{profile.total_stars ?? 0} yıldız</span>
-                <span className="meta-chip">{profile.friend_count} arkadaş</span>
-              </div>
-              <p className="page-copy">{profile.bio || "Bu kullanıcı henüz bir biyografi eklemedi."}</p>
-              {profile.badge_preview.length > 0 ? (
-                <div className="meta-row">
-                  {profile.badge_preview.map((badge) => (
-                    <span key={badge.id} className="badge-chip" title={badge.description}>
-                      {badge.title}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="tiny-copy">Henüz rozet görünmüyor.</p>
-              )}
+              <p className="profile-identity-line">
+                {formatZodiacSign(profile.zodiac_sign)} · Seviye {profile.star_level}
+                {profile.total_stars !== null ? ` · ${profile.total_stars} yıldız` : ""}
+                {` · ${profile.friend_count} arkadaş`}
+              </p>
+              {profile.bio ? <p className="page-copy">{profile.bio}</p> : null}
             </div>
           </div>
           <div className="profile-hero__actions">
@@ -128,15 +115,11 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
                   isAuthenticated={Boolean(currentProfile)}
                   initialStatus={profile.friendship_status}
                 />
-                <div className="inline-actions inline-actions--tight">
-                  <ReportAction
-                    targetType="profile"
-                    targetId={profile.id}
-                    isAuthenticated={Boolean(currentProfile)}
-                    compact
-                  />
-                  {currentProfile ? <BlockUserButton username={profile.username} /> : null}
-                </div>
+                <ProfileMoreMenu
+                  username={profile.username}
+                  profileId={profile.id}
+                  isAuthenticated={Boolean(currentProfile)}
+                />
               </>
             )}
           </div>
@@ -168,8 +151,8 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
               title="Henüz paylaşım yok."
               description={
                 profile.is_viewer_owner
-                  ? "İlk paylaşımı sen yapabilirsin."
-                  : "Yeni paylaşım olduğunda burada görünecek."
+                  ? "İlk paylaşımı sen yap."
+                  : "Bu profilde henüz paylaşım yok."
               }
               action={
                 profile.is_viewer_owner ? (
@@ -191,8 +174,8 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
         ) : friends.length === 0 ? (
           <EmptyState
             icon="FR"
-            title="Arkadaşların burada görünecek."
-            description="Topluluktan yeni kişiler ekleyebilirsin."
+            title="Henüz arkadaş yok."
+            description="Yeni kişiler ekleyebilirsin."
             action={<ButtonLink href="/topluluk">Topluluğa Git</ButtonLink>}
           />
         ) : (

@@ -79,7 +79,7 @@ export function FriendButton({
       {status === "incoming_pending" ? (
         <div className="button-row">
           <button className="button" type="button" onClick={() => handleAction("accept")} disabled={busy}>
-            {busy ? "Kaydediliyor..." : "Kabul Et"}
+            {busy ? "Kaydediliyor..." : "Kabul et"}
           </button>
           <button className="button--muted" type="button" onClick={() => handleAction("decline")} disabled={busy}>
             Reddet
@@ -91,7 +91,7 @@ export function FriendButton({
           type="button"
           onClick={() =>
             handleAction(
-              status === "friends" ? "remove" : status === "outgoing_pending" ? "remove" : "request",
+              status === "friends" || status === "outgoing_pending" ? "remove" : "request",
             )
           }
           disabled={busy}
@@ -99,15 +99,14 @@ export function FriendButton({
           {busy
             ? "Kaydediliyor..."
             : status === "friends"
-              ? "Arkadaşlıktan Çıkar"
+              ? "Arkadaşsın"
               : status === "outgoing_pending"
-                ? "İstek Gönderildi"
-                : "Arkadaş Ekle"}
+                ? "İstek gönderildi"
+                : "Arkadaş ekle"}
         </button>
       )}
       {error ? <p className="message--error">{error}</p> : null}
-      {!isAuthenticated ? <p className="tiny-copy">Arkadaş eklemek için giriş yap.</p> : null}
-      {status === "friends" ? <p className="tiny-copy">Artık arkadaşsınız.</p> : null}
     </div>
   );
 }
+

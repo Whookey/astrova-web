@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PostCard } from "@/components/feed/post-card";
 import { PostAvatar } from "@/components/feed/post-avatar";
@@ -14,7 +14,7 @@ import { getCurrentUserProfile, getDiscoverProfiles } from "@/lib/queries/profil
 
 export const metadata: Metadata = {
   title: "Ana Sayfa",
-  description: "Günlük yorumunu gör, topluluğa katıl ve burç odalarında keşfe devam et.",
+  description: "Günlük yorumunu gör ve topluluğa katıl.",
   robots: {
     index: false,
     follow: false,
@@ -35,7 +35,7 @@ function MiniProfileCard({
   avatarUrl: string | null;
 }>) {
   return (
-    <Card className="page-stack mini-profile-card">
+    <Card className="page-stack mini-profile-card mini-profile-card--compact">
       <div className="profile-summary">
         <PostAvatar
           profile={{
@@ -59,20 +59,14 @@ function MiniProfileCard({
           <Link className="profile-handle" href={`/u/${username}`}>
             @{username}
           </Link>
+          <span className="tiny-copy">
+            {formatZodiacSign(zodiacSign)} · Seviye {starLevel}
+          </span>
         </div>
       </div>
-      <div className="meta-row">
-        <span className="meta-chip">{formatZodiacSign(zodiacSign)}</span>
-        <span className="meta-chip">Seviye {starLevel}</span>
-      </div>
-      <div className="inline-actions inline-actions--tight">
-        <ButtonLink href={`/u/${username}`} variant="ghost">
-          Profil
-        </ButtonLink>
-        <ButtonLink href="/profil/ayarlar" variant="ghost">
-          Düzenle
-        </ButtonLink>
-      </div>
+      <ButtonLink href={`/u/${username}`} variant="ghost">
+        Profile git
+      </ButtonLink>
     </Card>
   );
 }
@@ -92,57 +86,54 @@ export default async function HomePage() {
   return (
     <div className="page-stack">
       {currentProfile ? (
-        <div className="home-dashboard">
+        <div className="home-dashboard home-dashboard--minimal">
           <div className="home-dashboard__main page-stack">
             <section className="hero-card community-hero community-hero--compact">
               <span className="eyebrow">{formatZodiacSign(currentProfile.zodiac_sign)}</span>
-              <h1 className="page-title">Günlük yorumun</h1>
+              <h1 className="page-title">Bugün senden ne istiyor?</h1>
               <p className="page-copy">
-                {dailySummary?.short_summary || "Bugünkü tam yorum henüz hazır değil. Birazdan tekrar bakabilirsin."}
+                {dailySummary?.short_summary || "Günlük yorum hazırlanıyor. Biraz sonra tekrar bak."}
               </p>
               <div className="hero-actions">
-                <ButtonLink href="/gunluk-burcum">Yorumu Oku</ButtonLink>
-                <ButtonLink href="/analiz" variant="ghost">
-                  Analiz Al
-                </ButtonLink>
+                <ButtonLink href="/gunluk-burcum">Yorumu aç</ButtonLink>
                 <ButtonLink href={`/odalar/${currentProfile.zodiac_sign}`} variant="ghost">
-                  Odana Git
+                  Odaya git
                 </ButtonLink>
               </div>
             </section>
 
             <Card className="page-stack">
-              <SectionTitle title="Hızlı erişim" />
-              <div className="inline-actions">
-                <ButtonLink href={`/odalar/${currentProfile.zodiac_sign}`} variant="ghost">
-                  Burç Odam
-                </ButtonLink>
+              <SectionTitle title="Hızlı aksiyonlar" />
+              <div className="inline-actions inline-actions--tight">
                 <ButtonLink href="/topluluk" variant="ghost">
                   Topluluk
                 </ButtonLink>
                 <ButtonLink href="/analiz" variant="ghost">
-                  Detaylı Analiz
+                  Analiz
+                </ButtonLink>
+                <ButtonLink href="/profil/ayarlar" variant="ghost">
+                  Profil
                 </ButtonLink>
               </div>
             </Card>
 
             <Card className="page-stack">
-              <SectionTitle title="Topluluk önizleme" copy="Son paylaşımlara göz at." />
+              <SectionTitle title="Topluluktan" />
               {feedPage.posts.length === 0 ? (
                 <EmptyState
                   icon="POST"
                   title="Henüz paylaşım yok."
-                  description="İlk paylaşımı sen yapabilirsin."
-                  action={<ButtonLink href="/topluluk">Topluluğa Git</ButtonLink>}
+                  description="İlk paylaşımı sen yap."
+                  action={<ButtonLink href="/topluluk">Topluluğa git</ButtonLink>}
                 />
               ) : (
                 <div className="page-stack">
-                  {feedPage.posts.slice(0, 3).map((post) => (
+                  {feedPage.posts.slice(0, 2).map((post) => (
                     <PostCard key={post.id} post={post} isAuthenticated={Boolean(currentProfile)} />
                   ))}
-                  <div className="inline-actions">
+                  <div className="inline-actions inline-actions--tight">
                     <ButtonLink href="/topluluk" variant="ghost">
-                      Tüm topluluğu gör
+                      Akışa geç
                     </ButtonLink>
                   </div>
                 </div>
@@ -150,7 +141,7 @@ export default async function HomePage() {
             </Card>
           </div>
 
-          <aside className="home-dashboard__aside page-stack" aria-label="Profil ve öneriler">
+          <aside className="home-dashboard__aside page-stack" aria-label="Kompakt profil ve öneriler">
             <MiniProfileCard
               username={currentProfile.username}
               displayName={currentProfile.display_name}
@@ -161,16 +152,15 @@ export default async function HomePage() {
 
             {suggestedProfiles.length > 0 ? (
               <Card className="page-stack">
-                <SectionTitle title="Tanışabileceğin kişiler" />
+                <SectionTitle title="Önerilen kişiler" />
                 <div className="sidebar-list">
-                  {suggestedProfiles.slice(0, 3).map((profile) => (
-                    <Link key={profile.id} href={`/u/${profile.username}`} className="sidebar-row">
+                  {suggestedProfiles.slice(0, 2).map((profile) => (
+                    <Link key={profile.id} href={`/u/${profile.username}`} className="sidebar-row sidebar-row--compact">
                       <PostAvatar profile={profile} className="avatar" />
                       <div className="sidebar-row__copy">
                         <strong className="author-name">{profile.display_name}</strong>
                         <span className="author-handle">@{profile.username}</span>
                       </div>
-                      <span className="tiny-copy">Seviye {profile.star_level}</span>
                     </Link>
                   ))}
                 </div>
@@ -182,11 +172,11 @@ export default async function HomePage() {
         <section className="hero-card community-hero">
           <span className="eyebrow">Astrova topluluğu</span>
           <h1 className="page-title">Burcunla başla</h1>
-          <p className="page-copy">Hesabını aç, günlük yorumunu gör ve topluluğa katıl.</p>
+          <p className="page-copy">Günlük yorumunu gör ve topluluğa katıl.</p>
           <div className="hero-actions">
-            <ButtonLink href="/giris">Giriş Yap</ButtonLink>
+            <ButtonLink href="/giris">Giriş yap</ButtonLink>
             <ButtonLink href="/kayit-ol" variant="ghost">
-              Kayıt Ol
+              Kayıt ol
             </ButtonLink>
           </div>
         </section>
@@ -194,3 +184,4 @@ export default async function HomePage() {
     </div>
   );
 }
+

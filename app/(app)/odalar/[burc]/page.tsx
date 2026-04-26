@@ -1,7 +1,6 @@
 ﻿import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CreatePostForm } from "@/components/feed/create-post-form";
-import { FeedTimeline } from "@/components/feed/feed-timeline";
+import { CommunityFeedShell } from "@/components/feed/community-feed-shell";
 import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatZodiacSign } from "@/lib/format/astrova";
@@ -49,8 +48,9 @@ export default async function RoomDetailPage({ params }: PageProps) {
       </div>
 
       {currentProfile ? (
-        <CreatePostForm
+        <CommunityFeedShell
           currentProfile={currentProfile}
+          initialPage={feedPage}
           roomSign={sign}
           promptTitle="Bugün bu odada neler konuşuluyor?"
         />
@@ -61,12 +61,14 @@ export default async function RoomDetailPage({ params }: PageProps) {
           description="Giriş yaptıktan sonra odada hemen paylaşım yapabilirsin."
         />
       )}
-
-      <FeedTimeline
-        initialPage={feedPage}
-        isAuthenticated={Boolean(currentProfile)}
-        roomSign={sign}
-      />
+      {!currentProfile ? (
+        <CommunityFeedShell
+          currentProfile={currentProfile}
+          initialPage={feedPage}
+          roomSign={sign}
+          showComposer={false}
+        />
+      ) : null}
     </div>
   );
 }

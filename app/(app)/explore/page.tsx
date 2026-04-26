@@ -1,6 +1,5 @@
 ﻿import type { Metadata } from "next";
-import { CreatePostForm } from "@/components/feed/create-post-form";
-import { FeedTimeline } from "@/components/feed/feed-timeline";
+import { CommunityFeedShell } from "@/components/feed/community-feed-shell";
 import { CommunitySidebar } from "@/components/layout/community-sidebar";
 import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,20 +45,15 @@ export default async function ExplorePage() {
           />
         ) : (
           <div className="page-stack">
-            {currentProfile ? <CreatePostForm currentProfile={currentProfile} /> : null}
             <SectionTitle
               title={currentProfile ? "Akış" : "Herkese açık paylaşımlar"}
               copy={
                 currentProfile
-                  ? "Yeni paylaşımlar burada toplanır."
-                  : "Katıldığında sen de paylaşım yapabilirsin."
+                  ? "Yeni paylaşımlar burada."
+                  : "Katıldığında sen de yazabilirsin."
               }
             />
-            <FeedTimeline
-              key={`${feedPage.nextOffset}-${feedPage.posts[0]?.id ?? "empty"}`}
-              initialPage={feedPage}
-              isAuthenticated={Boolean(currentProfile)}
-            />
+            <CommunityFeedShell currentProfile={currentProfile} initialPage={feedPage} />
           </div>
         )}
         <CommunitySidebar

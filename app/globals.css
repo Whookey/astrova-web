@@ -426,7 +426,7 @@ img {
 
 .home-dashboard {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .home-dashboard__main {
@@ -439,6 +439,10 @@ img {
 
 .mini-profile-card .meta-chip {
   padding: 8px 10px;
+}
+
+.mini-profile-card--compact {
+  gap: 12px;
 }
 
 .tab-row {
@@ -673,7 +677,7 @@ img {
 }
 
 .composer-card {
-  padding: 18px;
+  padding: 16px;
 }
 
 .composer-form {
@@ -716,11 +720,15 @@ img {
 .sidebar-row {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.02);
   transition: border-color 140ms ease, background 140ms ease;
+}
+
+.sidebar-row--compact {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .sidebar-row:hover {
@@ -798,9 +806,18 @@ img {
 }
 
 .profile-hero__actions {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
   align-content: start;
+}
+
+.profile-identity-line {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
 
 .inline-actions--tight {
@@ -867,6 +884,25 @@ img {
 
 .header-menu {
   position: relative;
+}
+
+.profile-more-menu {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.kebab-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  letter-spacing: 1px;
 }
 
 .header-icon-button {
@@ -1198,7 +1234,7 @@ img {
   }
 
   .home-dashboard {
-    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.72fr);
+    grid-template-columns: minmax(0, 1.6fr) minmax(220px, 0.62fr);
     align-items: start;
   }
 
@@ -1214,6 +1250,18 @@ img {
 
   .profile-grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .profile-hero__actions {
+    justify-content: flex-start;
+  }
+
+  .profile-more-menu .header-dropdown {
+    right: auto;
+    left: 0;
+    width: min(240px, calc(100vw - 40px));
   }
 }
 

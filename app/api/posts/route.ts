@@ -2,8 +2,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
+import { zodiacSigns, type AstroPost, type AstroProfile, type ZodiacSign } from "@/lib/domain/astrova";
 import { getFeedPage, getPostById } from "@/lib/queries/community";
-import type { ZodiacSign } from "@/lib/domain/astrova";
 import {
   assertPostImageFile,
   extractHashtags,
@@ -17,6 +17,32 @@ const extensionByMime: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 };
+
+type InsertedPostRow = {
+  id: string;
+  created_at: string;
+};
+
+const profileSelectColumns =
+  "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count";
+
+function mapProfileRow(row: Record<string, unknown>): AstroProfile {
+  return {
+    id: String(row.id ?? ""),
+    username: String(row.username ?? "astrova"),
+    display_name: String(row.display_name ?? "Astrova kullanıcısı"),
+    birth_date: (row.birth_date as string | null | undefined) ?? null,
+    zodiac_sign: String(row.zodiac_sign ?? "leo") as AstroProfile["zodiac_sign"],
+    bio: (row.bio as string | null | undefined) ?? null,
+    avatar_url: (row.avatar_url as string | null | undefined) ?? null,
+    xp_total: Number(row.xp_total ?? 0),
+    follower_count: Number(row.follower_count ?? 0),
+    following_count: Number(row.following_count ?? 0),
+    friend_count: 0,
+    total_stars: null,
+    star_level: 1,
+  };
+}
 
 async function syncHashtagsForPost(postId: string, body: string) {
   const supabase = await createServerSupabaseClient();
@@ -51,6 +77,57 @@ async function syncHashtagsForPost(postId: string, body: string) {
   }
 }
 
+async function getAuthorById(userId: string): Promise<AstroProfile | null> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return null;
+  }
+
+  const { data } = await supabase
+    .from("profiles")
+    .select(profileSelectColumns)
+    .eq("id", userId)
+    .limit(1)
+    .maybeSingle();
+
+  if (!data) {
+    return null;
+  }
+
+  return mapProfileRow(data as Record<string, unknown>);
+}
+
+async function buildFallbackPost(args: {
+  insertedPost: InsertedPostRow;
+  userId: string;
+  body: string;
+  kind: string;
+  imageUrls: string[];
+  roomSign: ZodiacSign | null;
+  promptTitle: string | null;
+}): Promise<AstroPost> {
+  const author = await getAuthorById(args.userId);
+  const createdAt = args.insertedPost.created_at || new Date().toISOString();
+
+  return {
+    id: args.insertedPost.id,
+    user_id: args.userId,
+    body: args.body.length > 0 ? args.body : " ",
+    kind: args.kind,
+    image_urls: args.imageUrls,
+    like_count: 0,
+    comment_count: 0,
+    liked_by_viewer: false,
+    created_at: createdAt,
+    updated_at: createdAt,
+    room_zodiac_sign: args.roomSign,
+    prompt_title: args.promptTitle,
+    prompt_body: null,
+    repost_of_id: null,
+    author,
+  };
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const offset = Number(url.searchParams.get("offset") ?? "0");
@@ -72,7 +149,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
+    return apiFailure("SERVICE_UNAVAILABLE", "Servis şu an kullanılamıyor.", 503);
   }
 
   const {
@@ -119,9 +196,12 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const bodyEntry = String(formData.get("content") ?? "");
     const imageEntry = formData.get("image");
-    const roomSign = String(formData.get("roomSign") ?? "").trim().toLowerCase() || null;
+    const roomSignValue = String(formData.get("roomSign") ?? "").trim().toLowerCase();
     const promptTitle = String(formData.get("promptTitle") ?? "").trim() || null;
     const hasImage = imageEntry instanceof File && imageEntry.size > 0;
+    const roomSign = zodiacSigns.includes(roomSignValue as ZodiacSign)
+      ? (roomSignValue as ZodiacSign)
+      : null;
 
     const postInput = validateAndSanitizePostInput({
       body: bodyEntry,
@@ -150,7 +230,7 @@ export async function POST(request: Request) {
 
       if (uploadError) {
         if (postInput.body.length > 0) {
-          warning = "Görsel yüklenemedi. Gönderin görselsiz paylaşıldı.";
+          warning = "Görsel yüklenemedi. Metin paylaşıldı.";
         } else {
           throw uploadError;
         }
@@ -174,18 +254,38 @@ export async function POST(request: Request) {
         room_zodiac_sign: roomSign,
         prompt_title: promptTitle,
       })
-      .select("id")
+      .select("id,created_at")
       .single();
 
     if (insertError || !insertedPost?.id) {
-      throw new Error("POST_INSERT_FAILED");
+      throw insertError ?? new Error("POST_INSERT_FAILED");
     }
 
-    await syncHashtagsForPost(String(insertedPost.id), postInput.body);
+    try {
+      await syncHashtagsForPost(String(insertedPost.id), postInput.body);
+    } catch (syncError) {
+      console.warn("post hashtag sync skipped", {
+        scope: "api_posts_post_hashtag_sync",
+        postId: String(insertedPost.id),
+        error: syncError instanceof Error ? syncError.message : "unknown_error",
+      });
+    }
 
-    const post = await getPostById(String(insertedPost.id));
+    let post = await getPostById(String(insertedPost.id));
     if (!post) {
-      throw new Error("POST_FETCH_AFTER_CREATE_FAILED");
+      post = await buildFallbackPost({
+        insertedPost: {
+          id: String(insertedPost.id),
+          created_at: String(insertedPost.created_at ?? ""),
+        },
+        userId: user.id,
+        body: postInput.body,
+        kind,
+        imageUrls,
+        roomSign,
+        promptTitle,
+      });
+      warning = warning ?? "Paylaşımın yapıldı. Akış birazdan yenilenebilir.";
     }
 
     revalidatePath("/");
@@ -203,6 +303,8 @@ export async function POST(request: Request) {
     return apiSuccess({ post, warning }, 201);
   } catch (error) {
     const rawMessage = error instanceof Error ? error.message : "unknown_error";
+    const normalizedMessage = rawMessage.toLowerCase();
+
     console.error("post create failed", {
       scope: "api_posts_post",
       userId: user.id,
@@ -210,21 +312,34 @@ export async function POST(request: Request) {
     });
 
     if (
-      rawMessage.includes("500 karakter") ||
-      rawMessage.includes("Boş gönderi") ||
-      rawMessage.includes("between 1 and 500")
+      normalizedMessage.includes("500 karakter") ||
+      normalizedMessage.includes("boş gönderi") ||
+      normalizedMessage.includes("between 1 and 500")
     ) {
-      return apiFailure("INVALID_POST_BODY", "Paylaşım metnini kontrol et ve tekrar dene.", 400);
+      return apiFailure("INVALID_POST_BODY", "Paylaşım metnini kontrol et.", 400);
     }
 
-    if (rawMessage.includes("8 MB") || rawMessage.includes("JPG, PNG veya WebP")) {
-      return apiFailure("INVALID_IMAGE", rawMessage, 400);
+    if (
+      normalizedMessage.includes("8 mb") ||
+      normalizedMessage.includes("jpg, png veya webp") ||
+      normalizedMessage.includes("invalid mime type")
+    ) {
+      return apiFailure("INVALID_IMAGE", "Görsel uygun değil. JPG, PNG veya WebP kullan.", 400);
     }
 
-    if (rawMessage.includes("rate_limited")) {
-      return apiFailure("RATE_LIMITED", "Çok hızlı paylaşım yaptın. Biraz sonra tekrar dene.", 429);
+    if (normalizedMessage.includes("rate_limited")) {
+      return apiFailure("RATE_LIMITED", "Çok hızlı paylaştın. Biraz sonra tekrar dene.", 429);
     }
 
-    return apiFailure("POST_CREATE_FAILED", "Paylaşım gönderilemedi. Tekrar deneyebilirsin.", 400);
+    if (
+      normalizedMessage.includes("row-level security") ||
+      normalizedMessage.includes("permission denied") ||
+      normalizedMessage.includes("not authorized")
+    ) {
+      return apiFailure("POST_PERMISSION_DENIED", "Paylaşım yapılamadı. Oturumu yenileyip tekrar dene.", 403);
+    }
+
+    return apiFailure("POST_CREATE_FAILED", "Paylaşım yapılamadı. Tekrar deneyebilirsin.", 400);
   }
 }
+
