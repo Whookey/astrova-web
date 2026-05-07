@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   DailyHoroscopeAnalysis,
   DailyHoroscopeSummary,
@@ -13,8 +13,42 @@ type Props = {
   initialAnalysis: DailyHoroscopeAnalysis | null;
 };
 
+const cooldownMs = 24 * 60 * 60 * 1000;
+
+function getNextEligibleAt(analysis: DailyHoroscopeAnalysis | null) {
+  if (!analysis?.generated_at) {
+    return null;
+  }
+  const generatedAt = new Date(analysis.generated_at);
+  if (Number.isNaN(generatedAt.getTime())) {
+    return null;
+  }
+  return new Date(generatedAt.getTime() + cooldownMs);
+}
+
+function formatRemaining(nextEligibleAt: Date) {
+  const remainingMs = nextEligibleAt.getTime() - Date.now();
+  if (remainingMs <= 0) {
+    return null;
+  }
+
+  const totalMinutes = Math.ceil(remainingMs / (60 * 1000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours <= 0) {
+    return `${minutes} dk`;
+  }
+
+  return `${hours} sa ${minutes} dk`;
+}
+
 function toFriendlyAnalysisError(message: string) {
   const value = message.toLowerCase();
+
+  if (value.includes("günde 1") || value.includes("24 saat") || value.includes("beklemelisin")) {
+    return message;
+  }
 
   if (value.includes("giriş") || value.includes("unauthorized")) {
     return "Devam etmek için giriş yapmalısın.";
@@ -35,6 +69,10 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
   const [analysis, setAnalysis] = useState(initialAnalysis);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const nextEligibleAt = useMemo(() => getNextEligibleAt(analysis), [analysis]);
+  const remaining = useMemo(() => (nextEligibleAt ? formatRemaining(nextEligibleAt) : null), [nextEligibleAt]);
+  const cooldownActive = Boolean(remaining);
 
   async function handleGenerate() {
     setBusy(true);
@@ -79,15 +117,26 @@ export function AnalysisRequestCard({ zodiacSign, summary, initialAnalysis }: Re
             <strong className="author-name">Detaylı yorum</strong>
             <span className="muted">{summary?.headline || "Bugünün enerjisine daha yakından bak."}</span>
           </div>
-          <button className="button" type="button" onClick={handleGenerate} disabled={busy}>
-            {busy ? "Hazırlanıyor..." : analysis ? "Yenile" : "Analizi Başlat"}
+          <button className="button" type="button" onClick={handleGenerate} disabled={busy || cooldownActive}>
+            {busy
+              ? "Hazırlanıyor..."
+              : analysis
+                ? remaining
+                  ? `Detaylı analiz oluşturuldu · ${remaining}`
+                  : "Detaylı analiz oluşturuldu"
+                : "Analizi Başlat"}
           </button>
         </div>
+
+        <div className="message page-stack">
+          <strong>Günlük hak: 1 detaylı analiz</strong>
+        </div>
+
         {error ? (
           <div className="page-stack">
             <p className="message--error">{error}</p>
             <div className="inline-actions">
-              <button className="button--muted" type="button" onClick={handleGenerate} disabled={busy}>
+              <button className="button--muted" type="button" onClick={handleGenerate} disabled={busy || cooldownActive}>
                 Tekrar Dene
               </button>
             </div>

@@ -1,6 +1,7 @@
 ﻿import type { Metadata, Viewport } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
+import { AppProviders } from "@/components/ui/app-providers";
 import {
   publicBingSiteVerification,
   publicClarityProjectId,
@@ -31,6 +32,14 @@ export const metadata: Metadata = {
   },
   description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
   applicationName: "Astrova",
+  icons: {
+    icon: [
+      { url: "/icon.png?v=2", type: "image/png" },
+      { url: "/astrova-logo.png?v=2", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png?v=2", type: "image/png" }],
+    shortcut: ["/icon.png?v=2"],
+  },
   alternates: {
     canonical: "/",
   },
@@ -68,6 +77,7 @@ export default function RootLayout({
   return (
     <html lang="tr" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
       <body>
+        <AppProviders>
         {publicGaMeasurementId ? (
           <>
             <Script
@@ -99,6 +109,7 @@ export default function RootLayout({
           />
         ) : null}
         {children}
+        </AppProviders>
       </body>
     </html>
   );

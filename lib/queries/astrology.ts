@@ -45,7 +45,7 @@ function fallbackSummary(sign: ZodiacSign, dateKey: string): DailyHoroscopeSumma
     date: dateKey,
     headline: `${formatZodiacSign(sign)} için kısa özet`,
     short_summary:
-      "Bugün acele etmeden ilerle. Küçük ama net adımlar gününü daha rahat hale getirir.",
+      "Bugün odağını sade tutman işleri kolaylaştırabilir. Net ama küçük adımlar gününü daha dengeli taşıyabilir.",
     energy_hint: fallbackEnergyBySign[sign],
     is_fallback: true,
   };

@@ -27,10 +27,7 @@ export async function POST(
   const supabase = await createServerSupabaseClient();
 
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Sunucu bağlantısı kurulamadı." }, { status: 503 });
   }
 
   const {
@@ -42,16 +39,28 @@ export async function POST(
   }
 
   try {
-    const body = (await request.json()) as { body?: string };
+    const body = (await request.json()) as { body?: string; parentId?: string | null };
     const sanitizedBody = validateAndSanitizeCommentBody(body.body ?? "");
+    const parentId = body.parentId ? String(body.parentId) : null;
 
     const { error: rateLimitError } = await supabase.rpc("assert_rate_limit", {
       p_action: "comment",
       p_max: 120,
       p_window_seconds: 60,
     });
-    if (rateLimitError) {
-      throw rateLimitError;
+    if (rateLimitError) throw rateLimitError;
+
+    if (parentId) {
+      const { data: parent, error: parentError } = await supabase
+        .from("post_comments")
+        .select("id,post_id")
+        .eq("id", parentId)
+        .eq("post_id", postId)
+        .limit(1)
+        .maybeSingle();
+      if (parentError || !parent) {
+        throw parentError ?? new Error("Yanıtlanacak yorum bulunamadı.");
+      }
     }
 
     const { data: insertedComment, error } = await supabase
@@ -60,6 +69,7 @@ export async function POST(
         post_id: postId,
         user_id: user.id,
         body: sanitizedBody,
+        parent_id: parentId,
       })
       .select("id")
       .single();
@@ -69,12 +79,7 @@ export async function POST(
     }
 
     const [{ data: post }, page] = await Promise.all([
-      supabase
-        .from("posts")
-        .select("comment_count")
-        .eq("id", postId)
-        .limit(1)
-        .maybeSingle(),
+      supabase.from("posts").select("comment_count").eq("id", postId).limit(1).maybeSingle(),
       getCommentsForPost(postId, { offset: 0, limit: commentPageSize }),
     ]);
 
@@ -90,9 +95,7 @@ export async function POST(
     });
   } catch (error) {
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Yorum paylaşılamadı.",
-      },
+      { error: error instanceof Error ? error.message : "Yorum paylaşılamadı." },
       { status: 400 },
     );
   }

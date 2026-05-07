@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "Topluluk",
   description: "Topluluk akışına katıl, paylaşım yap ve yeni insanlarla tanış.",
   alternates: {
-    canonical: "/topluluk",
+    canonical: "/",
   },
 };
 

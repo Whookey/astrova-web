@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { publicEnvAvailable } from "@/lib/config/env";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signInWithIdentifier } from "@/lib/supabase/auth";
 
@@ -61,6 +62,7 @@ export function LoginForm({
       });
       const next = nextPath;
       setMessage("Giriş başarılı.");
+      startNavigationFeedback("Açılıyor...");
       router.push(next && next.startsWith("/") ? next : "/");
       router.refresh();
     } catch (submitError) {

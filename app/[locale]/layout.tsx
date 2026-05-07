@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/public/json-ld";
@@ -42,8 +43,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     <div className="public-shell">
       <header className="public-header">
         <div className="public-container public-header__inner">
-          <Link href={`/${safeLocale}`} className="brand">
-            <span className="brand__mark">A</span>
+          <Link
+            href={`/${safeLocale}`}
+            className="brand"
+            aria-label={labelForLocale(safeLocale, "Ana Sayfa", "Home")}
+          >
+            <span className="brand__mark brand__mark--image">
+              <Image src="/astrova-logo.png" alt="Astrova logo" width={42} height={42} priority />
+            </span>
             <span className="brand__copy">
               <span className="brand__eyebrow">{labelForLocale(safeLocale, "Astrova Rehber", "Astrova Guides")}</span>
               <span className="brand__title">Astrova</span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 
 export function ProfileMoreMenu({
   username,
@@ -45,6 +46,7 @@ export function ProfileMoreMenu({
 
   async function handleReport() {
     if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
       router.push(`/giris?next=${encodeURIComponent(`/u/${username}`)}`);
       return;
     }
@@ -83,6 +85,7 @@ export function ProfileMoreMenu({
 
   async function handleBlock() {
     if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
       router.push(`/giris?next=${encodeURIComponent(`/u/${username}`)}`);
       return;
     }
@@ -152,4 +155,3 @@ export function ProfileMoreMenu({
     </div>
   );
 }
-

@@ -12,10 +12,7 @@ export async function DELETE(
   const supabase = await createServerSupabaseClient();
 
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Supabase istemci ayarları eksik." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Sunucu bağlantısı kurulamadı." }, { status: 503 });
   }
 
   const {
@@ -27,24 +24,44 @@ export async function DELETE(
   }
 
   try {
+    const [{ data: commentRow, error: commentError }, { data: postRow, error: postError }] = await Promise.all([
+      supabase
+        .from("post_comments")
+        .select("id,user_id,post_id")
+        .eq("id", commentId)
+        .eq("post_id", postId)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("posts")
+        .select("id,user_id")
+        .eq("id", postId)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (commentError || !commentRow) {
+      throw commentError ?? new Error("Yorum bulunamadı.");
+    }
+    if (postError || !postRow) {
+      throw postError ?? new Error("Gönderi bulunamadı.");
+    }
+
+    const canDelete = commentRow.user_id === user.id || postRow.user_id === user.id;
+    if (!canDelete) {
+      return NextResponse.json({ error: "Bu yorumu silme yetkin yok." }, { status: 403 });
+    }
+
     const { error } = await supabase
       .from("post_comments")
       .delete()
       .eq("id", commentId)
-      .eq("post_id", postId)
-      .eq("user_id", user.id);
+      .eq("post_id", postId);
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     const [{ data: post }, page] = await Promise.all([
-      supabase
-        .from("posts")
-        .select("comment_count")
-        .eq("id", postId)
-        .limit(1)
-        .maybeSingle(),
+      supabase.from("posts").select("comment_count").eq("id", postId).limit(1).maybeSingle(),
       getCommentsForPost(postId, { offset: 0, limit: commentPageSize }),
     ]);
 
@@ -60,9 +77,7 @@ export async function DELETE(
     });
   } catch (error) {
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Yorum silinemedi.",
-      },
+      { error: error instanceof Error ? error.message : "Yorum silinemedi." },
       { status: 400 },
     );
   }

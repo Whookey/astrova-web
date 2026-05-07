@@ -25,7 +25,9 @@ export default async function AnalysisPage() {
       <header className="page-header">
         <span className="eyebrow">Detaylı Analiz</span>
         <h1 className="page-title">{formatZodiacSign(profile.zodiac_sign)} için detaylı yorum</h1>
-        <p className="page-copy">Bugünü daha net görmek için analizini başlat.</p>
+        <p className="page-copy">
+          Daha uzun ve derin bir günlük yorum için analizini başlat. Her kullanıcıya 24 saatte 1 detaylı analiz hakkı verilir.
+        </p>
       </header>
 
       <Card>

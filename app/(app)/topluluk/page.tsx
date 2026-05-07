@@ -1,2 +1,5 @@
-export { metadata } from "../explore/page";
-export { default } from "../explore/page";
+import { redirect } from "next/navigation";
+
+export default function CommunityAliasPage() {
+  redirect("/");
+}

@@ -1,6 +1,8 @@
-﻿import Link from "next/link";
+﻿import Image from "next/image";
+import Link from "next/link";
 import { getCurrentUserProfile } from "@/lib/queries/profiles";
 import { NotificationsPopover } from "@/components/notifications/notifications-popover";
+import { MessagesLink } from "@/components/messages/messages-link";
 import { MobileNav } from "./mobile-nav";
 import { ProfileMenu } from "./profile-menu";
 
@@ -19,8 +21,10 @@ export async function SiteShell({
       <div className="shell__backdrop" aria-hidden="true" />
       <header className="shell__header">
         <div className="shell__header-inner">
-          <Link href="/" className="brand">
-            <span className="brand__mark">A</span>
+          <Link href="/" className="brand" aria-label="Ana Sayfa">
+            <span className="brand__mark brand__mark--image">
+              <Image src="/astrova-logo.png" alt="Astrova logosu" width={42} height={42} priority />
+            </span>
             <span className="brand__copy">
               <span className="brand__eyebrow">Kozmik Topluluk</span>
               <span className="brand__title">Astrova</span>
@@ -33,8 +37,8 @@ export async function SiteShell({
             <Link className="button--muted" href="/odalar">
               Burç Odaları
             </Link>
-            <Link className="button--muted" href="/topluluk">
-              Topluluk
+            <Link className="button--muted" href="/burclar">
+              Burçlar
             </Link>
             <Link className="button--muted" href="/analiz">
               Detaylı Analiz
@@ -43,6 +47,7 @@ export async function SiteShell({
           <div className="shell__actions">
             {currentProfile ? (
               <>
+                <MessagesLink />
                 <NotificationsPopover />
                 <ProfileMenu username={currentProfile.username} />
               </>

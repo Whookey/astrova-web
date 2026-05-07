@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AstroPost, AstroProfile, ZodiacSign } from "@/lib/domain/astrova";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useToast } from "@/components/ui/toast-provider";
 import { PostAvatar } from "./post-avatar";
 
 type CreatePostFormProps = {
@@ -22,6 +24,7 @@ export function CreatePostForm({
 }: Readonly<CreatePostFormProps>) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { pushToast } = useToast();
   const [content, setContent] = useState("");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,8 +101,18 @@ export function CreatePostForm({
       }
       onPostCreated?.(post);
       setMessage(warning ?? (roomSign ? "Paylaşım odada yayında." : "Paylaşım yayında."));
+      pushToast({
+        type: warning ? "info" : "success",
+        message: warning ?? "Paylaşımın yayınlandı.",
+      });
+      startNavigationFeedback("Akış açılıyor...");
+      router.push("/?status=post-created");
       router.refresh();
     } catch (submitError) {
+      pushToast({
+        type: "error",
+        message: "Paylaşım yapılamadı. Metnin korundu, tekrar deneyebilirsin.",
+      });
       setError(
         submitError instanceof Error
           ? submitError.message

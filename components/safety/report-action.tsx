@@ -1,13 +1,16 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 
 type ReportActionProps = {
   targetType: "post" | "comment" | "profile";
   targetId: string;
   isAuthenticated: boolean;
   compact?: boolean;
+  triggerLabel?: string;
+  triggerClassName?: string;
 };
 
 const reasonOptions = [
@@ -23,6 +26,8 @@ export function ReportAction({
   targetId,
   isAuthenticated,
   compact = false,
+  triggerLabel = "Şikayet Et",
+  triggerClassName,
 }: Readonly<ReportActionProps>) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -35,6 +40,7 @@ export function ReportAction({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
       router.push("/giris");
       return;
     }
@@ -75,17 +81,18 @@ export function ReportAction({
   return (
     <div className="page-stack">
       <button
-        className={compact ? "button--muted" : "button--muted"}
+        className={triggerClassName ?? (compact ? "button--muted" : "button--muted")}
         type="button"
         onClick={() => {
           if (!isAuthenticated) {
+            startNavigationFeedback("Giriş açılıyor...");
             router.push("/giris");
             return;
           }
           setOpen((value) => !value);
         }}
       >
-        Şikayet Et
+        {triggerLabel}
       </button>
       {open ? (
         <form className="card report-form" onSubmit={handleSubmit}>

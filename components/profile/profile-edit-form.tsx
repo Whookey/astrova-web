@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast-provider";
 import type { AstroProfileDetails } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { sanitizeUsername } from "@/lib/profile/validation";
@@ -32,6 +33,7 @@ export function ProfileEditForm({
   };
 }>) {
   const router = useRouter();
+  const { pushToast } = useToast();
   const [username, setUsername] = useState(profile.username);
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [birthDate, setBirthDate] = useState(profile.birth_date?.slice(0, 10) ?? "1995-08-10");
@@ -78,8 +80,10 @@ export function ProfileEditForm({
       }
 
       setState({ error: null, success: "Profil güncellendi." });
+      pushToast({ type: "success", message: "Profilin güncellendi." });
       router.refresh();
     } catch (error) {
+      pushToast({ type: "error", message: "Profil güncellenemedi." });
       setState({
         error: error instanceof Error ? error.message : "Profil güncellenemedi.",
         success: null,
@@ -121,8 +125,10 @@ export function ProfileEditForm({
 
       setAvatarUrl(nextAvatarUrl);
       setState({ error: null, success: "Profil fotoğrafın güncellendi." });
+      pushToast({ type: "success", message: "Profil fotoğrafın güncellendi." });
       router.refresh();
     } catch (error) {
+      pushToast({ type: "error", message: "Profil fotoğrafı yüklenemedi." });
       setState({
         error: error instanceof Error ? error.message : "Profil fotoğrafı yüklenemedi.",
         success: null,

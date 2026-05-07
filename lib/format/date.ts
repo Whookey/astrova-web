@@ -44,3 +44,15 @@ export function formatDateTime(value: string) {
     minute: "2-digit",
   });
 }
+
+export function formatClockTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "--:--";
+  }
+
+  return date.toLocaleTimeString("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

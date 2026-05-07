@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 
 export function BlockUserButton({
   username,
@@ -19,19 +20,13 @@ export function BlockUserButton({
       setBusy(true);
       setError(null);
       try {
-        const response = await fetch(`/api/blocks/${username}`, {
-          method: "DELETE",
-        });
+        const response = await fetch(`/api/blocks/${username}`, { method: "DELETE" });
         const payload = (await response.json()) as { error?: string };
-        if (!response.ok) {
-          throw new Error(payload.error ?? "Kullanıcının engeli kaldırılamadı.");
-        }
+        if (!response.ok) throw new Error(payload.error ?? "Kullanıcının engeli kaldırılamadı.");
         router.refresh();
       } catch (submitError) {
         setError(
-          submitError instanceof Error
-            ? submitError.message
-            : "Kullanıcının engeli kaldırılamadı.",
+          submitError instanceof Error ? submitError.message : "Kullanıcının engeli kaldırılamadı.",
         );
       } finally {
         setBusy(false);
@@ -42,28 +37,19 @@ export function BlockUserButton({
     const confirmed = window.confirm(
       `@${username} engellensin mi? Engellediğinde profilini ve içeriklerini görmezsin.`,
     );
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/blocks/${username}`, {
-        method: "POST",
-      });
+      const response = await fetch(`/api/blocks/${username}`, { method: "POST" });
       const payload = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        throw new Error(payload.error ?? "Kullanıcı engellenemedi.");
-      }
+      if (!response.ok) throw new Error(payload.error ?? "Kullanıcı engellenemedi.");
+      startNavigationFeedback("Ayarlar açılıyor...");
       router.push("/profil/ayarlar");
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Kullanıcı engellenemedi.",
-      );
+      setError(submitError instanceof Error ? submitError.message : "Kullanıcı engellenemedi.");
     } finally {
       setBusy(false);
     }

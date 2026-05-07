@@ -66,6 +66,7 @@ export default async function PostDetailPage({ params }: PageProps) {
       <PostCard post={post} isAuthenticated={Boolean(currentProfile)} />
       <CommentsSection
         postId={postId}
+        postOwnerId={post.user_id}
         initialPage={commentsPage}
         currentProfile={currentProfile}
       />

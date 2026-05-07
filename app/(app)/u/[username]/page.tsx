@@ -1,5 +1,4 @@
-﻿/* eslint-disable @next/next/no-img-element */
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicSiteUrl } from "@/lib/config/env";
@@ -83,11 +82,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
         <div className="profile-hero__top">
           <div className="profile-summary">
             {profile.avatar_url ? (
-              <img
-                className="avatar avatar--large"
-                src={profile.avatar_url}
-                alt={`${profile.display_name} profil fotoğrafı`}
-              />
+              <PostAvatar profile={profile} className="avatar avatar--large" zoomable />
             ) : (
               <div className="avatar avatar--large">{profileInitials(profile)}</div>
             )}
@@ -109,6 +104,9 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
               </ButtonLink>
             ) : (
               <>
+                <ButtonLink href={`/mesajlar?hedef=${profile.id}`} variant="ghost">
+                  Mesaj Gönder
+                </ButtonLink>
                 <FriendButton
                   username={profile.username}
                   isViewerOwner={profile.is_viewer_owner}
@@ -156,7 +154,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
               }
               action={
                 profile.is_viewer_owner ? (
-                  <ButtonLink href="/topluluk">Topluluğa Git</ButtonLink>
+                  <ButtonLink href="/">Topluluğa Git</ButtonLink>
                 ) : undefined
               }
             />
@@ -176,7 +174,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
             icon="FR"
             title="Henüz arkadaş yok."
             description="Yeni kişiler ekleyebilirsin."
-            action={<ButtonLink href="/topluluk">Topluluğa Git</ButtonLink>}
+            action={<ButtonLink href="/">Topluluğa Git</ButtonLink>}
           />
         ) : (
           <div className="sidebar-list">
@@ -198,3 +196,5 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
     </div>
   );
 }
+
+

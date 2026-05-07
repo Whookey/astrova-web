@@ -1,9 +1,10 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 import type { AstroComment, AstroPost } from "@/lib/domain/astrova";
 import { ReportAction } from "@/components/safety/report-action";
 import { formatDateTime, formatRelativeDate } from "@/lib/format/date";
-import { formatPostKind, formatZodiacSign } from "@/lib/format/astrova";
+import { formatZodiacSign } from "@/lib/format/astrova";
+import { DoubleTapLikeSurface } from "./double-tap-like-surface";
 import { PostActions } from "./post-actions";
 import { PostAvatar } from "./post-avatar";
 
@@ -22,24 +23,36 @@ export function PostCard({
     <article className="card post-card">
       <header className="post-header">
         <div className="author-row">
-          <PostAvatar profile={profile} />
+          <PostAvatar profile={profile} zoomable />
           <div className="author-copy">
-            <strong className="author-name">{profile?.display_name ?? "Astrova kullanıcısı"}</strong>
+            <Link className="author-name-link" href={`/u/${profile?.username ?? "unknown"}`}>
+              <strong className="author-name">{profile?.display_name ?? "Astrova kullanıcısı"}</strong>
+            </Link>
             <Link className="author-handle" href={`/u/${profile?.username ?? "unknown"}`}>
               @{profile?.username ?? "unknown"}
             </Link>
             <div className="meta-row">
               <span className="meta-chip">{formatZodiacSign(profile?.zodiac_sign)}</span>
-              <span className="meta-chip">Yıldız Seviyesi {profile?.star_level ?? 1}</span>
+              <span className="meta-chip">⭐ {profile?.star_level ?? 1}</span>
               {profile?.total_stars !== null && profile?.total_stars !== undefined ? (
-                <span className="meta-chip">{profile.total_stars} Yıldız</span>
+                <span className="meta-chip">{profile.total_stars} yıldız</span>
               ) : null}
             </div>
           </div>
         </div>
-        <time className="pill" dateTime={post.created_at} title={formatDateTime(post.created_at)}>
-          {formatRelativeDate(post.created_at)}
-        </time>
+        <div className="post-header-actions">
+          <time className="pill" dateTime={post.created_at} title={formatDateTime(post.created_at)}>
+            {formatRelativeDate(post.created_at)}
+          </time>
+          <ReportAction
+            targetType="post"
+            targetId={post.id}
+            isAuthenticated={isAuthenticated}
+            compact
+            triggerLabel="⋯"
+            triggerClassName="kebab-button"
+          />
+        </div>
       </header>
       <div className="page-stack">
         {post.room_zodiac_sign ? (
@@ -47,9 +60,11 @@ export function PostCard({
             {formatZodiacSign(post.room_zodiac_sign)} Odası
           </Link>
         ) : null}
-        <p className="post-body">{post.body}</p>
+        <DoubleTapLikeSurface postId={post.id}>
+          <p className="post-body">{post.body}</p>
+        </DoubleTapLikeSurface>
         {post.image_urls.length > 0 ? (
-          <div className="post-media-grid">
+          <DoubleTapLikeSurface postId={post.id} className="post-media-grid">
             {post.image_urls.map((imageUrl, index) => (
               <Image
                 key={`${post.id}-${imageUrl}`}
@@ -60,23 +75,10 @@ export function PostCard({
                 height={1200}
               />
             ))}
-          </div>
+          </DoubleTapLikeSurface>
         ) : null}
       </div>
       <footer className="post-footer">
-        <div className="meta-row">
-          <span className="meta-chip">{post.like_count} beğeni</span>
-          <span className="meta-chip">{post.comment_count} yorum</span>
-          <span className="meta-chip">{formatPostKind(post.kind)}</span>
-        </div>
-        <div className="inline-actions">
-          {profile ? (
-            <Link className="button--muted" href={`/u/${profile.username}`}>
-              Profile Git
-            </Link>
-          ) : null}
-          <ReportAction targetType="post" targetId={post.id} isAuthenticated={isAuthenticated} compact />
-        </div>
         <PostActions
           postId={post.id}
           initialLikeCount={post.like_count}

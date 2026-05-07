@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
+import { getCompatibleSigns } from "@/lib/astrology/compatibility";
 import { getRoomDescription } from "@/lib/queries/astrology";
 import { getFeedPage } from "@/lib/queries/community";
 import { getCurrentUserProfile } from "@/lib/queries/profiles";
@@ -31,6 +32,9 @@ export default async function RoomDetailPage({ params }: PageProps) {
     getCurrentUserProfile(),
     getFeedPage({ roomSign: sign }),
   ]);
+  const compatibilityMatch = currentProfile
+    ? getCompatibleSigns(currentProfile.zodiac_sign).find((entry) => entry.sign === sign)
+    : null;
 
   return (
     <div className="page-stack">
@@ -41,6 +45,13 @@ export default async function RoomDetailPage({ params }: PageProps) {
       </header>
 
       <div className="inline-actions">
+        {currentProfile ? (
+          compatibilityMatch ? (
+            <span className="meta-chip">Seninle uyum: %{compatibilityMatch.score}</span>
+          ) : (
+            <span className="meta-chip">Uyum puanı: Orta</span>
+          )
+        ) : null}
         <ButtonLink href="/analiz">Detaylı analiz al</ButtonLink>
         <ButtonLink href="/odalar" variant="ghost">
           Tüm odalar

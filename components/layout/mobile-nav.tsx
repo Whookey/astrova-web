@@ -6,8 +6,9 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/odalar", label: "Burç Odaları" },
-  { href: "/topluluk", label: "Topluluk" },
-  { href: "/analiz", label: "Detaylı Analiz" },
+  { href: "/burclar", label: "Burçlar" },
+  { href: "/gunluk-burcum", label: "Günlük" },
+  { href: "/mesajlar", label: "Mesajlar" }
 ];
 
 export function MobileNav() {
@@ -21,9 +22,10 @@ export function MobileNav() {
         const isActive =
           pathname === item.href ||
           (item.href === "/" && pathname === "/") ||
-          (item.href.startsWith("/topluluk") && pathname.startsWith("/topluluk")) ||
           (item.href === "/odalar" && pathname.startsWith("/odalar")) ||
-          (item.href === "/analiz" && pathname.startsWith("/analiz"));
+          (item.href === "/burclar" && pathname.startsWith("/burclar")) ||
+          (item.href === "/gunluk-burcum" && pathname.startsWith("/gunluk-burcum")) ||
+          (item.href === "/mesajlar" && pathname.startsWith("/mesajlar"));
 
         return (
           <Link key={item.label} className="mobile-nav__link" href={href} data-active={isActive}>

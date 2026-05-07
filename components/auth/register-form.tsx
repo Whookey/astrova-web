@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { publicEnvAvailable } from "@/lib/config/env";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   ensureUsernameAvailable,
@@ -100,6 +101,7 @@ export function RegisterForm({
       if (response.data.session) {
         setMessage("Hesabın hazır.");
         const next = nextPath;
+        startNavigationFeedback("Profilin açılıyor...");
         router.push(next && next.startsWith("/") ? next : `/u/${cleanUsername}`);
         router.refresh();
       } else {

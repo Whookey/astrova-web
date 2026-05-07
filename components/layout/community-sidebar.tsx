@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { PostAvatar } from "@/components/feed/post-avatar";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
@@ -71,9 +71,7 @@ export function CommunitySidebar({
             {rooms.slice(0, 3).map((room) => (
               <Link key={room.sign} href={`/odalar/${room.sign}`} className="sidebar-sign">
                 <strong>{room.name}</strong>
-                <span className="tiny-copy">
-                  {room.postCount !== null ? `${room.postCount} paylaşım` : room.description}
-                </span>
+                <span className="tiny-copy">{room.postCount ?? 0} paylaşım</span>
               </Link>
             ))}
           </div>
@@ -82,4 +80,3 @@ export function CommunitySidebar({
     </aside>
   );
 }
-

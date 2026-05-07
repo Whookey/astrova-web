@@ -29,6 +29,10 @@ function hrefForNotification(notification: AstroNotification) {
     return "/analiz";
   }
 
+  if (notification.kind === "message_request" && notification.target_id) {
+    return `/mesajlar/${notification.target_id}`;
+  }
+
   return null;
 }
 

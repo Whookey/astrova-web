@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { AstroProfileDetails } from "@/lib/domain/astrova";
+import { startNavigationFeedback } from "@/lib/navigation-feedback";
 
 type FriendButtonProps = {
   username: string;
@@ -50,6 +51,7 @@ export function FriendButton({
 
   async function handleAction(action: "request" | "accept" | "decline" | "remove") {
     if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
       router.push(`/giris?next=${encodeURIComponent(`/u/${username}`)}`);
       return;
     }
@@ -109,4 +111,3 @@ export function FriendButton({
     </div>
   );
 }
-

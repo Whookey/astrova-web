@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
-import { PostCard } from "@/components/feed/post-card";
+import { CommunityFeedShell } from "@/components/feed/community-feed-shell";
 import { PostAvatar } from "@/components/feed/post-avatar";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SectionTitle } from "@/components/ui/section-title";
 import { publicEnvAvailable } from "@/lib/config/env";
 import { formatZodiacSign } from "@/lib/format/astrova";
@@ -71,74 +70,39 @@ function MiniProfileCard({
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ status?: string }> }>) {
+  const status = (await searchParams).status;
   const [currentProfile, feedPage, suggestedProfiles] = publicEnvAvailable
-    ? await Promise.all([
-        getCurrentUserProfile(),
-        getFeedPage(),
-        getDiscoverProfiles(),
-      ])
+    ? await Promise.all([getCurrentUserProfile(), getFeedPage(), getDiscoverProfiles()])
     : [null, { posts: [], hasMore: false, nextOffset: 0 }, []];
-  const dailySummary = currentProfile
-    ? await getDailyHoroscopeSummary(currentProfile.zodiac_sign)
-    : null;
+  const dailySummary = currentProfile ? await getDailyHoroscopeSummary(currentProfile.zodiac_sign) : null;
 
   return (
     <div className="page-stack">
+      {status === "post-created" ? (
+        <p className="message--success" role="status">
+          Paylaşımın başarıyla yayınlandı. Akış güncellendi.
+        </p>
+      ) : null}
       {currentProfile ? (
         <div className="home-dashboard home-dashboard--minimal">
           <div className="home-dashboard__main page-stack">
-            <section className="hero-card community-hero community-hero--compact">
+            <section className="hero-card community-hero community-hero--compact community-hero--home-small">
               <span className="eyebrow">{formatZodiacSign(currentProfile.zodiac_sign)}</span>
               <h1 className="page-title">Bugün senden ne istiyor?</h1>
-              <p className="page-copy">
-                {dailySummary?.short_summary || "Günlük yorum hazırlanıyor. Biraz sonra tekrar bak."}
-              </p>
+              <p className="page-copy">{dailySummary?.short_summary || "Günlük yorum hazırlanıyor. Biraz sonra tekrar bak."}</p>
               <div className="hero-actions">
                 <ButtonLink href="/gunluk-burcum">Yorumu aç</ButtonLink>
                 <ButtonLink href={`/odalar/${currentProfile.zodiac_sign}`} variant="ghost">
-                  Odaya git
+                  Burç Odam
                 </ButtonLink>
               </div>
             </section>
 
-            <Card className="page-stack">
-              <SectionTitle title="Hızlı aksiyonlar" />
-              <div className="inline-actions inline-actions--tight">
-                <ButtonLink href="/topluluk" variant="ghost">
-                  Topluluk
-                </ButtonLink>
-                <ButtonLink href="/analiz" variant="ghost">
-                  Analiz
-                </ButtonLink>
-                <ButtonLink href="/profil/ayarlar" variant="ghost">
-                  Profil
-                </ButtonLink>
-              </div>
-            </Card>
-
-            <Card className="page-stack">
-              <SectionTitle title="Topluluktan" />
-              {feedPage.posts.length === 0 ? (
-                <EmptyState
-                  icon="POST"
-                  title="Henüz paylaşım yok."
-                  description="İlk paylaşımı sen yap."
-                  action={<ButtonLink href="/topluluk">Topluluğa git</ButtonLink>}
-                />
-              ) : (
-                <div className="page-stack">
-                  {feedPage.posts.slice(0, 2).map((post) => (
-                    <PostCard key={post.id} post={post} isAuthenticated={Boolean(currentProfile)} />
-                  ))}
-                  <div className="inline-actions inline-actions--tight">
-                    <ButtonLink href="/topluluk" variant="ghost">
-                      Akışa geç
-                    </ButtonLink>
-                  </div>
-                </div>
-              )}
-            </Card>
+            <SectionTitle title={currentProfile ? "Topluluk" : "Herkese açık paylaşımlar"} />
+            <CommunityFeedShell currentProfile={currentProfile} initialPage={feedPage} />
           </div>
 
           <aside className="home-dashboard__aside page-stack" aria-label="Kompakt profil ve öneriler">

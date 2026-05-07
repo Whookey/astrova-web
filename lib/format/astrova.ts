@@ -1,9 +1,4 @@
-import type {
-  AstroNotification,
-  AstroPost,
-  AstroProfile,
-  ZodiacSign,
-} from "@/lib/domain/astrova";
+﻿import type { AstroNotification, AstroPost, AstroProfile, ZodiacSign } from "@/lib/domain/astrova";
 
 const zodiacLabels: Record<ZodiacSign, string> = {
   aries: "Koç",
@@ -21,22 +16,13 @@ const zodiacLabels: Record<ZodiacSign, string> = {
 };
 
 export function formatZodiacSign(sign: string | null | undefined) {
-  if (!sign) {
-    return "Bilinmiyor";
-  }
-
+  if (!sign) return "Bilinmiyor";
   return zodiacLabels[sign as ZodiacSign] ?? sign.replace(/_/g, " ");
 }
 
 export function formatPostKind(kind: AstroPost["kind"]) {
-  if (kind === "image") {
-    return "Fotoğraflı paylaşım";
-  }
-
-  if (kind === "text") {
-    return "Paylaşım";
-  }
-
+  if (kind === "image") return "Fotoğraflı paylaşım";
+  if (kind === "text") return "Paylaşım";
   return "Topluluk paylaşımı";
 }
 
@@ -66,6 +52,8 @@ export function formatNotificationKind(kind: AstroNotification["kind"]) {
       return "Düello";
     case "challenge_result":
       return "Sonuç";
+    case "message_request":
+      return "Mesaj İsteği";
     default:
       return "Bildirim";
   }
@@ -96,11 +84,13 @@ export function formatNotificationBody(notification: AstroNotification) {
     case "badge":
       return customBody || "Yeni bir rozet kazandın.";
     case "level_up":
-      return customBody || "Yıldız Seviyen yükseldi.";
+      return customBody || "Yıldız seviyen yükseldi.";
     case "challenge":
       return customBody || "Yeni bir düello çağrın var.";
     case "challenge_result":
       return customBody || "Düello sonucu geldi.";
+    case "message_request":
+      return customBody || `${actor} sana mesaj isteği gönderdi.`;
     default:
       return customBody || "Yeni bir bildirim var.";
   }

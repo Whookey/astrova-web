@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { AstroProfile } from "@/lib/domain/astrova";
+import { AvatarLightbox } from "./avatar-lightbox";
 
 function initialsForProfile(profile: AstroProfile | null) {
   if (!profile?.display_name) {
@@ -16,11 +17,17 @@ function initialsForProfile(profile: AstroProfile | null) {
 export function PostAvatar({
   profile,
   className = "avatar",
+  zoomable = false,
 }: Readonly<{
   profile: AstroProfile | null;
   className?: string;
+  zoomable?: boolean;
 }>) {
   if (profile?.avatar_url) {
+    if (zoomable) {
+      return <AvatarLightbox avatarUrl={profile.avatar_url} alt={`${profile.display_name} avatar`} className={className} />;
+    }
+
     return (
       <Image
         className={className}
