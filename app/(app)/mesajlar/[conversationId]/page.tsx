@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { MessagesShell } from "@/components/messages/messages-shell";
 import {
+  getConversationById,
   getConversationMessages,
   getInboxConversations,
+  getMessagingCapabilities,
   getOtherParticipantLastReadAt,
   getPendingMessageRequests,
   getViewerForMessaging,
@@ -14,18 +16,25 @@ export default async function ConversationPage({ params }: PageProps) {
   const { conversationId } = await params;
   const { viewerId } = await getViewerForMessaging();
   if (!viewerId) redirect(`/giris?next=/mesajlar/${conversationId}`);
-  const [conversations, messages, requests, otherLastReadAt] = await Promise.all([
+
+  const capabilities = await getMessagingCapabilities();
+  const [conversations, activeConversation, messages, requests, otherLastReadAt] = await Promise.all([
     getInboxConversations(),
+    getConversationById(conversationId),
     getConversationMessages(conversationId),
-    getPendingMessageRequests(),
+    capabilities.requestsEnabled ? getPendingMessageRequests() : Promise.resolve([]),
     getOtherParticipantLastReadAt(conversationId),
   ]);
+
   return (
     <MessagesShell
       initialConversations={conversations}
+      initialActiveConversation={activeConversation}
       initialRequests={requests}
       initialMessages={messages}
       initialOtherLastReadAt={otherLastReadAt}
+      initialRequestsEnabled={capabilities.requestsEnabled}
+      receiptsEnabled={capabilities.receiptsEnabled}
       viewerId={viewerId}
       activeConversationId={conversationId}
     />

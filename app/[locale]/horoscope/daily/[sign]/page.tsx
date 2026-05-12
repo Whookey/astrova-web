@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareHoroscopeCard } from "@/components/public/share-horoscope-card";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -37,9 +37,35 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-function text(locale: PublicLocale, tr: string, en: string) {
+function t(locale: PublicLocale, tr: string, en: string) {
   return locale === "tr" ? tr : en;
 }
+
+const signSymbols: Record<ZodiacSign, string> = {
+  aries: "♈",
+  taurus: "♉",
+  gemini: "♊",
+  cancer: "♋",
+  leo: "♌",
+  virgo: "♍",
+  libra: "♎",
+  scorpio: "♏",
+  sagittarius: "♐",
+  capricorn: "♑",
+  aquarius: "♒",
+  pisces: "♓",
+};
+
+const elementClass: Record<string, string> = {
+  Ateş: "element-badge--fire",
+  Fire: "element-badge--fire",
+  Toprak: "element-badge--earth",
+  Earth: "element-badge--earth",
+  Hava: "element-badge--air",
+  Air: "element-badge--air",
+  Su: "element-badge--water",
+  Water: "element-badge--water",
+};
 
 export default async function PublicDailyHoroscopePage({ params }: PageProps) {
   const { locale, sign } = await params;
@@ -47,67 +73,113 @@ export default async function PublicDailyHoroscopePage({ params }: PageProps) {
   const safeSign = (zodiacSigns.includes(sign as ZodiacSign) ? sign : "leo") as ZodiacSign;
   const profile = getZodiacProfile(safeSign);
   const signName = profile.names[safeLocale];
+  const elementKey = profile.element[safeLocale];
+  const elemClass = elementClass[elementKey] ?? "element-badge--air";
 
   return (
     <div className="page-stack">
       <PublicBreadcrumbs
         crumbs={[
-          { label: text(safeLocale, "Ana Sayfa", "Home"), href: `/${safeLocale}` },
-          { label: text(safeLocale, "Burçlar", "Zodiac"), href: `/${safeLocale}/zodiac` },
+          { label: t(safeLocale, "Ana Sayfa", "Home"), href: `/${safeLocale}` },
+          { label: t(safeLocale, "Burçlar", "Zodiac"), href: `/${safeLocale}/zodiac` },
           { label: signName, href: `/${safeLocale}/zodiac/${safeSign}` },
-          { label: text(safeLocale, "Günlük", "Daily"), href: `/${safeLocale}/horoscope/daily/${safeSign}` },
+          { label: t(safeLocale, "Günlük", "Daily"), href: `/${safeLocale}/horoscope/daily/${safeSign}` },
         ]}
       />
-      <header className="page-header">
-        <h1 className="page-title">
-          {text(safeLocale, `${signName} Günlük Yorum`, `${signName} Daily Horoscope`)}
-        </h1>
+
+      {/* Sign header */}
+      <header className="hero-card page-stack">
+        <div className="sign-hero-header">
+          <span className="sign-hero-badge" aria-hidden="true">
+            {signSymbols[safeSign]}
+          </span>
+          <div className="sign-hero-header__copy">
+            <div className="meta-row">
+              <span className={`element-badge ${elemClass}`}>{elementKey}</span>
+              <span className="meta-chip">{profile.modality[safeLocale]}</span>
+            </div>
+            <h1 className="page-title">
+              {t(safeLocale, `${signName} Günlük Yorum`, `${signName} Daily Horoscope`)}
+            </h1>
+          </div>
+        </div>
         <p className="page-copy">{profile.traitSummary[safeLocale]}</p>
       </header>
 
-      <section className="card page-stack">
-        <h2 className="section-title">{text(safeLocale, "Bugün için odak", "Today's focus")}</h2>
-        <p className="page-copy">{profile.loveSummary[safeLocale]}</p>
-        <p className="page-copy">{profile.careerSummary[safeLocale]}</p>
-        <p className="page-copy">{profile.moneySummary[safeLocale]}</p>
-      </section>
+      {/* Daily topic cards */}
+      <div className="topic-grid">
+        <div className="topic-card">
+          <p className="topic-card__label">
+            <span aria-hidden="true">💛</span>
+            {t(safeLocale, "Aşk & İlişkiler", "Love & Relationships")}
+          </p>
+          <p className="topic-card__body">{profile.loveSummary[safeLocale]}</p>
+        </div>
+        <div className="topic-card">
+          <p className="topic-card__label">
+            <span aria-hidden="true">💼</span>
+            {t(safeLocale, "Kariyer & Çalışma", "Career & Work")}
+          </p>
+          <p className="topic-card__body">{profile.careerSummary[safeLocale]}</p>
+        </div>
+        <div className="topic-card">
+          <p className="topic-card__label">
+            <span aria-hidden="true">💰</span>
+            {t(safeLocale, "Para & Finans", "Money & Finance")}
+          </p>
+          <p className="topic-card__body">{profile.moneySummary[safeLocale]}</p>
+        </div>
+        <div className="topic-card">
+          <p className="topic-card__label">
+            <span aria-hidden="true">✦</span>
+            {t(safeLocale, "Genel Enerji", "General Energy")}
+          </p>
+          <p className="topic-card__body">{profile.traitSummary[safeLocale]}</p>
+        </div>
+      </div>
 
+      {/* App CTA */}
       <section className="card page-stack">
-        <h2 className="section-title">{text(safeLocale, "Astrova ile devam et", "Continue with Astrova")}</h2>
+        <span className="eyebrow">✦ Astrova</span>
+        <h2 className="section-title">
+          {t(safeLocale, "Kişiselleştirilmiş içerikler için uygulamaya geç", "Get personalized content in the app")}
+        </h2>
+        <p className="muted">
+          {t(
+            safeLocale,
+            "Astrova uygulamasında burç odaları, topluluk paylaşımları, mesajlar ve daha fazlası seni bekliyor.",
+            "Zodiac rooms, community posts, messages, and more are waiting for you in the Astrova app.",
+          )}
+        </p>
         <div className="inline-actions">
-          <Link className="button" href={`/kayit-ol?next=/profil/ayarlar`}>
-            {text(safeLocale, "Burcunu Kaydet", "Save Your Zodiac")}
+          <Link className="button" href="/kayit-ol">
+            {t(safeLocale, "Ücretsiz Kayıt Ol", "Sign Up Free")}
           </Link>
-          <Link className="button--ghost" href={`/giris?next=/analiz`}>
-            {text(safeLocale, "Detaylı Analiz Al", "Get Detailed Analysis")}
-          </Link>
-          <Link className="button--ghost" href={`/giris?next=/odalar/${safeSign}`}>
-            {text(safeLocale, "Burç Odana Katıl", "Join Zodiac Room")}
+          <Link className="button--ghost" href="/giris">
+            {t(safeLocale, "Giriş Yap", "Sign In")}
           </Link>
         </div>
       </section>
 
+      {/* Related links */}
       <div className="inline-actions">
         <Link className="button--ghost" href={`/${safeLocale}/zodiac/${safeSign}/love`}>
-          {text(safeLocale, "Aşk rehberi", "Love guide")}
+          {t(safeLocale, "Aşk rehberi", "Love guide")}
         </Link>
         <Link className="button--ghost" href={`/${safeLocale}/zodiac/${safeSign}/career`}>
-          {text(safeLocale, "Kariyer rehberi", "Career guide")}
-        </Link>
-        <Link className="button--ghost" href={`/${safeLocale}/zodiac/${safeSign}/money`}>
-          {text(safeLocale, "Para rehberi", "Money guide")}
+          {t(safeLocale, "Kariyer rehberi", "Career guide")}
         </Link>
         <Link className="button--ghost" href={`/${safeLocale}/guides/${safeSign}/weekly`}>
-          {text(safeLocale, "Haftalık rehbere geç", "Open weekly guide")}
+          {t(safeLocale, "Haftalık rehber", "Weekly guide")}
         </Link>
         <Link className="button--ghost" href={`/${safeLocale}/compatibility/${safeSign}/libra`}>
-          {text(safeLocale, "Uyum içeriklerini gör", "Explore compatibility")}
+          {t(safeLocale, "Uyum rehberi", "Compatibility guide")}
         </Link>
       </div>
 
       <ShareHoroscopeCard
         locale={safeLocale}
-        title={text(safeLocale, `${signName} günlük yorum`, `${signName} daily horoscope`)}
+        title={t(safeLocale, `${signName} günlük yorum`, `${signName} daily horoscope`)}
         imagePath={`/${safeLocale}/horoscope/daily/${safeSign}/story-image`}
       />
     </div>

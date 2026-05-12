@@ -1,9 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  getFunctionUrl,
-  publicEnvAvailable,
-  publicSupabaseAnonKey,
-} from "@/lib/config/env";
+import { publicEnvAvailable } from "@/lib/config/env";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 
 export async function signInWithIdentifier(
@@ -14,38 +10,30 @@ export async function signInWithIdentifier(
   },
 ) {
   if (!publicEnvAvailable) {
-    throw new Error("Giriş şu anda kullanılamıyor.");
+    throw new Error("Giris su anda kullanilamiyor.");
   }
 
-  const response = await fetch(getFunctionUrl("auth-login"), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: publicSupabaseAnonKey,
-    },
-    body: JSON.stringify({
-      identifier: credentials.identifier.trim().toLowerCase(),
-      password: credentials.password,
-    }),
-  });
+  const cleanIdentifier = credentials.identifier.trim().toLowerCase();
+  let resolvedEmail = cleanIdentifier;
 
-  const payload = (await response.json().catch(() => null)) as
-    | {
-        error?: string;
-        session?: {
-          access_token?: string;
-          refresh_token?: string;
-        };
-      }
-    | null;
+  if (!cleanIdentifier.includes("@")) {
+    const { data, error } = await supabase.rpc("resolve_login_email", {
+      identifier: cleanIdentifier,
+    });
 
-  if (!response.ok || !payload?.session?.access_token || !payload.session.refresh_token) {
-    throw new Error(payload?.error ?? "Giriş yapılamadı.");
+    if (error) {
+      throw error;
+    }
+
+    resolvedEmail = String(data ?? "").trim().toLowerCase();
+    if (!resolvedEmail) {
+      throw new Error("invalid_credentials");
+    }
   }
 
-  const { error } = await supabase.auth.setSession({
-    access_token: payload.session.access_token,
-    refresh_token: payload.session.refresh_token,
+  const { error } = await supabase.auth.signInWithPassword({
+    email: resolvedEmail,
+    password: credentials.password,
   });
 
   if (error) {
@@ -78,7 +66,7 @@ export async function ensureUsernameAvailable(
 export function getZodiacSignFromBirthDate(value: string): ZodiacSign {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    throw new Error("Doğum tarihini kontrol et.");
+    throw new Error("Dogum tarihini kontrol et.");
   }
 
   const month = date.getUTCMonth() + 1;

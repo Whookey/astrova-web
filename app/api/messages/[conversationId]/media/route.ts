@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type RouteContext = { params: Promise<{ conversationId: string }> };
@@ -12,15 +12,15 @@ function safeExt(fileName: string) {
 export async function POST(request: Request, context: RouteContext) {
   const { conversationId } = await context.params;
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: "Baglanti kurulamadi." }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: "Bağlantı kurulamadı." }, { status: 503 });
 
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Giris yapmalisin." }, { status: 401 });
+  if (!auth.user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
 
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Fotograf gonderilemedi." }, { status: 400 });
+    return NextResponse.json({ error: "Fotoğraf gönderilemedi." }, { status: 400 });
   }
 
   const ext = safeExt(file.name);
@@ -38,13 +38,13 @@ export async function POST(request: Request, context: RouteContext) {
       userId: auth.user.id,
       error: uploadError,
     });
-    return NextResponse.json({ error: "Fotograf gonderilemedi." }, { status: 400 });
+    return NextResponse.json({ error: "Fotoğraf gönderilemedi." }, { status: 400 });
   }
 
   const clientMessageId = crypto.randomUUID();
   const { data: insertedRows, error: insertError } = await supabase.rpc("send_message_secure", {
     p_conversation_id: conversationId,
-    p_body: "Fotograf gonderdi.",
+    p_body: "Fotoğraf gönderdi.",
     p_message_type: "image",
     p_post_id: null,
     p_client_message_id: clientMessageId,
@@ -58,22 +58,23 @@ export async function POST(request: Request, context: RouteContext) {
       userId: auth.user.id,
       error: insertError,
     });
-    return NextResponse.json({ error: `Fotograf mesaji gonderilemedi. (${insertError.code ?? "unknown"})` }, { status: 400 });
+    return NextResponse.json({ error: "Fotoğraf mesajı gönderilemedi." }, { status: 400 });
   }
 
   const { data: signed } = await supabase.storage.from("message-media").createSignedUrl(storagePath, 60 * 60);
 
   return NextResponse.json({
     message: {
-      id: clientMessageId,
       ...(Array.isArray(insertedRows) ? insertedRows[0] : insertedRows),
       media_url: signed?.signedUrl ?? null,
+      delivery: null,
       sender: {
         id: auth.user.id,
         username: auth.user.user_metadata?.username ?? "kullanici",
-        display_name: auth.user.user_metadata?.display_name ?? "Kullanici",
+        display_name: auth.user.user_metadata?.display_name ?? "Kullanıcı",
         avatar_url: auth.user.user_metadata?.avatar_url ?? null,
       },
     },
   });
 }
+

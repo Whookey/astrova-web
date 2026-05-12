@@ -9,16 +9,19 @@ import {
 } from "@/lib/config/env";
 
 let browserClient: SupabaseClient | null = null;
+let browserClientCookieSnapshot = "";
 
 export function createBrowserSupabaseClient() {
   if (!publicEnvAvailable) {
     return null;
   }
 
-  if (browserClient) {
+  const cookieSnapshot = typeof document === "undefined" ? "" : document.cookie;
+  if (browserClient && browserClientCookieSnapshot === cookieSnapshot) {
     return browserClient;
   }
 
   browserClient = createBrowserClient(publicSupabaseUrl, publicSupabaseAnonKey);
+  browserClientCookieSnapshot = cookieSnapshot;
   return browserClient;
 }

@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { MessagesShell } from "@/components/messages/messages-shell";
-import { getInboxConversations, getPendingMessageRequests, getViewerForMessaging } from "@/lib/queries/messages";
+import {
+  getInboxConversations,
+  getMessagingCapabilities,
+  getPendingMessageRequests,
+  getViewerForMessaging,
+} from "@/lib/queries/messages";
 
 type PageProps = {
   searchParams: Promise<{ hedef?: string }>;
@@ -11,25 +16,53 @@ export default async function MessagesPage({ searchParams }: PageProps) {
   if (!viewerId) redirect("/giris?next=/mesajlar");
   const targetUserId = ((await searchParams).hedef ?? "").trim();
 
+  const capabilities = await getMessagingCapabilities();
+  let initialSearchQuery = "";
+
   if (supabase && targetUserId && targetUserId !== viewerId) {
-    const { data: conversationId } = await supabase.rpc("create_direct_conversation", {
-      p_other_user_id: targetUserId,
-    });
-    if (conversationId) {
-      redirect(`/mesajlar/${conversationId}`);
+    const [{ data: existingConversationId }, { data: friendship }, { data: targetProfile }] = await Promise.all([
+      supabase.rpc("find_conversation_between", { user_a: viewerId, user_b: targetUserId }),
+      supabase
+        .from("friendships")
+        .select("id")
+        .eq("status", "accepted")
+        .or(`and(requester_id.eq.${viewerId},addressee_id.eq.${targetUserId}),and(requester_id.eq.${targetUserId},addressee_id.eq.${viewerId})`)
+        .limit(1)
+        .maybeSingle(),
+      supabase.from("profiles").select("username").eq("id", targetUserId).limit(1).maybeSingle(),
+    ]);
+
+    if (existingConversationId) {
+      redirect(`/mesajlar/${existingConversationId}`);
     }
+
+    if (friendship?.id) {
+      const { data: conversationId } = await supabase.rpc("create_direct_conversation", {
+        p_other_user_id: targetUserId,
+      });
+      if (conversationId) {
+        redirect(`/mesajlar/${conversationId}`);
+      }
+    }
+
+    initialSearchQuery = String(targetProfile?.username ?? "");
   }
 
   const [conversations, requests] = await Promise.all([
     getInboxConversations(),
-    getPendingMessageRequests(),
+    capabilities.requestsEnabled ? getPendingMessageRequests() : Promise.resolve([]),
   ]);
+
   return (
     <MessagesShell
       initialConversations={conversations}
+      initialActiveConversation={null}
       initialRequests={requests}
       initialMessages={[]}
       initialOtherLastReadAt={null}
+      initialRequestsEnabled={capabilities.requestsEnabled}
+      receiptsEnabled={capabilities.receiptsEnabled}
+      initialSearchQuery={initialSearchQuery}
       viewerId={viewerId}
     />
   );

@@ -128,12 +128,16 @@ export type DailyHoroscopeAnalysis = {
   date_key: string;
   zodiac_sign: ZodiacSign;
   analysis_type?: "free" | "premium";
+  summary?: string;
   general: string;
   love: string;
   money: string;
   career: string;
   social: string;
   advice: string;
+  lucky_time?: string;
+  compatible_energy?: string;
+  watch_out?: string;
   generated_at: string;
 };
 

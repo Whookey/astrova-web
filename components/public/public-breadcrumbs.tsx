@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { publicSiteUrl } from "@/lib/config/env";
 import { JsonLd } from "./json-ld";
 
 type Crumb = {
   label: string;
   href: string;
 };
+
+const base = publicSiteUrl.replace(/\/$/, "");
 
 export function PublicBreadcrumbs({
   crumbs,
@@ -15,7 +18,7 @@ export function PublicBreadcrumbs({
     "@type": "ListItem",
     position: index + 1,
     name: item.label,
-    item: item.href,
+    item: item.href.startsWith("http") ? item.href : `${base}${item.href}`,
   }));
 
   return (

@@ -1,4 +1,4 @@
-export function formatRelativeDate(value: string) {
+﻿export function formatRelativeDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "Bilinmeyen zaman";
@@ -56,3 +56,4 @@ export function formatClockTime(value: string) {
     minute: "2-digit",
   });
 }
+

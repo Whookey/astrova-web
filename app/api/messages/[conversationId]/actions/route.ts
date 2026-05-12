@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type RouteContext = { params: Promise<{ conversationId: string }> };
@@ -21,7 +21,7 @@ export async function POST(request: Request, context: RouteContext) {
       user_id: user.id,
       conversation_id: conversationId,
     });
-    if (error) return NextResponse.json({ error: "Sohbet temizlenemedi." }, { status: 400 });
+    if (error) return NextResponse.json({ error: "Sohbet gizlenemedi." }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
 
@@ -37,3 +37,4 @@ export async function POST(request: Request, context: RouteContext) {
 
   return NextResponse.json({ error: "Geçersiz işlem." }, { status: 400 });
 }
+

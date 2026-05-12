@@ -94,10 +94,6 @@ export async function getDailyHoroscopeSummary(sign: ZodiacSign | null | undefin
 }
 
 export async function getOwnDetailedAnalysis(sign: ZodiacSign | null | undefined) {
-  if (!sign) {
-    return null;
-  }
-
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return null;
@@ -111,31 +107,101 @@ export async function getOwnDetailedAnalysis(sign: ZodiacSign | null | undefined
     return null;
   }
 
-  const { data } = await supabase
-    .from("daily_horoscope_analyses")
-    .select("user_id,date_key,zodiac_sign,analysis_type,general,love,money,career,social,advice,generated_at")
-    .eq("user_id", user.id)
-    .eq("date_key", getDateKey())
-    .limit(1)
-    .maybeSingle();
+  const todayKey = getDateKey();
+  const [selectedResult, todayResult] = await Promise.all([
+    sign
+      ? supabase
+          .from("daily_horoscope_analyses")
+          .select("user_id,date_key,zodiac_sign,analysis_type,general,love,money,career,social,advice,generated_at,raw_content,language")
+          .eq("user_id", user.id)
+          .eq("date_key", todayKey)
+          .eq("language", "tr")
+          .eq("zodiac_sign", sign)
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("daily_horoscope_analyses")
+      .select("user_id,date_key,zodiac_sign,analysis_type,general,love,money,career,social,advice,generated_at,raw_content,language")
+      .eq("user_id", user.id)
+      .eq("date_key", todayKey)
+      .eq("language", "tr")
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
-  if (!data) {
-    return null;
+  const selectedAnalysis = parseAnalysisRow(selectedResult.data);
+  const todayAnalysis = parseAnalysisRow(todayResult.data);
+  return { selectedAnalysis, todayAnalysis };
+}
+
+function parseAnalysisRow(
+  data:
+    | {
+        user_id: unknown;
+        date_key: unknown;
+        zodiac_sign: unknown;
+        analysis_type?: unknown;
+        general?: unknown;
+        love?: unknown;
+        money?: unknown;
+        career?: unknown;
+        social?: unknown;
+        advice?: unknown;
+        generated_at?: unknown;
+        raw_content?: unknown;
+      }
+    | null
+    | undefined,
+) {
+  if (!data) return null;
+  let extra: Record<string, unknown> = {};
+  if (typeof data.raw_content === "string" && data.raw_content.trim().startsWith("{")) {
+    try {
+      extra = JSON.parse(data.raw_content) as Record<string, unknown>;
+    } catch {
+      extra = {};
+    }
   }
 
-  return {
+  const parsed = {
     user_id: String(data.user_id),
     date_key: String(data.date_key),
     zodiac_sign: data.zodiac_sign as ZodiacSign,
     analysis_type: (data.analysis_type as "free" | "premium" | undefined) ?? "free",
+    summary: typeof extra.summary === "string" ? extra.summary : undefined,
     general: String(data.general ?? ""),
     love: String(data.love ?? ""),
     money: String(data.money ?? ""),
     career: String(data.career ?? ""),
     social: String(data.social ?? ""),
     advice: String(data.advice ?? ""),
+    lucky_time: typeof extra.lucky_time === "string" ? extra.lucky_time : undefined,
+    compatible_energy: typeof extra.compatible_energy === "string" ? extra.compatible_energy : undefined,
+    watch_out: typeof extra.watch_out === "string" ? extra.watch_out : undefined,
     generated_at: String(data.generated_at ?? ""),
   } satisfies DailyHoroscopeAnalysis;
+  return isRenderableAnalysis(parsed) ? parsed : null;
+}
+
+function isRenderableAnalysis(analysis: DailyHoroscopeAnalysis) {
+  const required = [
+    analysis.summary,
+    analysis.general,
+    analysis.love,
+    analysis.social,
+    analysis.career,
+    analysis.money,
+    analysis.advice,
+    analysis.lucky_time,
+    analysis.compatible_energy,
+    analysis.watch_out,
+  ];
+  if (required.some((value) => !value || value.trim().length < 8)) return false;
+  const text = required.join(" ").toLowerCase();
+  if (text.includes("boğa enerjisinde hızlı tepkiler")) return false;
+  if (text.includes("maddi konularda plansiz harcamalari")) return false;
+  return true;
 }
 
 export async function getZodiacRoomSummaries(): Promise<ZodiacRoomSummary[]> {

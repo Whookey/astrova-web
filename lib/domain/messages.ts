@@ -6,10 +6,13 @@ export type InboxConversation = {
   other_display_name: string;
   other_zodiac_sign: string;
   other_avatar_url: string | null;
-  other_star_level: number;
+  other_last_seen_at: string | null;
   last_message: string;
   last_message_at: string | null;
   unread_count: number;
+  request_status: "pending" | "accepted" | "deleted" | null;
+  requested_by: string | null;
+  can_send: boolean;
 };
 
 export type DMMessage = {
@@ -30,6 +33,14 @@ export type DMMessage = {
     display_name: string;
     avatar_url: string | null;
   } | null;
+  delivery: {
+    recipient_id: string;
+    delivered_at: string | null;
+    read_at: string | null;
+  } | null;
+  client_status?: "sending" | "sent" | "delivered" | "seen" | "failed";
+  error_message?: string | null;
+  is_optimistic?: boolean;
 };
 
 export type MessageRequest = {
@@ -44,6 +55,13 @@ export type MessageRequest = {
     username: string;
     display_name: string;
     avatar_url: string | null;
+    last_seen_at: string | null;
   } | null;
   latest_message: string | null;
+  latest_message_at: string | null;
+};
+
+export type MessagingCapabilities = {
+  requestsEnabled: boolean;
+  receiptsEnabled: boolean;
 };

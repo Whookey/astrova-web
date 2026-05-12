@@ -1,21 +1,35 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+function isMissingRelationError(error: { message?: string | null; code?: string | null } | null | undefined) {
+  if (!error) return false;
+  const message = String(error.message ?? "").toLowerCase();
+  return (
+    error.code === "PGRST205" ||
+    message.includes("schema cache") ||
+    message.includes("does not exist") ||
+    message.includes("could not find the table")
+  );
+}
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: "Sunucu baglantisi kurulamadi." }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: "Sunucu bağlantısı kurulamadı." }, { status: 503 });
 
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Giris yapmalisin." }, { status: 401 });
+  if (!auth.user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
 
   const body = (await request.json().catch(() => ({}))) as { targetUserId?: string };
   const targetUserId = String(body.targetUserId ?? "");
   if (!targetUserId) return NextResponse.json({ error: "Bu kullanıcıya şu anda mesaj gönderemezsin." }, { status: 400 });
 
-  const { data, error } = await supabase.rpc("create_direct_conversation", { p_other_user_id: targetUserId });
-  if (error) return NextResponse.json({ error: "Bu kullanıcıya şu anda mesaj gönderemezsin." }, { status: 400 });
-
-  const conversationId = String(data);
+  const blockCheck = await supabase.rpc("is_blocked_pair", {
+    p_user_a: auth.user.id,
+    p_user_b: targetUserId,
+  });
+  if (blockCheck.data === true) {
+    return NextResponse.json({ error: "Bu kullanıcıya mesaj gönderemezsin." }, { status: 400 });
+  }
 
   const { data: friendship } = await supabase
     .from("friendships")
@@ -26,9 +40,23 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   const isFriend = Boolean(friendship?.id);
+  const requestProbe = await supabase.from("message_requests").select("id", { head: true, count: "exact" }).limit(1);
+  const requestsEnabled = !isMissingRelationError(requestProbe.error);
+
+  if (!isFriend && !requestsEnabled) {
+    return NextResponse.json(
+      { error: "Şu anda yalnızca arkadaşlarınla mesajlaşabilirsin." },
+      { status: 400 },
+    );
+  }
+
+  const { data, error } = await supabase.rpc("create_direct_conversation", { p_other_user_id: targetUserId });
+  if (error) return NextResponse.json({ error: "Bu kullanıcıya şu anda mesaj gönderemezsin." }, { status: 400 });
+
+  const conversationId = String(data);
 
   if (!isFriend) {
-    await supabase.from("message_requests").upsert(
+    const { error: requestError } = await supabase.from("message_requests").upsert(
       {
         conversation_id: conversationId,
         requester_id: auth.user.id,
@@ -38,6 +66,10 @@ export async function POST(request: Request) {
       { onConflict: "conversation_id" },
     );
 
+    if (requestError) {
+      return NextResponse.json({ error: "Mesaj isteği şu anda başlatılamadı." }, { status: 400 });
+    }
+
     const actorDisplay = String(auth.user.user_metadata?.display_name ?? auth.user.user_metadata?.username ?? "Bir kullanıcı");
     await supabase.from("notifications").insert({
       user_id: targetUserId,
@@ -45,10 +77,9 @@ export async function POST(request: Request) {
       actor_id: auth.user.id,
       target_type: "message_request",
       target_id: conversationId,
-      body: `${actorDisplay} sana mesaj istegi gonderdi.`,
+      body: `${actorDisplay} sana mesaj isteği gönderdi.`,
     });
   }
 
   return NextResponse.json({ conversationId, pendingApproval: !isFriend });
 }
-
