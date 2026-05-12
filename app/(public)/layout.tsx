@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { JsonLd } from "@/components/public/json-ld";
+import { PublicMobileMenu } from "@/components/public/public-mobile-menu";
+import { publicSiteUrl } from "@/lib/config/env";
+import { withPublicMetadata } from "@/lib/seo/public-seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withPublicMetadata({
+    pathname: "/",
+    title: "Astrova Astroloji Rehberleri",
+    description: "Günlük burç yorumları, burç özellikleri, uyum rehberleri ve Astrova astroloji topluluğu.",
+  });
+}
+
+const navItems = [
+  { href: "/", label: "Ana Sayfa" },
+  { href: "/zodiac", label: "Burçlar" },
+  { href: "/horoscope/daily/aries", label: "Günlük Yorum" },
+  { href: "/compatibility/aries/libra", label: "Uyum" },
+  { href: "/glossary", label: "Sözlük" },
+];
+
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="public-shell">
+      <header className="public-header">
+        <div className="public-container public-header__inner">
+          <Link href="/" className="brand" aria-label="Ana Sayfa">
+            <span className="brand__mark brand__mark--image">
+              <Image src="/astrova-logo.png" alt="Astrova logo" width={42} height={42} priority />
+            </span>
+            <span className="brand__copy">
+              <span className="brand__eyebrow">Astroloji</span>
+              <span className="brand__title">Astrova</span>
+            </span>
+          </Link>
+
+          <nav className="public-nav" aria-label="Genel gezinme">
+            {navItems.map((item) => (
+              <Link key={item.href} href={item.href}>{item.label}</Link>
+            ))}
+          </nav>
+
+          <div className="inline-actions inline-actions--tight">
+            <Link className="button--ghost" href="/kayit-ol">Uygulamaya Geç</Link>
+            <PublicMobileMenu
+              navItems={navItems}
+              appHref="/kayit-ol"
+              appLabel="Uygulamaya Geç"
+            />
+          </div>
+        </div>
+      </header>
+
+      <main className="public-main">
+        <div className="public-container page-stack">{children}</div>
+      </main>
+
+      <footer className="public-footer">
+        <div className="public-container public-footer__grid">
+          <div className="public-footer__brand">
+            <Link href="/" className="brand">
+              <span className="brand__mark brand__mark--image">
+                <Image src="/astrova-logo.png" alt="Astrova" width={32} height={32} />
+              </span>
+              <span className="brand__title">Astrova</span>
+            </Link>
+            <p className="tiny-copy" style={{ maxWidth: "34ch", lineHeight: "1.65" }}>
+              Burç yorumları, uyum rehberleri ve astroloji topluluğu. İçerikler bilgilendirme amaçlıdır.
+            </p>
+          </div>
+
+          <div>
+            <p className="public-footer__col-title">Keşfet</p>
+            <div className="public-footer__links">
+              <Link href="/zodiac">Burç Rehberi</Link>
+              <Link href="/horoscope/daily/aries">Günlük Yorum</Link>
+              <Link href="/compatibility/aries/libra">Burç Uyumu</Link>
+              <Link href="/glossary">Astroloji Sözlüğü</Link>
+            </div>
+          </div>
+
+          <div>
+            <p className="public-footer__col-title">Yasal</p>
+            <div className="public-footer__links">
+              <Link href="/privacy">Gizlilik Politikası</Link>
+              <Link href="/terms">Kullanım Koşulları</Link>
+              <Link href="/disclaimer">Sorumluluk Reddi</Link>
+              <Link href="/cookie-policy">Çerez Politikası</Link>
+              <Link href="/contact">İletişim</Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="public-container" style={{ marginTop: "20px", paddingTop: "20px", borderTop: "1px solid var(--line)" }}>
+          <p className="tiny-copy">
+            © {new Date().getFullYear()} Astrova. Tüm içerikler bilgilendirme amaçlıdır; profesyonel tavsiye yerine geçmez.
+          </p>
+        </div>
+      </footer>
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Astrova",
+          url: publicSiteUrl.replace(/\/$/, ""),
+          inLanguage: "tr",
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Astrova",
+          url: publicSiteUrl.replace(/\/$/, ""),
+          sameAs: [],
+        }}
+      />
+    </div>
+  );
+}

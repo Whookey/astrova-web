@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns,
   },
+  async redirects() {
+    return [
+      { source: "/tr", destination: "/", permanent: true },
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/tr/:path*", destination: "/:path*", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;
