@@ -148,3 +148,19 @@ export type ZodiacRoomSummary = {
   todayPreview: string | null;
   postCount: number | null;
 };
+
+export type SharedDailyAnalysis = {
+  zodiac_sign: ZodiacSign;
+  date_key: string;
+  summary?: string;
+  general: string;
+  love: string;
+  money: string;
+  career: string;
+  social: string;
+  advice: string;
+  lucky_time?: string;
+  compatible_energy?: string;
+  watch_out?: string;
+  generated_at: string;
+};

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { AnalysisRequestCard } from "@/components/analysis/analysis-request-card";
-import { Card } from "@/components/ui/card";
+import { DailyAnalysisReader } from "@/components/analysis/daily-analysis-reader";
 import { requireCurrentUserProfile } from "@/lib/auth/guards";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
-import { getOwnDetailedAnalysis } from "@/lib/queries/astrology";
+import { getSharedDailyAnalysis } from "@/lib/queries/astrology";
 
 export const metadata: Metadata = {
   title: "Detaylı Analiz",
@@ -18,38 +17,57 @@ type PageProps = {
   searchParams: Promise<{ sign?: string }>;
 };
 
+const zodiacSymbols: Record<ZodiacSign, string> = {
+  aries: "♈",
+  taurus: "♉",
+  gemini: "♊",
+  cancer: "♋",
+  leo: "♌",
+  virgo: "♍",
+  libra: "♎",
+  scorpio: "♏",
+  sagittarius: "♐",
+  capricorn: "♑",
+  aquarius: "♒",
+  pisces: "♓",
+};
+
 export default async function AnalysisPage({ searchParams }: PageProps) {
   const profile = await requireCurrentUserProfile("/analiz");
   const params = await searchParams;
   const signParam = String(params.sign ?? "").trim().toLowerCase();
-  const selectedSign = (zodiacSigns.find((sign) => sign === signParam) ?? profile.zodiac_sign) as ZodiacSign;
+  const selectedSign =
+    (zodiacSigns.find((s) => s === signParam) ?? profile.zodiac_sign) as ZodiacSign;
 
-  const analysisState = await getOwnDetailedAnalysis(selectedSign);
+  // Try to pre-load from shared cache (fast path)
+  const preloadedAnalysis = await getSharedDailyAnalysis(selectedSign);
+
+  const today = new Date().toLocaleDateString("tr-TR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
   return (
     <div className="page-stack">
-      <header className="page-header">
-        <span className="eyebrow">Detaylı Analiz</span>
-        <h1 className="page-title">{formatZodiacSign(selectedSign)} için detaylı yorum</h1>
-        <p className="page-copy">
-          Burcunu seçerek daha uzun ve derin bir günlük yorum alabilirsin. Her kullanıcıya 24 saatte 1 detaylı analiz hakkı verilir.
-        </p>
+      {/* Hero */}
+      <header className="analysis-page-hero">
+        <div className="analysis-page-hero__symbol" aria-hidden="true">
+          {zodiacSymbols[selectedSign]}
+        </div>
+        <div className="analysis-page-hero__copy">
+          <span className="eyebrow">Detaylı Günlük Analiz</span>
+          <h1 className="page-title">{formatZodiacSign(selectedSign)}</h1>
+          <p className="page-copy">{today}</p>
+        </div>
       </header>
 
-      <Card>
-        <div className="meta-row">
-          <span className="meta-chip">Seçili burç: {formatZodiacSign(selectedSign)}</span>
-          <span className="meta-chip">Seviye {profile.star_level}</span>
-          <span className="meta-chip">Toplam yıldız: {profile.total_stars ?? 0}</span>
-        </div>
-      </Card>
-
-      <AnalysisRequestCard
+      {/* Reading experience — server-passes cache hit, client fetches if missed */}
+      <DailyAnalysisReader
         key={selectedSign}
-        zodiacSign={selectedSign}
-        userZodiacSign={profile.zodiac_sign}
-        initialAnalysis={analysisState?.selectedAnalysis ?? null}
-        todayUsedAnalysis={analysisState?.todayAnalysis ?? null}
+        sign={selectedSign}
+        userSign={profile.zodiac_sign}
+        initialAnalysis={preloadedAnalysis}
       />
     </div>
   );

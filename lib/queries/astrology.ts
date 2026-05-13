@@ -1,6 +1,7 @@
 ﻿import {
   type DailyHoroscopeAnalysis,
   type DailyHoroscopeSummary,
+  type SharedDailyAnalysis,
   type ZodiacRoomSummary,
   zodiacSigns,
   type ZodiacSign,
@@ -49,6 +50,89 @@ function fallbackSummary(sign: ZodiacSign, dateKey: string): DailyHoroscopeSumma
     energy_hint: fallbackEnergyBySign[sign],
     is_fallback: true,
   };
+}
+
+function parseSharedCacheRow(
+  row: Record<string, unknown>,
+  sign: ZodiacSign,
+  dateKey: string,
+): SharedDailyAnalysis | null {
+  let content: Record<string, unknown> = row;
+
+  if (typeof row.content === "object" && row.content !== null) {
+    content = row.content as Record<string, unknown>;
+  } else if (typeof row.raw_content === "string") {
+    try {
+      content = JSON.parse(row.raw_content) as Record<string, unknown>;
+    } catch {
+      content = row;
+    }
+  }
+
+  const general = String(content.general ?? row.general ?? "").trim();
+  const love = String(content.love ?? row.love ?? "").trim();
+  const money = String(content.money ?? row.money ?? "").trim();
+  const career = String(content.career ?? row.career ?? "").trim();
+  const social = String(content.social ?? row.social ?? "").trim();
+  const advice = String(content.advice ?? content.daily_note ?? row.advice ?? row.daily_note ?? "").trim();
+
+  if (!general || !love || !money || !career || !social || !advice) return null;
+
+  return {
+    zodiac_sign: sign,
+    date_key: dateKey,
+    summary:
+      typeof (content.summary ?? row.summary) === "string"
+        ? String(content.summary ?? row.summary)
+        : undefined,
+    general,
+    love,
+    money,
+    career,
+    social,
+    advice,
+    lucky_time:
+      typeof (content.lucky_time ?? row.lucky_time) === "string"
+        ? String(content.lucky_time ?? row.lucky_time)
+        : undefined,
+    compatible_energy:
+      typeof (content.compatible_energy ?? row.compatible_energy) === "string"
+        ? String(content.compatible_energy ?? row.compatible_energy)
+        : undefined,
+    watch_out:
+      typeof (content.watch_out ?? row.watch_out) === "string"
+        ? String(content.watch_out ?? row.watch_out)
+        : undefined,
+    generated_at: String(
+      content.generated_at ?? row.generated_at ?? row.created_at ?? new Date().toISOString(),
+    ),
+  } satisfies SharedDailyAnalysis;
+}
+
+export async function getSharedDailyAnalysis(sign: ZodiacSign): Promise<SharedDailyAnalysis | null> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return null;
+
+  const dateKey = getDateKey();
+
+  try {
+    const { data } = await supabase
+      .from("daily_horoscope_analysis_cache")
+      .select("*")
+      .eq("zodiac_sign", sign)
+      .eq("date_key", dateKey)
+      .limit(1)
+      .maybeSingle();
+
+    if (data) {
+      const parsed = parseSharedCacheRow(data as unknown as Record<string, unknown>, sign, dateKey);
+      if (parsed) return parsed;
+    }
+  } catch {
+    // Cache table may have different RLS or schema — fall through
+  }
+
+  return null;
 }
 
 export async function getDailyHoroscopeSummary(sign: ZodiacSign | null | undefined) {

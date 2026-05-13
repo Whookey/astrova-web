@@ -1,4 +1,4 @@
-import type { DMMessage, InboxConversation, MessageRequest, MessagingCapabilities } from "@/lib/domain/messages";
+﻿import type { DMMessage, InboxConversation, MessageRequest, MessagingCapabilities } from "@/lib/domain/messages";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type RecordRow = Record<string, unknown>;
@@ -41,7 +41,7 @@ function mapConversation(
     updated_at: asString(row.updated_at),
     other_user_id: otherId,
     other_username: asString(row.other_username, asString(profile?.username, "kullanici")),
-    other_display_name: asString(row.other_display_name, asString(profile?.display_name, "Kullan�c�")),
+    other_display_name: asString(row.other_display_name, asString(profile?.display_name, "Kullanıcı")),
     other_zodiac_sign: asString(row.other_zodiac_sign, asString(profile?.zodiac_sign, "leo")),
     other_avatar_url: toNullableString(row.other_avatar_url ?? profile?.avatar_url),
     other_last_seen_at: toNullableString(row.other_last_seen_at ?? profile?.last_seen_at),
@@ -71,7 +71,7 @@ function mapMessageRecord(row: RecordRow): DMMessage {
       ? {
           id: asString(row.sender_profile_id ?? row.sender_id),
           username: asString(row.sender_username, "kullanici"),
-          display_name: asString(row.sender_display_name, "Kullan�c�"),
+          display_name: asString(row.sender_display_name, "Kullanıcı"),
           avatar_url: toNullableString(row.sender_avatar_url),
         }
       : null,
@@ -209,7 +209,7 @@ async function getConversationDetailsRecord(
     updated_at: String(conversation.updated_at),
     other_user_id: otherUserId,
     other_username: asString(profileById.get(otherUserId)?.username, "kullanici"),
-    other_display_name: asString(profileById.get(otherUserId)?.display_name, "Kullan�c�"),
+    other_display_name: asString(profileById.get(otherUserId)?.display_name, "Kullanıcı"),
     other_zodiac_sign: asString(profileById.get(otherUserId)?.zodiac_sign, "leo"),
     other_avatar_url: toNullableString(profileById.get(otherUserId)?.avatar_url),
     other_last_seen_at: toNullableString(profileById.get(otherUserId)?.last_seen_at),
@@ -333,7 +333,7 @@ export async function getConversationMessages(
         ...row,
         sender_profile_id: toNullableString(sender?.id) ?? toNullableString(row.sender_id),
         sender_username: asString(sender?.username, "kullanici"),
-        sender_display_name: asString(sender?.display_name, "Kullan�c�"),
+        sender_display_name: asString(sender?.display_name, "Kullanıcı"),
         sender_avatar_url: toNullableString(sender?.avatar_url),
         storage_path: null,
         media_mime_type: null,
@@ -348,7 +348,7 @@ export async function getConversationMessages(
         ...row,
         sender_profile_id: asString((senderRaw as RecordRow | undefined)?.id, asString(row.sender_id)),
         sender_username: asString((senderRaw as RecordRow | undefined)?.username, "kullanici"),
-        sender_display_name: asString((senderRaw as RecordRow | undefined)?.display_name, "Kullan�c�"),
+        sender_display_name: asString((senderRaw as RecordRow | undefined)?.display_name, "Kullanıcı"),
         sender_avatar_url: toNullableString((senderRaw as RecordRow | undefined)?.avatar_url),
         media_url: null,
       };
@@ -481,7 +481,7 @@ export async function getPendingMessageRequests(limit = 20): Promise<MessageRequ
         ? {
             id: asString(requester.id),
             username: asString(requester.username, "kullanici"),
-            display_name: asString(requester.display_name, "Kullan�c�"),
+            display_name: asString(requester.display_name, "Kullanıcı"),
             avatar_url: toNullableString(requester.avatar_url),
             last_seen_at: toNullableString(requester.last_seen_at),
           }

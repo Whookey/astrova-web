@@ -54,6 +54,12 @@ export const sentryDsn =
 export const publicEnvAvailable =
   publicSupabaseUrl.length > 0 && publicSupabaseAnonKey.length > 0;
 
+export const supabaseServiceRoleKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
+
+export const cronSecret =
+  process.env.CRON_SECRET?.trim() ?? "";
+
 export function getFunctionUrl(functionName: string) {
   if (!publicSupabaseUrl) {
     return "";
