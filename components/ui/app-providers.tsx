@@ -1,5 +1,6 @@
 "use client";
 
+import { CookieConsentBanner } from "@/components/ui/cookie-consent-banner";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { RouteTransitionFeedback } from "@/components/layout/route-transition-feedback";
 
@@ -8,6 +9,7 @@ export function AppProviders({ children }: Readonly<{ children: React.ReactNode 
     <ToastProvider>
       <RouteTransitionFeedback />
       {children}
+      <CookieConsentBanner />
     </ToastProvider>
   );
 }

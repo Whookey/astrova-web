@@ -103,17 +103,15 @@ function toAnalysis(payload: AnalysisPayload, fallbackUserId: string, fallbackDa
 }
 
 function isRenderableAnalysis(analysis: DailyHoroscopeAnalysis) {
+  // Only the core fields are required for rendering. Optional fields (summary,
+  // lucky_time, compatible_energy, watch_out) may be absent in older rows.
   const required = [
-    analysis.summary,
     analysis.general,
     analysis.love,
     analysis.social,
     analysis.career,
     analysis.money,
     analysis.advice,
-    analysis.lucky_time,
-    analysis.compatible_energy,
-    analysis.watch_out,
   ];
   if (required.some((value) => !value || value.trim().length < 8)) return false;
   const text = required.join(" ").toLowerCase();

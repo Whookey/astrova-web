@@ -1,6 +1,6 @@
 ﻿import type { Metadata, Viewport } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
-import Script from "next/script";
+import { AnalyticsLoader } from "@/components/ui/analytics-loader";
 import { AppProviders } from "@/components/ui/app-providers";
 import {
   publicBingSiteVerification,
@@ -78,37 +78,14 @@ export default function RootLayout({
     <html lang="tr" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
       <body>
         <AppProviders>
-        {publicGaMeasurementId ? (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${publicGaMeasurementId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${publicGaMeasurementId}');`}
-            </Script>
-          </>
-        ) : null}
-        {publicClarityProjectId ? (
-          <Script id="clarity-init" strategy="afterInteractive">
-            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${publicClarityProjectId}");`}
-          </Script>
-        ) : null}
-        {sentryDsn ? (
-          <Script id="sentry-public-dsn" strategy="afterInteractive">
-            {`window.__ASTROVA_SENTRY_DSN__='${sentryDsn}';`}
-          </Script>
-        ) : null}
-        {publicEnableAds && publicAdsenseClientId ? (
-          <Script
-            id="adsense-loader"
-            strategy="afterInteractive"
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publicAdsenseClientId}`}
-            crossOrigin="anonymous"
+          <AnalyticsLoader
+            gaId={publicGaMeasurementId}
+            clarityId={publicClarityProjectId}
+            sentryDsn={sentryDsn}
+            adsenseId={publicAdsenseClientId}
+            enableAds={publicEnableAds}
           />
-        ) : null}
-        {children}
+          {children}
         </AppProviders>
       </body>
     </html>

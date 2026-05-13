@@ -11,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
     pathname: "/",
     title: "Astrova Astroloji Rehberleri",
     description: "Günlük burç yorumları, burç özellikleri, uyum rehberleri ve Astrova astroloji topluluğu.",
+    ogType: "website",
   });
 }
 

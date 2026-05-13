@@ -8,6 +8,7 @@ export const metadata: Metadata = withPublicMetadata({
   pathname: "/glossary",
   title: "Astroloji Sözlüğü — Temel Kavramlar",
   description: "Yükselen burç, ay burcu, elementler, modaliteler ve temel astroloji kavramları.",
+  ogType: "website",
 });
 
 const termIcons: Record<string, string> = {

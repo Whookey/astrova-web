@@ -7,7 +7,7 @@ const SLUG = "cookie-policy" as const;
 
 export function generateMetadata(): Metadata {
   const page = getLegalPage(SLUG);
-  return withPublicMetadata({ pathname: "/cookie-policy", title: page.title.tr, description: page.body.tr[0] ?? page.title.tr });
+  return withPublicMetadata({ pathname: "/cookie-policy", title: page.title.tr, description: page.body.tr[0] ?? page.title.tr, ogType: "website" });
 }
 
 export default function Page() {

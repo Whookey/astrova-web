@@ -7,7 +7,7 @@ const SLUG = "disclaimer" as const;
 
 export function generateMetadata(): Metadata {
   const page = getLegalPage(SLUG);
-  return withPublicMetadata({ pathname: "/disclaimer", title: page.title.tr, description: page.body.tr[0] ?? page.title.tr });
+  return withPublicMetadata({ pathname: "/disclaimer", title: page.title.tr, description: page.body.tr[0] ?? page.title.tr, ogType: "website" });
 }
 
 export default function Page() {

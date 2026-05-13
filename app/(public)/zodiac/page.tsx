@@ -10,6 +10,7 @@ export const metadata: Metadata = withPublicMetadata({
   pathname: "/zodiac",
   title: "Burç Rehberi — 12 Burç",
   description: "12 burcun karakter, aşk, kariyer ve para eğilimlerini tek rehberde incele.",
+  ogType: "website",
 });
 
 const signSymbols: Record<ZodiacSign, string> = {

@@ -2503,3 +2503,45 @@ a.settings-item:hover {
   font-weight: 700;
   color: var(--gold-soft);
 }
+
+/* Cookie consent banner */
+.consent-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  padding: 16px;
+  background: var(--bg-panel-strong);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.consent-banner__body {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.consent-banner__text {
+  flex: 1 1 260px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.consent-banner__link {
+  color: var(--purple-soft);
+  text-decoration: underline;
+}
+
+.consent-banner__actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}

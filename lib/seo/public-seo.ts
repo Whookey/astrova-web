@@ -11,8 +11,10 @@ export function withPublicMetadata(args: {
   title: string;
   description: string;
   imagePath?: string;
+  ogType?: "website" | "article";
 }): Metadata {
   const imagePath = args.imagePath ?? `/opengraph-image`;
+  const ogType = args.ogType ?? "article";
 
   return {
     title: args.title,
@@ -23,7 +25,7 @@ export function withPublicMetadata(args: {
     openGraph: {
       title: args.title,
       description: args.description,
-      type: "article",
+      type: ogType,
       url: args.pathname,
       siteName: "Astrova",
       locale: "tr_TR",
