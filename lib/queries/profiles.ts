@@ -170,8 +170,12 @@ async function buildProfileDetails(
   viewerId: string | null,
 ) {
   const isViewerOwner = viewerId === profile.id;
-  const publicCounts = await getPublicCommunityCounts(supabase, profile.id);
-  const friendshipStatus = await getFriendshipStatus(supabase, viewerId, profile.id);
+
+  // Run public counts + friendship status in parallel — independent queries.
+  const [publicCounts, friendshipStatus] = await Promise.all([
+    getPublicCommunityCounts(supabase, profile.id),
+    getFriendshipStatus(supabase, viewerId, profile.id),
+  ]);
 
   let totalStars = profile.total_stars;
   let completedLevels: number | null = null;
@@ -179,11 +183,15 @@ async function buildProfileDetails(
   let createdChallengeCount: number | null = null;
 
   if (isViewerOwner) {
-    const privateStats = await getPrivateGameStats(supabase, profile.id);
+    // Game stats and challenge count are also independent — run in parallel.
+    const [privateStats, challengeCount] = await Promise.all([
+      getPrivateGameStats(supabase, profile.id),
+      getOwnerChallengeCount(supabase, profile.id),
+    ]);
     totalStars = privateStats.totalStars;
     completedLevels = privateStats.completedLevels;
     highScore = privateStats.highScore;
-    createdChallengeCount = await getOwnerChallengeCount(supabase, profile.id);
+    createdChallengeCount = challengeCount;
   }
 
   const badgePreview = deriveBadgePreview({

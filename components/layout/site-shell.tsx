@@ -45,6 +45,9 @@ export async function SiteShell({
             </Link>
           </nav>
           <div className="shell__actions">
+            <Link className="shell__search-btn" href="/ara" aria-label="Ara">
+              🔍
+            </Link>
             {currentProfile ? (
               <>
                 <MessagesLink />

@@ -1,4 +1,5 @@
-﻿import type { DMMessage, InboxConversation, MessageRequest, MessagingCapabilities } from "@/lib/domain/messages";
+﻿import { cache } from "react";
+import type { DMMessage, InboxConversation, MessageRequest, MessagingCapabilities } from "@/lib/domain/messages";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type RecordRow = Record<string, unknown>;
@@ -99,6 +100,15 @@ async function detectMessagingCapabilities(
   };
 }
 
+// cache() ensures the 2 DB probes above run at most once per request, even if
+// getConversationById / getConversationMessages / getOtherParticipantLastReadAt
+// all call this internally on the same page load.
+const getCachedMessagingCapabilities = cache(async (): Promise<MessagingCapabilities> => {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { requestsEnabled: false, receiptsEnabled: false };
+  return detectMessagingCapabilities(supabase);
+});
+
 export async function getViewerForMessaging() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { supabase: null, viewerId: null as string | null };
@@ -107,11 +117,9 @@ export async function getViewerForMessaging() {
 }
 
 export async function getMessagingCapabilities(): Promise<MessagingCapabilities> {
-  const { supabase, viewerId } = await getViewerForMessaging();
-  if (!supabase || !viewerId) {
-    return { requestsEnabled: false, receiptsEnabled: false };
-  }
-  return detectMessagingCapabilities(supabase);
+  const { viewerId } = await getViewerForMessaging();
+  if (!viewerId) return { requestsEnabled: false, receiptsEnabled: false };
+  return getCachedMessagingCapabilities();
 }
 
 async function getProfileMap(supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>, ids: string[]) {
@@ -227,7 +235,7 @@ export async function getInboxConversations(limit = 40, offset = 0): Promise<Inb
   if (!supabase || !viewerId) return [];
 
   const [capabilities, conversationResult] = await Promise.all([
-    detectMessagingCapabilities(supabase),
+    getCachedMessagingCapabilities(),
     supabase.rpc("list_conversations_with_unread", {
       p_limit: limit,
       p_offset: offset,
@@ -256,7 +264,7 @@ export async function getConversationById(conversationId: string): Promise<Inbox
   const { supabase, viewerId } = await getViewerForMessaging();
   if (!supabase || !viewerId || !conversationId) return null;
 
-  const capabilities = await detectMessagingCapabilities(supabase);
+  const capabilities = await getCachedMessagingCapabilities();
   const detail = await getConversationDetailsRecord(supabase, viewerId, conversationId, capabilities);
   if (!detail) return null;
 
@@ -277,7 +285,7 @@ export async function getConversationMessages(
   const { supabase, viewerId } = await getViewerForMessaging();
   if (!supabase || !viewerId) return [];
 
-  const capabilities = await detectMessagingCapabilities(supabase);
+  const capabilities = await getCachedMessagingCapabilities();
   const rpcResult = await supabase.rpc("get_conversation_messages_secure", {
     p_conversation_id: conversationId,
     p_limit: limit,
@@ -411,7 +419,7 @@ export async function getOtherParticipantLastReadAt(conversationId: string): Pro
   const { supabase, viewerId } = await getViewerForMessaging();
   if (!supabase || !viewerId) return null;
 
-  const capabilities = await detectMessagingCapabilities(supabase);
+  const capabilities = await getCachedMessagingCapabilities();
   const detail = await getConversationDetailsRecord(supabase, viewerId, conversationId, capabilities);
   if (detail?.other_last_read_at) {
     return toNullableString(detail.other_last_read_at);
@@ -431,7 +439,7 @@ export async function getPendingMessageRequests(limit = 20): Promise<MessageRequ
   const { supabase, viewerId } = await getViewerForMessaging();
   if (!supabase || !viewerId) return [];
 
-  const capabilities = await detectMessagingCapabilities(supabase);
+  const capabilities = await getCachedMessagingCapabilities();
   if (!capabilities.requestsEnabled) return [];
 
   const { data, error } = await supabase

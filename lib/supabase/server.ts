@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,27 +8,31 @@ import {
   publicSupabaseUrl,
 } from "@/lib/config/env";
 
-export async function createServerSupabaseClient(): Promise<SupabaseClient | null> {
-  if (!publicEnvAvailable) {
-    return null;
-  }
+// cache() memoizes the client for the lifetime of a single server request so
+// every query function in the same render tree shares one client instance.
+export const createServerSupabaseClient = cache(
+  async (): Promise<SupabaseClient | null> => {
+    if (!publicEnvAvailable) {
+      return null;
+    }
 
-  const cookieStore = await cookies();
+    const cookieStore = await cookies();
 
-  return createServerClient(publicSupabaseUrl, publicSupabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
+    return createServerClient(publicSupabaseUrl, publicSupabaseAnonKey, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options);
+            });
+          } catch {
+            // Server components can render read-only without mutating cookies.
+          }
+        },
       },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
-        } catch {
-          // Server components can render read-only without mutating cookies.
-        }
-      },
-    },
-  });
-}
+    });
+  },
+);

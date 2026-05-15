@@ -106,6 +106,7 @@ export async function getFeedPage({
       "id,user_id,body,kind,image_urls,like_count,comment_count,created_at,updated_at,room_zodiac_sign,prompt_title,prompt_body,repost_of_id",
     )
     .is("repost_of_id", null)
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false });
 
   if (roomSign) {
@@ -115,17 +116,20 @@ export async function getFeedPage({
   const { data } = await query.range(offset, offset + limit);
 
   const rawPosts = (data ?? []).map((row) => mapPostRow(row as PostRow));
-  const likedIds = await getLikedPostIdsForViewer(
-    rawPosts.map((post) => post.id),
-    viewerId,
-  );
   const hasMore = rawPosts.length > limit;
-  const posts = await attachAuthors(
-    rawPosts.slice(0, limit).map((post) => ({
-      ...post,
-      liked_by_viewer: likedIds.has(post.id),
-    })),
-  );
+  const pagePosts = rawPosts.slice(0, limit);
+  const pagePostIds = pagePosts.map((p) => p.id);
+
+  // Fetch liked post IDs and author profiles in parallel — independent queries.
+  const [likedIds, postsWithAuthors] = await Promise.all([
+    getLikedPostIdsForViewer(pagePostIds, viewerId),
+    attachAuthors(pagePosts),
+  ]);
+
+  const posts = postsWithAuthors.map((post) => ({
+    ...post,
+    liked_by_viewer: likedIds.has(post.id),
+  }));
 
   return {
     posts,
@@ -151,6 +155,7 @@ export async function getPostById(postId: string): Promise<AstroPost | null> {
       "id,user_id,body,kind,image_urls,like_count,comment_count,created_at,updated_at,room_zodiac_sign,prompt_title,prompt_body,repost_of_id",
     )
     .eq("id", postId)
+    .eq("is_deleted", false)
     .limit(1)
     .maybeSingle();
 
@@ -158,14 +163,17 @@ export async function getPostById(postId: string): Promise<AstroPost | null> {
     return null;
   }
 
-  const profiles = await getProfilesByIds(supabase, [String(data.user_id ?? "")]);
-  const author = profiles.get(String(data.user_id ?? "")) ?? null;
-  const likedIds = await getLikedPostIdsForViewer([postId], viewerId);
+  const userId = String(data.user_id ?? "");
+  // Fetch author profile and liked status in parallel — independent queries.
+  const [profiles, likedIds] = await Promise.all([
+    getProfilesByIds(supabase, [userId]),
+    getLikedPostIdsForViewer([postId], viewerId),
+  ]);
 
   return {
     ...mapPostRow(data as PostRow),
     liked_by_viewer: likedIds.has(postId),
-    author,
+    author: profiles.get(userId) ?? null,
   };
 }
 

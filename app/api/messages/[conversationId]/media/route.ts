@@ -23,6 +23,9 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Fotoğraf gönderilemedi." }, { status: 400 });
   }
 
+  // Caption is optional — sent by the pre-send preview form
+  const caption = (form.get("caption") as string | null)?.trim() ?? "";
+
   const ext = safeExt(file.name);
   const storagePath = `${conversationId}/${auth.user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const arrayBuffer = await file.arrayBuffer();
@@ -44,7 +47,7 @@ export async function POST(request: Request, context: RouteContext) {
   const clientMessageId = crypto.randomUUID();
   const { data: insertedRows, error: insertError } = await supabase.rpc("send_message_secure", {
     p_conversation_id: conversationId,
-    p_body: "Fotoğraf gönderdi.",
+    p_body: caption || "",
     p_message_type: "image",
     p_post_id: null,
     p_client_message_id: clientMessageId,

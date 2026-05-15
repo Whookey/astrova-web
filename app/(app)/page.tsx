@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CommunityFeedShell } from "@/components/feed/community-feed-shell";
 import { PostAvatar } from "@/components/feed/post-avatar";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -9,7 +10,18 @@ import { publicEnvAvailable } from "@/lib/config/env";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import { getDailyHoroscopeSummary } from "@/lib/queries/astrology";
 import { getFeedPage } from "@/lib/queries/community";
+import type { ZodiacSign } from "@/lib/domain/astrova";
 import { getCurrentUserProfile, getDiscoverProfiles } from "@/lib/queries/profiles";
+
+// Streams in after the rest of the page renders — doesn't block the feed.
+async function DailySummaryText({ zodiacSign }: { zodiacSign: ZodiacSign }) {
+  const summary = await getDailyHoroscopeSummary(zodiacSign);
+  return (
+    <p className="page-copy">
+      {summary?.short_summary ?? "Günlük yorum hazırlanıyor. Biraz sonra tekrar bak."}
+    </p>
+  );
+}
 
 export const metadata: Metadata = {
   title: "Ana Sayfa",
@@ -74,10 +86,10 @@ export default async function HomePage({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ status?: string }> }>) {
   const status = (await searchParams).status;
+  // All three are independent — fetch in parallel. Daily summary streams separately.
   const [currentProfile, feedPage, suggestedProfiles] = publicEnvAvailable
     ? await Promise.all([getCurrentUserProfile(), getFeedPage(), getDiscoverProfiles()])
     : [null, { posts: [], hasMore: false, nextOffset: 0 }, []];
-  const dailySummary = currentProfile ? await getDailyHoroscopeSummary(currentProfile.zodiac_sign) : null;
 
   return (
     <div className="page-stack">
@@ -92,7 +104,13 @@ export default async function HomePage({
             <section className="hero-card community-hero community-hero--compact community-hero--home-small">
               <span className="eyebrow">{formatZodiacSign(currentProfile.zodiac_sign)}</span>
               <h1 className="page-title">Bugün senden ne istiyor?</h1>
-              <p className="page-copy">{dailySummary?.short_summary || "Günlük yorum hazırlanıyor. Biraz sonra tekrar bak."}</p>
+              <Suspense
+                fallback={
+                  <p className="page-copy">Günlük yorum hazırlanıyor…</p>
+                }
+              >
+                <DailySummaryText zodiacSign={currentProfile.zodiac_sign as ZodiacSign} />
+              </Suspense>
               <div className="hero-actions">
                 <ButtonLink href="/gunluk-burcum">Yorumu aç</ButtonLink>
                 <ButtonLink href={`/odalar/${currentProfile.zodiac_sign}`} variant="ghost">

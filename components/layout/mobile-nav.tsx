@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/odalar", label: "Burç Odaları" },
-  { href: "/burclar", label: "Burçlar" },
+  { href: "/ara", label: "🔍 Ara" },
   { href: "/gunluk-burcum", label: "Günlük" },
-  { href: "/mesajlar", label: "Mesajlar" }
+  { href: "/mesajlar", label: "Mesajlar" },
 ];
 
 export function MobileNav() {
@@ -24,6 +24,7 @@ export function MobileNav() {
           (item.href === "/" && pathname === "/") ||
           (item.href === "/odalar" && pathname.startsWith("/odalar")) ||
           (item.href === "/burclar" && pathname.startsWith("/burclar")) ||
+          (item.href === "/ara" && pathname.startsWith("/ara")) ||
           (item.href === "/gunluk-burcum" && pathname.startsWith("/gunluk-burcum")) ||
           (item.href === "/mesajlar" && pathname.startsWith("/mesajlar"));
 

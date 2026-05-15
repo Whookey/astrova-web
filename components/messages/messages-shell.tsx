@@ -1,6 +1,5 @@
 ﻿"use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -167,6 +166,14 @@ export function MessagesShell({
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherPresent, setOtherPresent] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  // Reply-to state
+  const [replyTo, setReplyTo] = useState<DMMessage | null>(null);
+  // Image preview before send
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
+  const [previewCaption, setPreviewCaption] = useState("");
+  // Fullscreen lightbox
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const activeRequest = useMemo(
     () => (requestsEnabled ? requests.find((item) => item.conversation_id === activeConversationId) ?? null : null),
@@ -196,16 +203,41 @@ export function MessagesShell({
   }, [messages, viewerId]);
 
   const timeline = useMemo(() => {
-    const items: Array<{ type: "date"; id: string; label: string } | { type: "message"; message: DMMessage }> = [];
+    type DateItem = { type: "date"; id: string; label: string };
+    type MsgItem = {
+      type: "message";
+      message: DMMessage;
+      isGroupStart: boolean;
+      isGroupEnd: boolean;
+    };
+    const items: Array<DateItem | MsgItem> = [];
     let currentDay = "";
 
-    for (const message of messages) {
+    for (let i = 0; i < messages.length; i++) {
+      const message = messages[i];
       const label = formatDayLabel(message.created_at);
       if (label !== currentDay) {
         currentDay = label;
         items.push({ type: "date", id: `${label}-${message.created_at}`, label });
       }
-      items.push({ type: "message", message });
+
+      const prev = messages[i - 1];
+      const next = messages[i + 1];
+      const GAP_MS = 5 * 60 * 1000;
+
+      const isGroupStart =
+        !prev ||
+        prev.sender_id !== message.sender_id ||
+        new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() > GAP_MS ||
+        formatDayLabel(prev.created_at) !== label;
+
+      const isGroupEnd =
+        !next ||
+        next.sender_id !== message.sender_id ||
+        new Date(next.created_at).getTime() - new Date(message.created_at).getTime() > GAP_MS ||
+        formatDayLabel(next.created_at) !== label;
+
+      items.push({ type: "message", message, isGroupStart, isGroupEnd });
     }
 
     return items;
@@ -545,9 +577,17 @@ export function MessagesShell({
   }
 
   async function sendTextMessage(existing?: DMMessage) {
-    const draft = (existing?.body ?? text).trim();
-    if (!activeConversationId || !draft || busy || !active?.can_send) return;
+    const rawDraft = (existing?.body ?? text).trim();
+    if (!activeConversationId || !rawDraft || busy || !active?.can_send) return;
 
+    // Prepend reply quote if there's a reply context
+    const currentReply = replyTo;
+    const quotePrefix = currentReply
+      ? `↩ @${currentReply.sender?.username ?? "kullanici"}: ${currentReply.body.slice(0, 120)}${currentReply.body.length > 120 ? "…" : ""}\n`
+      : "";
+    const draft = quotePrefix + rawDraft;
+
+    setReplyTo(null);
     const clientMessageId = existing?.client_message_id ?? crypto.randomUUID();
     const optimisticId = existing?.id ?? `temp-${clientMessageId}`;
     const optimisticMessage: DMMessage = {
@@ -611,27 +651,117 @@ export function MessagesShell({
     await sendTextMessage(failed);
   }
 
-  async function sendImageMessage(file: File) {
+  // Compress image via Canvas before upload (client-side)
+  async function compressImage(file: File, maxPx = 1280, quality = 0.82): Promise<File> {
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      const blobUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(blobUrl);
+        const ratio = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * ratio);
+        canvas.height = Math.round(img.height * ratio);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { resolve(file); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) { resolve(file); return; }
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
+          },
+          "image/jpeg",
+          quality,
+        );
+      };
+      img.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(file); };
+      img.src = blobUrl;
+    });
+  }
+
+  function openImagePreview(file: File) {
+    const url = URL.createObjectURL(file);
+    setPreviewFile(file);
+    setPreviewBlobUrl(url);
+    setPreviewCaption("");
+  }
+
+  function closeImagePreview() {
+    if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+    setPreviewFile(null);
+    setPreviewBlobUrl(null);
+    setPreviewCaption("");
+  }
+
+  async function sendImageMessage(file: File, caption = "") {
     if (!activeConversationId || busy || !active?.can_send) return;
+
+    // Compress before upload
+    const compressed = await compressImage(file);
+
+    // Create an optimistic bubble with the local blob URL
+    const localBlobUrl = URL.createObjectURL(compressed);
+    const optimisticId = `img-temp-${crypto.randomUUID()}`;
+    const clientMessageId = crypto.randomUUID();
+    const optimisticMsg: DMMessage = {
+      id: optimisticId,
+      conversation_id: activeConversationId,
+      sender_id: viewerId,
+      body: caption.trim(),
+      message_type: "image",
+      post_id: null,
+      storage_path: null,
+      media_mime_type: compressed.type,
+      media_url: localBlobUrl,
+      client_message_id: clientMessageId,
+      created_at: new Date().toISOString(),
+      sender: null,
+      delivery: null,
+      client_status: "sending",
+      error_message: null,
+      is_optimistic: true,
+    };
+
     setBusy(true);
     setError(null);
-    const form = new FormData();
-    form.set("file", file);
-    const response = await fetch(`/api/messages/${activeConversationId}/media`, {
-      method: "POST",
-      body: form,
-    });
-    const payload = (await response.json().catch(() => ({}))) as { message?: DMMessage; error?: string };
-    if (!response.ok || !payload.message) {
-      setError(payload.error ?? "Fotoğraf gönderilemedi.");
-      setBusy(false);
-      return;
-    }
-    setMessages((prev) => [...prev, { ...payload.message!, client_status: "sent" }]);
-    setBusy(false);
+    closeImagePreview();
+    setMessages((prev) => [...prev, optimisticMsg]);
     stickToBottomRef.current = true;
-    await refreshInbox();
-    await refreshConversation();
+
+    try {
+      const form = new FormData();
+      form.set("file", compressed);
+      if (caption.trim()) form.set("caption", caption.trim());
+
+      const response = await fetch(`/api/messages/${activeConversationId}/media`, {
+        method: "POST",
+        body: form,
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: DMMessage; error?: string };
+
+      URL.revokeObjectURL(localBlobUrl);
+
+      if (!response.ok || !payload.message) {
+        const failMsg = payload.error ?? "Fotoğraf gönderilemedi.";
+        setMessages((prev) =>
+          prev.map((item) =>
+            item.id === optimisticId ? { ...item, client_status: "failed", error_message: failMsg } : item,
+          ),
+        );
+        setError(failMsg);
+        return;
+      }
+
+      // Replace optimistic message with real one (has signed media_url from API)
+      setMessages((prev) =>
+        prev.map((item) =>
+          item.id === optimisticId ? { ...payload.message!, client_status: "sent" } : item,
+        ),
+      );
+      await refreshInbox();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function runConversationAction(action: "hide" | "block") {
@@ -663,6 +793,7 @@ export function MessagesShell({
   }
 
   return (
+  <>
     <div className="dm-layout">
       <aside className="dm-sidebar card">
         <div className="dm-title-row">
@@ -872,26 +1003,95 @@ export function MessagesShell({
                     <span>{item.label}</span>
                   </div>
                 ) : (
-                  <div key={item.message.id} className={`dm-bubble-row ${item.message.sender_id === viewerId ? "dm-bubble-row--me" : "dm-bubble-row--other"}`}>
-                    <div className={`dm-bubble ${item.message.sender_id === viewerId ? "dm-bubble--me" : "dm-bubble--other"}`}>
+                  <div
+                    key={item.message.id}
+                    className={[
+                      "dm-bubble-row",
+                      item.message.sender_id === viewerId ? "dm-bubble-row--me" : "dm-bubble-row--other",
+                      item.isGroupStart ? "dm-bubble-row--group-start" : "",
+                      item.isGroupEnd ? "dm-bubble-row--group-end" : "dm-bubble-row--grouped",
+                    ].join(" ")}
+                  >
+                    <div className={[
+                      "dm-bubble",
+                      item.message.sender_id === viewerId ? "dm-bubble--me" : "dm-bubble--other",
+                      item.message.message_type === "image" && item.message.media_url ? "dm-bubble--image" : "",
+                      item.isGroupStart && !item.isGroupEnd ? "dm-bubble--group-first" : "",
+                      !item.isGroupStart && item.isGroupEnd ? "dm-bubble--group-last" : "",
+                      !item.isGroupStart && !item.isGroupEnd ? "dm-bubble--group-mid" : "",
+                    ].join(" ")}>
+                      {/* Reply quote */}
+                      {item.message.body.startsWith("↩ ") ? (() => {
+                        const nlIdx = item.message.body.indexOf("\n");
+                        const quoteLine = nlIdx > 0 ? item.message.body.slice(0, nlIdx) : item.message.body;
+                        const restBody = nlIdx > 0 ? item.message.body.slice(nlIdx + 1) : "";
+                        return (
+                          <>
+                            <div className="dm-reply-quote">{quoteLine.slice(2)}</div>
+                            {restBody ? <p>{restBody}</p> : null}
+                          </>
+                        );
+                      })() : null}
+
+                      {/* Image */}
                       {item.message.media_url && item.message.message_type === "image" ? (
-                        <Image src={item.message.media_url} alt="Paylaşılan görsel" className="dm-media-image" width={420} height={420} />
+                        <div className={`dm-media-wrapper ${item.message.client_status === "sending" ? "dm-media-wrapper--sending" : ""}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.message.media_url}
+                            alt="Paylaşılan görsel"
+                            className="dm-media-image"
+                            loading="lazy"
+                            onClick={() => {
+                              if (item.message.media_url && item.message.client_status !== "sending") {
+                                setLightboxUrl(item.message.media_url);
+                              }
+                            }}
+                          />
+                          {item.message.client_status === "sending" ? (
+                            <div className="dm-media-overlay"><span className="dm-media-spinner" /></div>
+                          ) : null}
+                        </div>
                       ) : null}
-                      {item.message.body ? <p>{item.message.body}</p> : null}
-                      <div className="dm-bubble__meta">
-                        <span className="tiny-copy">{formatClockTime(item.message.created_at)}</span>
-                        {item.message.sender_id === viewerId && item.message.id === lastOwnMessageId ? (
-                          <span className={`tiny-copy dm-status dm-status--${bubbleStatus(item.message, otherLastReadAt, receiptsEnabled)}`}>
-                            {bubbleStatusLabel(bubbleStatus(item.message, otherLastReadAt, receiptsEnabled))}
-                          </span>
-                        ) : null}
-                      </div>
+
+                      {/* Text body (skip for image messages without separate body, and skip already-rendered reply lines) */}
+                      {item.message.body && item.message.message_type !== "image" && !item.message.body.startsWith("↩ ") ? (
+                        <p>{item.message.body}</p>
+                      ) : null}
+                      {item.message.body && item.message.message_type === "image" && item.message.body !== "Fotoğraf gönderdi." && item.message.body !== "" ? (
+                        <p className="dm-image-caption">{item.message.body}</p>
+                      ) : null}
+
+                      {/* Meta (time + status) — only on group-end messages */}
+                      {item.isGroupEnd ? (
+                        <div className="dm-bubble__meta">
+                          <span className="tiny-copy">{formatClockTime(item.message.created_at)}</span>
+                          {item.message.sender_id === viewerId && item.message.id === lastOwnMessageId ? (
+                            <span className={`tiny-copy dm-status dm-status--${bubbleStatus(item.message, otherLastReadAt, receiptsEnabled)}`}>
+                              {bubbleStatusLabel(bubbleStatus(item.message, otherLastReadAt, receiptsEnabled))}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+
                       {item.message.sender_id === viewerId && item.message.client_status === "failed" ? (
                         <button className="dm-retry-button" type="button" onClick={() => void retryMessage(item.message.id)}>
                           Tekrar dene
                         </button>
                       ) : null}
                     </div>
+
+                    {/* Reply button — shows on hover */}
+                    {active?.can_send && !activeRequest ? (
+                      <button
+                        className="dm-reply-btn"
+                        type="button"
+                        aria-label="Yanıtla"
+                        onClick={() => setReplyTo(item.message)}
+                      >
+                        ↩
+                      </button>
+                    ) : null}
                   </div>
                 ),
               )}
@@ -914,6 +1114,26 @@ export function MessagesShell({
               </button>
             ) : null}
 
+            {/* Reply-to bar */}
+            {replyTo ? (
+              <div className="dm-reply-bar">
+                <div className="dm-reply-bar__content">
+                  <span className="dm-reply-bar__label">↩ Yanıtlanıyor:</span>
+                  <span className="dm-reply-bar__preview">
+                    {replyTo.body.slice(0, 80)}{replyTo.body.length > 80 ? "…" : ""}
+                  </span>
+                </div>
+                <button
+                  className="dm-reply-bar__close"
+                  type="button"
+                  aria-label="Yanıtı iptal et"
+                  onClick={() => setReplyTo(null)}
+                >
+                  ✕
+                </button>
+              </div>
+            ) : null}
+
             <div className="dm-composer dm-composer--compact">
               <button
                 className="icon-action-button"
@@ -931,7 +1151,7 @@ export function MessagesShell({
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) void sendImageMessage(file);
+                  if (file) openImagePreview(file);
                   event.currentTarget.value = "";
                 }}
               />
@@ -957,7 +1177,72 @@ export function MessagesShell({
           </>
         )}
       </section>
-    </div>
+    </div> {/* end dm-layout */}
+
+    {/* ── Pre-send image preview modal ──────────────────────────── */}
+    {previewBlobUrl ? (
+      <div className="dm-preview-modal" role="dialog" aria-modal="true" aria-label="Fotoğraf önizleme">
+        <div className="dm-preview-modal__backdrop" onClick={closeImagePreview} />
+        <div className="dm-preview-modal__inner">
+          <button className="dm-preview-modal__close" type="button" onClick={closeImagePreview} aria-label="Kapat">
+            ✕
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={previewBlobUrl} alt="Göndermek istediğin fotoğraf" className="dm-preview-modal__img" />
+          <div className="dm-preview-modal__actions">
+            <input
+              className="dm-input dm-preview-modal__caption"
+              type="text"
+              placeholder="Açıklama ekle (isteğe bağlı)..."
+              value={previewCaption}
+              maxLength={300}
+              onChange={(e) => setPreviewCaption(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && previewFile) {
+                  e.preventDefault();
+                  void sendImageMessage(previewFile, previewCaption);
+                }
+              }}
+            />
+            <div className="dm-preview-modal__buttons">
+              <button type="button" className="button--muted" onClick={closeImagePreview}>
+                İptal
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => {
+                  if (previewFile) void sendImageMessage(previewFile, previewCaption);
+                }}
+              >
+                {busy ? "Gönderiliyor…" : "Gönder"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    ) : null}
+
+    {/* ── Fullscreen lightbox ────────────────────────────────────── */}
+    {lightboxUrl ? (
+      <div
+        className="dm-lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tam ekran görsel"
+        onClick={() => setLightboxUrl(null)}
+        onKeyDown={(e) => { if (e.key === "Escape") setLightboxUrl(null); }}
+        tabIndex={0}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={lightboxUrl} alt="Tam ekran görsel" className="dm-lightbox__img" onClick={(e) => e.stopPropagation()} />
+        <button className="dm-lightbox__close" type="button" onClick={() => setLightboxUrl(null)} aria-label="Kapat">
+          ✕
+        </button>
+      </div>
+    ) : null}
+  </>
   );
 }
 
