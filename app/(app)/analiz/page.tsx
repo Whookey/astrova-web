@@ -1,46 +1,19 @@
 import type { Metadata } from "next";
-import { DailyAnalysisReader } from "@/components/analysis/daily-analysis-reader";
 import { requireCurrentUserProfile } from "@/lib/auth/guards";
-import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
-import { formatZodiacSign } from "@/lib/format/astrova";
-import { getSharedDailyAnalysis } from "@/lib/queries/astrology";
+import { ZodiacGrid } from "@/components/analysis/zodiac-grid";
+import { getTodayZodiacAnalyses } from "@/lib/queries/astrology";
 
 export const metadata: Metadata = {
   title: "Detaylı Analiz",
-  robots: {
-    index: false,
-    follow: false,
-  },
+  description: "12 burcun günlük astroloji analizi. Kendi burcunu keşfet, diğer burçları incele.",
+  robots: { index: false, follow: false },
 };
 
-type PageProps = {
-  searchParams: Promise<{ sign?: string }>;
-};
-
-const zodiacSymbols: Record<ZodiacSign, string> = {
-  aries: "♈",
-  taurus: "♉",
-  gemini: "♊",
-  cancer: "♋",
-  leo: "♌",
-  virgo: "♍",
-  libra: "♎",
-  scorpio: "♏",
-  sagittarius: "♐",
-  capricorn: "♑",
-  aquarius: "♒",
-  pisces: "♓",
-};
-
-export default async function AnalysisPage({ searchParams }: PageProps) {
-  const profile = await requireCurrentUserProfile("/analiz");
-  const params = await searchParams;
-  const signParam = String(params.sign ?? "").trim().toLowerCase();
-  const selectedSign =
-    (zodiacSigns.find((s) => s === signParam) ?? profile.zodiac_sign) as ZodiacSign;
-
-  // Try to pre-load from shared cache (fast path)
-  const preloadedAnalysis = await getSharedDailyAnalysis(selectedSign);
+export default async function AnalizPage() {
+  const [profile, analyses] = await Promise.all([
+    requireCurrentUserProfile("/analiz"),
+    getTodayZodiacAnalyses(),
+  ]);
 
   const today = new Date().toLocaleDateString("tr-TR", {
     weekday: "long",
@@ -48,27 +21,31 @@ export default async function AnalysisPage({ searchParams }: PageProps) {
     month: "long",
   });
 
+  const isReady = analyses.length > 0;
+
   return (
-    <div className="page-stack">
+    <div className="analiz-page">
       {/* Hero */}
-      <header className="analysis-page-hero">
-        <div className="analysis-page-hero__symbol" aria-hidden="true">
-          {zodiacSymbols[selectedSign]}
+      <header className="analiz-hero">
+        <div className="analiz-hero__eyebrow">
+          <span className="analiz-hero__dot" aria-hidden="true" />
+          Günlük Astroloji
         </div>
-        <div className="analysis-page-hero__copy">
-          <span className="eyebrow">Detaylı Günlük Analiz</span>
-          <h1 className="page-title">{formatZodiacSign(selectedSign)}</h1>
-          <p className="page-copy">{today}</p>
-        </div>
+        <h1 className="analiz-hero__title">Günlük Analizler</h1>
+        <p className="analiz-hero__date">{today}</p>
+        {!isReady ? (
+          <p className="analiz-hero__notice">
+            Bugünün analizleri hazırlanıyor. Kısa süre içinde burada görünecek.
+          </p>
+        ) : (
+          <p className="analiz-hero__sub">
+            Kendi burcun öne çıkarılmış — diğer tüm burçları da inceleyebilirsin.
+          </p>
+        )}
       </header>
 
-      {/* Reading experience — server-passes cache hit, client fetches if missed */}
-      <DailyAnalysisReader
-        key={selectedSign}
-        sign={selectedSign}
-        userSign={profile.zodiac_sign}
-        initialAnalysis={preloadedAnalysis}
-      />
+      {/* 12-sign grid */}
+      <ZodiacGrid analyses={analyses} userSign={profile.zodiac_sign} />
     </div>
   );
 }

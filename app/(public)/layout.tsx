@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return withPublicMetadata({
     pathname: "/",
     title: "Astrova Astroloji Rehberleri",
-    description: "Günlük burç yorumları, burç özellikleri, uyum rehberleri ve Astrova astroloji topluluğu.",
+    description: "Burç özellikleri, astroloji sözlüğü ve Astrova astroloji topluluğu.",
     ogType: "website",
   });
 }
@@ -18,8 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
 const navItems = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/zodiac", label: "Burçlar" },
-  { href: "/horoscope/daily/aries", label: "Günlük Yorum" },
-  { href: "/compatibility/aries/libra", label: "Uyum" },
   { href: "/glossary", label: "Sözlük" },
 ];
 
@@ -69,7 +67,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <span className="brand__title">Astrova</span>
             </Link>
             <p className="tiny-copy" style={{ maxWidth: "34ch", lineHeight: "1.65" }}>
-              Burç yorumları, uyum rehberleri ve astroloji topluluğu. İçerikler bilgilendirme amaçlıdır.
+              Burç özellikleri, astroloji rehberleri ve topluluğu. İçerikler bilgilendirme amaçlıdır.
             </p>
           </div>
 
@@ -77,8 +75,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <p className="public-footer__col-title">Keşfet</p>
             <div className="public-footer__links">
               <Link href="/zodiac">Burç Rehberi</Link>
-              <Link href="/horoscope/daily/aries">Günlük Yorum</Link>
-              <Link href="/compatibility/aries/libra">Burç Uyumu</Link>
               <Link href="/glossary">Astroloji Sözlüğü</Link>
             </div>
           </div>

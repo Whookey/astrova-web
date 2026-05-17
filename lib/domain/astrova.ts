@@ -164,3 +164,21 @@ export type SharedDailyAnalysis = {
   watch_out?: string;
   generated_at: string;
 };
+
+// Shared daily zodiac analysis — one per (date_key, zodiac_sign), all users see the same.
+export type ZodiacDailyAnalysis = {
+  id: string;
+  date_key: string;
+  zodiac_sign: ZodiacSign;
+  energy: string;          // Günün Enerjisi
+  love: string;            // Aşk
+  career: string;          // Kariyer
+  social: string;          // Sosyal Hayat
+  mood: string;            // Ruh Hali
+  advice: string;          // Günlük Tavsiye
+  lucky_color?: string;
+  lucky_time?: string;
+  lucky_number?: string;
+  compatible_sign?: string;
+  generated_at: string;
+};

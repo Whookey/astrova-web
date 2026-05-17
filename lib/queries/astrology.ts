@@ -2,6 +2,7 @@
   type DailyHoroscopeAnalysis,
   type DailyHoroscopeSummary,
   type SharedDailyAnalysis,
+  type ZodiacDailyAnalysis,
   type ZodiacRoomSummary,
   zodiacSigns,
   type ZodiacSign,
@@ -334,4 +335,57 @@ export async function getZodiacRoomSummaries(): Promise<ZodiacRoomSummary[]> {
 
 export function getRoomDescription(sign: ZodiacSign) {
   return roomDescriptions[sign];
+}
+
+// ---------------------------------------------------------------------------
+// New shared daily zodiac analyses (zodiac_daily_analyses table)
+// ---------------------------------------------------------------------------
+
+function parseZodiacAnalysisRow(row: Record<string, unknown>): ZodiacDailyAnalysis | null {
+  const energy = String(row.energy ?? "").trim();
+  const love = String(row.love ?? "").trim();
+  const career = String(row.career ?? "").trim();
+  const social = String(row.social ?? "").trim();
+  const mood = String(row.mood ?? "").trim();
+  const advice = String(row.advice ?? "").trim();
+  if (!energy || !love || !career || !social || !mood || !advice) return null;
+
+  return {
+    id: String(row.id ?? ""),
+    date_key: String(row.date_key ?? ""),
+    zodiac_sign: row.zodiac_sign as ZodiacSign,
+    energy,
+    love,
+    career,
+    social,
+    mood,
+    advice,
+    lucky_color: typeof row.lucky_color === "string" ? row.lucky_color : undefined,
+    lucky_time: typeof row.lucky_time === "string" ? row.lucky_time : undefined,
+    lucky_number: typeof row.lucky_number === "string" ? row.lucky_number : undefined,
+    compatible_sign: typeof row.compatible_sign === "string" ? row.compatible_sign : undefined,
+    generated_at: String(row.generated_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getTodayZodiacAnalyses(): Promise<ZodiacDailyAnalysis[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  const dateKey = getDateKey();
+
+  try {
+    const { data } = await supabase
+      .from("zodiac_daily_analyses")
+      .select("id,date_key,zodiac_sign,energy,love,career,social,mood,advice,lucky_color,lucky_time,lucky_number,compatible_sign,generated_at")
+      .eq("date_key", dateKey)
+      .order("zodiac_sign");
+
+    if (!data) return [];
+    return data
+      .map((row) => parseZodiacAnalysisRow(row as unknown as Record<string, unknown>))
+      .filter((item): item is ZodiacDailyAnalysis => item !== null);
+  } catch {
+    return [];
+  }
 }

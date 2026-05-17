@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, MoreVertical } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { DMMessage, InboxConversation, MessageRequest } from "@/lib/domain/messages";
 import { formatClockTime, formatRelativeDate } from "@/lib/format/date";
@@ -1013,7 +1014,7 @@ export function MessagesShell({
 
   return (
   <>
-    <div className="dm-layout">
+    <div className={`dm-layout${activeConversationId ? " dm-layout--has-active" : ""}`}>
       <aside className="dm-sidebar card">
         <div className="dm-title-row">
           <h1 className="page-title">Mesajlar</h1>
@@ -1162,6 +1163,14 @@ export function MessagesShell({
         ) : (
           <>
             <header className="dm-chat-header">
+              {/* Back button — only visible on mobile (CSS hides on desktop) */}
+              <Link
+                href="/mesajlar"
+                className="dm-back-btn"
+                aria-label="Mesajlar listesine dön"
+              >
+                <ArrowLeft size={20} strokeWidth={2} />
+              </Link>
               <div className="dm-chat-header__identity">
                 <Link href={`/u/${active?.other_username ?? activeRequest?.requester?.username ?? "unknown"}`}>
                   <strong>{active?.other_display_name ?? activeRequest?.requester?.display_name ?? "Kullanıcı"}</strong>
@@ -1173,7 +1182,7 @@ export function MessagesShell({
                 {active ? (
                   <>
                     <button className="kebab-button" type="button" onClick={() => setMenuOpen((v) => !v)} aria-label="Sohbet menüsü">
-                      ...
+                      <MoreVertical size={18} strokeWidth={2} />
                     </button>
                     {menuOpen ? (
                       <div className="header-dropdown">

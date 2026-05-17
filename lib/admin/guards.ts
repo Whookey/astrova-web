@@ -13,7 +13,7 @@ export async function requireAdminAccess(
   minRole: AdminRole = "moderator",
 ): Promise<AdminSession> {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) redirect("/");
+  if (!supabase) redirect("/admin-error?reason=config");
 
   const {
     data: { user },
@@ -21,20 +21,21 @@ export async function requireAdminAccess(
   if (!user) redirect("/giris?next=/admin");
 
   const adminClient = createAdminSupabaseClient();
-  if (!adminClient) redirect("/");
+  if (!adminClient) redirect("/admin-error?reason=config");
 
-  const { data: roleRow } = await adminClient
+  const { data: roleRow, error: roleError } = await adminClient
     .from("admin_roles")
     .select("role,permissions,user_id")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();
 
-  if (!roleRow) redirect("/");
+  if (roleError) redirect("/admin-error?reason=db");
+  if (!roleRow) redirect("/admin-error?reason=no_role");
 
   const userLevel = roleHierarchy[roleRow.role as AdminRole] ?? 0;
   const requiredLevel = roleHierarchy[minRole];
-  if (userLevel < requiredLevel) redirect("/");
+  if (userLevel < requiredLevel) redirect("/admin-error?reason=insufficient_role");
 
   const { data: profile } = await supabase
     .from("profiles")

@@ -55,10 +55,7 @@ export function ProfileMenu({
             Profil
           </Link>
           <Link href="/profil/ayarlar" className="header-dropdown__item" onClick={() => setOpen(false)}>
-            Profili Düzenle
-          </Link>
-          <Link href="/settings/profile" className="header-dropdown__item" onClick={() => setOpen(false)}>
-            Ayarlar
+            Profil Ayarları
           </Link>
           <SignOutButtonInner className="header-dropdown__item header-dropdown__item--button" />
         </div>

@@ -1,11 +1,20 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Heart,
+  MessageCircle,
+  Send,
+  Bookmark,
+  BookmarkCheck,
+} from "lucide-react";
 import type { AstroComment } from "@/lib/domain/astrova";
 import { startNavigationFeedback } from "@/lib/navigation-feedback";
 import { useToast } from "@/components/ui/toast-provider";
+
+type Recipient = { id: string; username: string; display_name: string; avatar_url: string | null };
 
 type PostActionsProps = {
   postId: string;
@@ -31,17 +40,32 @@ export function PostActions({
   const [likedByViewer, setLikedByViewer] = useState(initialLikedByViewer);
   const [savedByViewer, setSavedByViewer] = useState(initialSavedByViewer);
   const [saveBusy, setSaveBusy] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [likeAnimating, setLikeAnimating] = useState(false);
+  // Ref-based guard to prevent double-like race conditions without blocking
+  // the optimistic UI update (busy state would disable the button immediately,
+  // but a ref lets the click handler bail early while leaving the button
+  // visually enabled so the animation still plays).
+  const likePendingRef = useRef(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareBusyId, setShareBusyId] = useState<string | null>(null);
   const [recipientSearch, setRecipientSearch] = useState("");
-  const [recipients, setRecipients] = useState<
-    Array<{ id: string; username: string; display_name: string; avatar_url: string | null }>
-  >([]);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [shareLoading, setShareLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<AstroComment[]>([]);
 
+  // Per-instance session cache: keyed by trimmed-lowercase query so the same
+  // query never hits the network twice. A Map inside a ref never triggers
+  // re-renders and lives as long as the component.
+  const recipientCacheRef = useRef<Map<string, Recipient[]>>(new Map());
+  // Debounce timer for the search input.
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // AbortController for the in-flight recipient fetch. Cancelled before every
+  // new request and on unmount so stale responses can never overwrite state.
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  // True optimistic like: update UI immediately, sync in background, rollback on error.
   const handleLikeToggle = useCallback(async () => {
     if (!isAuthenticated) {
       startNavigationFeedback("Giriş açılıyor...");
@@ -49,31 +73,46 @@ export function PostActions({
       return;
     }
 
-    setBusy(true);
-    setError(null);
+    if (likePendingRef.current) return;
+    likePendingRef.current = true;
+
+    // Snapshot current state for rollback
+    const prevLiked = likedByViewer;
+    const prevCount = likeCount;
+
+    // Optimistic update — instant feedback
+    const nextLiked = !likedByViewer;
+    setLikedByViewer(nextLiked);
+    setLikeCount(prevCount + (nextLiked ? 1 : -1));
+    setLikeAnimating(true);
+    setTimeout(() => setLikeAnimating(false), 400);
 
     try {
       const response = await fetch(`/api/posts/${postId}/like`, {
-        method: likedByViewer ? "DELETE" : "POST",
+        method: nextLiked ? "POST" : "DELETE",
       });
 
-      const payload = (await response.json()) as {
-        error?: string;
-        likeCount?: number;
-        likedByViewer?: boolean;
-      };
-
       if (!response.ok) {
-        throw new Error(payload.error ?? "Beğeni güncellenemedi.");
+        // Rollback
+        setLikedByViewer(prevLiked);
+        setLikeCount(prevCount);
+        const payload = (await response.json().catch(() => ({}))) as { error?: string };
+        pushToast({ type: "error", message: payload.error ?? "Beğeni güncellenemedi." });
+      } else {
+        // Sync authoritative count from server (avoids drift on concurrent likes)
+        const payload = (await response.json().catch(() => ({}))) as {
+          likeCount?: number;
+          likedByViewer?: boolean;
+        };
+        if (typeof payload.likeCount === "number") setLikeCount(payload.likeCount);
+        if (typeof payload.likedByViewer === "boolean") setLikedByViewer(payload.likedByViewer);
       }
-
-      setLikeCount(Number(payload.likeCount ?? likeCount));
-      setLikedByViewer(Boolean(payload.likedByViewer));
-    } catch (submitError) {
+    } catch {
+      setLikedByViewer(prevLiked);
+      setLikeCount(prevCount);
       pushToast({ type: "error", message: "Beğeni güncellenemedi." });
-      setError(submitError instanceof Error ? submitError.message : "Beğeni güncellenemedi.");
     } finally {
-      setBusy(false);
+      likePendingRef.current = false;
     }
   }, [isAuthenticated, router, postId, likedByViewer, likeCount, pushToast]);
 
@@ -83,6 +122,7 @@ export function PostActions({
       router.push(`/giris?next=${encodeURIComponent(`/p/${postId}`)}`);
       return;
     }
+    if (saveBusy) return;
     setSaveBusy(true);
     const next = !savedByViewer;
     setSavedByViewer(next);
@@ -101,35 +141,32 @@ export function PostActions({
     } finally {
       setSaveBusy(false);
     }
-  }, [isAuthenticated, router, postId, savedByViewer, pushToast]);
+  }, [isAuthenticated, router, postId, savedByViewer, saveBusy, pushToast]);
 
+  // Double-tap like gesture from DoubleTapLikeSurface
   useEffect(() => {
     function onLikeIntent(event: Event) {
       const custom = event as CustomEvent<{ postId?: string }>;
       if (custom.detail?.postId !== postId) return;
-      if (likedByViewer || busy) return;
+      if (likedByViewer || likePendingRef.current) return;
       void handleLikeToggle();
     }
     window.addEventListener("post:like-intent", onLikeIntent);
     return () => {
       window.removeEventListener("post:like-intent", onLikeIntent);
     };
-  }, [busy, handleLikeToggle, likedByViewer, postId]);
+  }, [handleLikeToggle, likedByViewer, postId]);
 
   async function handleOpenComments() {
     const nextOpen = !commentsOpen;
     setCommentsOpen(nextOpen);
-    if (!nextOpen || comments.length > 0) {
-      return;
-    }
+    if (!nextOpen || comments.length > 0) return;
 
     setError(null);
     try {
       const response = await fetch(`/api/posts/${postId}/comments?offset=0`, { cache: "no-store" });
       const payload = (await response.json()) as { error?: string; comments?: AstroComment[] };
-      if (!response.ok) {
-        throw new Error(payload.error ?? "Yorumlar yüklenemedi.");
-      }
+      if (!response.ok) throw new Error(payload.error ?? "Yorumlar yüklenemedi.");
       const nextComments = payload.comments ?? [];
       setComments(nextComments);
       setCommentCount(nextComments.length);
@@ -138,26 +175,89 @@ export function PostActions({
     }
   }
 
-  async function loadRecipients(search = "") {
-    const response = await fetch(`/api/messages/recipients?q=${encodeURIComponent(search)}`, {
-      cache: "no-store",
-    });
-    const payload = (await response.json()) as {
-      users?: Array<{ id: string; username: string; display_name: string; avatar_url: string | null }>;
-      error?: string;
+  // Cancel any pending debounce + in-flight request, then clean up on unmount.
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchAbortRef.current?.abort();
     };
-    if (!response.ok) throw new Error(payload.error ?? "Kişiler yüklenemedi.");
-    setRecipients(payload.users ?? []);
+  }, []);
+
+  const fetchRecipients = useCallback(async (query: string) => {
+    const key = query.trim().toLowerCase();
+
+    // Serve from cache if we already have this query.
+    const cached = recipientCacheRef.current.get(key);
+    if (cached) {
+      setRecipients(cached);
+      setShareLoading(false);
+      return;
+    }
+
+    // Cancel the previous in-flight request before starting a new one.
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    try {
+      const response = await fetch(
+        `/api/messages/recipients?q=${encodeURIComponent(query.trim())}`,
+        { signal: controller.signal, cache: "no-store" },
+      );
+
+      // If this controller was aborted before the response arrived, bail — a
+      // newer request has already taken ownership of the state.
+      if (controller.signal.aborted) return;
+
+      const payload = (await response.json()) as {
+        users?: Recipient[];
+        error?: string;
+      };
+
+      if (!response.ok) throw new Error(payload.error ?? "Kişiler yüklenemedi.");
+
+      const users = payload.users ?? [];
+      recipientCacheRef.current.set(key, users);
+      setRecipients(users);
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return; // superseded by newer query
+      setError(err instanceof Error ? err.message : "Kişiler yüklenemedi.");
+    } finally {
+      // Only clear loading if this controller is still the current one.
+      if (!controller.signal.aborted) setShareLoading(false);
+    }
+  }, []);
+
+  function handleRecipientSearchChange(value: string) {
+    setRecipientSearch(value);
+
+    // Clear any pending debounce so we don't fire stale queries.
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+
+    // Show loading immediately so the UI never looks frozen.
+    setShareLoading(true);
+
+    searchDebounceRef.current = setTimeout(() => {
+      void fetchRecipients(value);
+    }, 240);
   }
 
-  async function openSharePanel() {
-    setShareOpen((prev) => !prev);
-    if (!shareOpen && recipients.length === 0) {
-      try {
-        await loadRecipients("");
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Kişiler yüklenemedi.");
-      }
+  function openSharePanel() {
+    const nextOpen = !shareOpen;
+    setShareOpen(nextOpen);
+
+    if (nextOpen) {
+      // Pre-populate with the empty-query list (shows all friends) when
+      // opening. If we already cached it, this is instant.
+      setShareLoading(true);
+      void fetchRecipients("");
+    } else {
+      // Panel closing: cancel any in-flight search and clear the input so
+      // the panel starts fresh next time.
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchAbortRef.current?.abort();
+      setRecipientSearch("");
+      setShareLoading(false);
     }
   }
 
@@ -184,59 +284,91 @@ export function PostActions({
     <div className="post-actions-stack">
       <div className="inline-actions">
         <button
-          className={`icon-action-button ${likedByViewer ? "is-active" : ""}`}
+          className={`icon-action-button ${likedByViewer ? "is-active" : ""} ${likeAnimating ? "is-animating" : ""}`}
           type="button"
-          onClick={handleLikeToggle}
-          disabled={busy}
+          onClick={() => void handleLikeToggle()}
           aria-label={likedByViewer ? "Beğeniyi kaldır" : "Beğen"}
+          aria-pressed={likedByViewer}
         >
           <span className="icon-action-button__icon" aria-hidden="true">
-            {likedByViewer ? "♥" : "♡"}
+            <Heart
+              size={17}
+              strokeWidth={2}
+              fill={likedByViewer ? "currentColor" : "none"}
+            />
           </span>
           <span className="icon-action-button__count">{likeCount}</span>
         </button>
-        <button className="icon-action-button" type="button" onClick={handleOpenComments} aria-label="Yorumlar">
+
+        <button
+          className={`icon-action-button ${commentsOpen ? "is-active" : ""}`}
+          type="button"
+          onClick={() => void handleOpenComments()}
+          aria-label="Yorumlar"
+          aria-pressed={commentsOpen}
+        >
           <span className="icon-action-button__icon" aria-hidden="true">
-            💬
+            <MessageCircle size={17} strokeWidth={2} />
           </span>
           <span className="icon-action-button__count">{commentCount}</span>
         </button>
-        <button className="icon-action-button" type="button" onClick={openSharePanel} aria-label="Gönder">
-          <span className="icon-action-button__icon" aria-hidden="true">
-            ↗
-          </span>
-        </button>
+
         <button
-          className={`icon-action-button ${savedByViewer ? "is-active" : ""}`}
+          className="icon-action-button"
           type="button"
-          onClick={handleSaveToggle}
-          disabled={saveBusy}
-          aria-label={savedByViewer ? "Kaydı kaldır" : "Kaydet"}
+          onClick={openSharePanel}
+          aria-label="Gönder"
         >
           <span className="icon-action-button__icon" aria-hidden="true">
-            {savedByViewer ? "🔖" : "🔖"}
+            <Send size={16} strokeWidth={2} />
+          </span>
+        </button>
+
+        <button
+          className={`icon-action-button ${savedByViewer ? "is-active is-active--gold" : ""}`}
+          type="button"
+          onClick={() => void handleSaveToggle()}
+          disabled={saveBusy}
+          aria-label={savedByViewer ? "Kaydı kaldır" : "Kaydet"}
+          aria-pressed={savedByViewer}
+        >
+          <span className="icon-action-button__icon" aria-hidden="true">
+            {savedByViewer
+              ? <BookmarkCheck size={17} strokeWidth={2} />
+              : <Bookmark size={17} strokeWidth={2} />}
           </span>
         </button>
       </div>
 
       {shareOpen ? (
-        <div className="card page-stack">
-          <strong>Arkadaşına gönder</strong>
-          <div className="field">
+        <div className="card share-panel">
+          <strong className="share-panel__title">Arkadaşına gönder</strong>
+          <div className="share-panel__search-wrap">
             <input
+              className="share-panel__search-input"
+              type="search"
               value={recipientSearch}
-              onChange={async (event) => {
-                const value = event.target.value;
-                setRecipientSearch(value);
-                await loadRecipients(value);
-              }}
-              placeholder="Arkadaş ara"
+              onChange={(e) => handleRecipientSearchChange(e.target.value)}
+              placeholder="Arkadaş ara..."
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Alıcı ara"
             />
+            {shareLoading ? (
+              <span className="share-panel__spinner" aria-hidden="true" />
+            ) : null}
           </div>
-          {recipients.length === 0 ? (
-            <p className="tiny-copy">Gönderilecek arkadaş bulunamadı.</p>
-          ) : (
-            <div className="sidebar-list">
+
+          {!shareLoading && recipients.length === 0 ? (
+            <p className="tiny-copy share-panel__empty">
+              {recipientSearch.trim()
+                ? `"${recipientSearch}" için kimse bulunamadı.`
+                : "Gönderilecek arkadaş bulunamadı."}
+            </p>
+          ) : null}
+
+          {recipients.length > 0 ? (
+            <div className="sidebar-list share-panel__list">
               {recipients.map((user) => (
                 <div key={user.id} className="sidebar-row">
                   <Link href={`/u/${user.username}`} className="avatar" aria-label="Profili aç">
@@ -251,17 +383,17 @@ export function PostActions({
                     </Link>
                   </div>
                   <button
-                    className="button--ghost"
+                    className="button--ghost share-panel__send-btn"
                     type="button"
                     disabled={shareBusyId === user.id}
-                    onClick={() => sendPostToFriend(user.id)}
+                    onClick={() => void sendPostToFriend(user.id)}
                   >
                     {shareBusyId === user.id ? "Gönderiliyor..." : "Gönder"}
                   </button>
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       ) : null}
 

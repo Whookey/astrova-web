@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUserProfile } from "@/lib/queries/profiles";
 import { NotificationsPopover } from "@/components/notifications/notifications-popover";
@@ -6,6 +6,7 @@ import { MessagesLink } from "@/components/messages/messages-link";
 import { MobileNav } from "./mobile-nav";
 import { ProfileMenu } from "./profile-menu";
 import { StreakChip } from "./streak-chip";
+import { SearchTrigger } from "./search-trigger";
 
 export async function SiteShell({
   children,
@@ -46,9 +47,7 @@ export async function SiteShell({
             </Link>
           </nav>
           <div className="shell__actions">
-            <Link className="shell__search-btn" href="/ara" aria-label="Ara">
-              🔍
-            </Link>
+            <SearchTrigger />
             {currentProfile ? (
               <>
                 <StreakChip />
@@ -75,7 +74,7 @@ export async function SiteShell({
       <footer className="shell__footer">
         <div className="footer-card footer-card--split">
           <p className="muted">
-            Günlük yorumunu oku, Burç Odaları’na katıl ve toplulukla bağlantıda kal.
+            Günlük yorumunu oku, Burç Odaları&apos;na katıl ve toplulukla bağlantıda kal.
           </p>
           <p className="tiny-copy">Hesabınla ilgili alanlar yalnızca giriş yapanlara açıktır.</p>
         </div>

@@ -4,6 +4,22 @@ import { formatZodiacSign } from "@/lib/format/astrova";
 import type { ZodiacSign } from "@/lib/domain/astrova";
 import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/rate-limit";
 
+// ---------------------------------------------------------------------------
+// Turkish character normalization
+// Strips diacritics so "oglak" matches "Oğlak", "boga" matches "Boğa", etc.
+// ---------------------------------------------------------------------------
+function normalizeTR(str: string): string {
+  return str
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ı/g, "i")
+    .replace(/İ/g, "i")
+    .replace(/ç/g, "c")
+    .replace(/ö/g, "o");
+}
+
 const ZODIAC_SIGNS: ZodiacSign[] = [
   "aries", "taurus", "gemini", "cancer", "leo", "virgo",
   "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces",
@@ -71,7 +87,7 @@ export async function GET(request: Request) {
     return rateLimitedResponse(limit.retryAfterSeconds);
   }
 
-  const lower = q.toLowerCase();
+  const lower = normalizeTR(q);
 
   // Run people and rooms queries in parallel where applicable. For rooms we
   // need post counts per zodiac sign — do 12 parallel head-counts so we hit
@@ -119,8 +135,10 @@ export async function GET(request: Request) {
     }
 
     const matched = ZODIAC_SIGNS.filter((sign) => {
-      const label = formatZodiacSign(sign).toLowerCase();
-      return label.includes(lower) || sign.startsWith(lower) || ROOM_DESCRIPTIONS[sign].toLowerCase().includes(lower);
+      const label = normalizeTR(formatZodiacSign(sign));
+      const desc  = normalizeTR(ROOM_DESCRIPTIONS[sign]);
+      // Match against normalized label, raw sign slug, or description
+      return label.includes(lower) || normalizeTR(sign).includes(lower) || desc.includes(lower);
     });
 
     // If no zodiac name matches, show all rooms sorted by post count
