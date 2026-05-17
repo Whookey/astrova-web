@@ -71,14 +71,6 @@ export async function SiteShell({
       <main id="main-content" className="shell__content">
         {children}
       </main>
-      <footer className="shell__footer">
-        <div className="footer-card footer-card--split">
-          <p className="muted">
-            Günlük yorumunu oku, Burç Odaları&apos;na katıl ve toplulukla bağlantıda kal.
-          </p>
-          <p className="tiny-copy">Hesabınla ilgili alanlar yalnızca giriş yapanlara açıktır.</p>
-        </div>
-      </footer>
       <MobileNav />
     </div>
   );

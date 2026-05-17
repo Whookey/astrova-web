@@ -134,38 +134,6 @@ export default function BurclarPage() {
         ))}
       </section>
 
-      <Card className="page-stack">
-        <h2 className="section-title">Kaynak</h2>
-        <p className="page-copy">
-          Karakteristikler klasik Batı astrolojisi kaynaklarından derlenmiştir.
-        </p>
-        <div className="inline-actions inline-actions--tight">
-          <a
-            className="button--muted"
-            href="https://www.britannica.com/topic/zodiac"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Britannica — burç tablosu
-          </a>
-          <a
-            className="button--muted"
-            href="https://www.astrology.com/us/editorial/editorial-article-amp.aspx?slug=zodiac-signs-aries"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Astrology.com — uyum yaklaşımı (ateş + hava)
-          </a>
-          <a
-            className="button--muted"
-            href="https://www.astrology.com/zodiac-signs/cancer"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Astrology.com — uyum yaklaşımı (su + toprak)
-          </a>
-        </div>
-      </Card>
     </div>
   );
 }
