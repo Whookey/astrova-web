@@ -60,6 +60,9 @@ export const supabaseServiceRoleKey =
 export const cronSecret =
   process.env.CRON_SECRET?.trim() ?? "";
 
+export const openaiApiKey =
+  process.env.OPENAI_API_KEY?.trim() ?? "";
+
 export function getFunctionUrl(functionName: string) {
   if (!publicSupabaseUrl) {
     return "";
