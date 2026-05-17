@@ -6,9 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart,
   MessageCircle,
-  Send,
-  Bookmark,
-  BookmarkCheck,
+  Share2,
+  Star,
 } from "lucide-react";
 import type { AstroComment } from "@/lib/domain/astrova";
 import { startNavigationFeedback } from "@/lib/navigation-feedback";
@@ -317,10 +316,10 @@ export function PostActions({
           className="icon-action-button"
           type="button"
           onClick={openSharePanel}
-          aria-label="Gönder"
+          aria-label="Paylaş"
         >
           <span className="icon-action-button__icon" aria-hidden="true">
-            <Send size={16} strokeWidth={2} />
+            <Share2 size={16} strokeWidth={2} />
           </span>
         </button>
 
@@ -333,9 +332,11 @@ export function PostActions({
           aria-pressed={savedByViewer}
         >
           <span className="icon-action-button__icon" aria-hidden="true">
-            {savedByViewer
-              ? <BookmarkCheck size={17} strokeWidth={2} />
-              : <Bookmark size={17} strokeWidth={2} />}
+            <Star
+              size={17}
+              strokeWidth={2}
+              fill={savedByViewer ? "currentColor" : "none"}
+            />
           </span>
         </button>
       </div>
