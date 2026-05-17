@@ -4876,7 +4876,7 @@ img[loading="lazy"] {
    MOBILE MESSAGING — full-screen conversation on mobile
    ═══════════════════════════════════════════════════════════ */
 
-/* Back button — hidden on desktop, shown on mobile */
+/* Back button — always shown when a conversation is active */
 .dm-back-btn {
   display: none;
   align-items: center;
@@ -4897,56 +4897,29 @@ img[loading="lazy"] {
   background: rgba(255, 255, 255, 0.1);
 }
 
-@media (max-width: 900px) {
-  /* Show back button on mobile */
-  .dm-back-btn {
-    display: inline-flex;
-  }
-
-  /* When a conversation is active on mobile:
-     - hide the sidebar (conversation list)
-     - show dm-main full width                 */
-  .dm-layout--has-active .dm-sidebar {
-    display: none;
-  }
-
-  .dm-layout--has-active .dm-main {
-    display: grid;
-  }
-
-  /* When NO conversation is active:
-     - show sidebar, hide main panel           */
-  .dm-layout:not(.dm-layout--has-active) .dm-main {
-    display: none;
-  }
-
-  /* Taller message list on mobile full-screen */
-  .dm-layout--has-active .dm-message-list {
-    max-height: calc(100dvh - 280px);
-  }
-
-  /* Give more room to the composer */
-  .dm-layout--has-active .dm-composer {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
-  }
-
-  /* Remove card border on mobile full-screen */
-  .dm-layout--has-active .dm-main {
-    border-radius: 0;
-  }
+/* Show back button whenever a conversation is open */
+.dm-layout--has-active .dm-back-btn {
+  display: inline-flex;
 }
 
-@media (min-width: 901px) {
-  /* Always show both panels on desktop */
-  .dm-sidebar,
-  .dm-main {
-    display: grid !important;
-  }
+/* When a conversation is active: hide sidebar, show chat full width */
+.dm-layout--has-active .dm-sidebar {
+  display: none;
+}
 
-  /* Never show back button on desktop */
-  .dm-back-btn {
-    display: none !important;
-  }
+.dm-layout--has-active .dm-main {
+  display: grid;
+  grid-column: 1 / -1;
+}
+
+/* When NO conversation is active: show sidebar, hide chat panel */
+.dm-layout:not(.dm-layout--has-active) .dm-main {
+  display: none;
+}
+
+/* Full-width layout when conversation open */
+.dm-layout--has-active {
+  grid-template-columns: 1fr;
 }
 
 /* Better message list height on mobile (general) */
