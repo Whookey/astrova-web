@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/safety/validation";
+import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/rate-limit";
 
 function isMissingRelationError(error: { message?: string | null; code?: string | null } | null | undefined) {
   if (!error) return false;
@@ -19,9 +21,26 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: "Giriş yapmalısın." }, { status: 401 });
 
+  // DM-init is the canonical spam surface (mass message requests). 20 new
+  // conversations per user per hour: generous for legit social use, prohibitive
+  // for spam.
+  const limit = await enforceRateLimit({
+    request,
+    action: "dm_init",
+    max: 20,
+    windowSeconds: 60 * 60,
+    supabase,
+    userId: auth.user.id,
+  });
+  if (!limit.ok) {
+    return rateLimitedResponse(limit.retryAfterSeconds);
+  }
+
   const body = (await request.json().catch(() => ({}))) as { targetUserId?: string };
-  const targetUserId = String(body.targetUserId ?? "");
-  if (!targetUserId) return NextResponse.json({ error: "Bu kullanıcıya şu anda mesaj gönderemezsin." }, { status: 400 });
+  const targetUserId = String(body.targetUserId ?? "").trim().toLowerCase();
+  if (!isUuid(targetUserId) || targetUserId === auth.user.id) {
+    return NextResponse.json({ error: "Bu kullanıcıya şu anda mesaj gönderemezsin." }, { status: 400 });
+  }
 
   const blockCheck = await supabase.rpc("is_blocked_pair", {
     p_user_a: auth.user.id,

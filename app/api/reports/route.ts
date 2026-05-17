@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateReportInput } from "@/lib/safety/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 async function targetExists(
   targetType: string,
@@ -51,6 +52,23 @@ export async function POST(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: "Devam etmek için giriş yap." }, { status: 401 });
+  }
+
+  // Reports are abused as a harassment vector. 10 per user per hour is plenty
+  // for legitimate moderation use.
+  const limit = await enforceRateLimit({
+    request,
+    action: "report_submit",
+    max: 10,
+    windowSeconds: 60 * 60,
+    supabase,
+    userId: user.id,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Çok hızlı şikayet gönderdin. Birazdan tekrar dene." },
+      { status: 429, headers: { "Retry-After": String(Math.max(1, limit.retryAfterSeconds)) } },
+    );
   }
 
   try {
@@ -109,10 +127,17 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    const rawMessage = error instanceof Error ? error.message : "unknown_error";
+    // Surface only validation-style messages to the client. Anything else
+    // (DB errors, RLS denials) gets a generic response to avoid schema leaks.
+    const isValidationMessage =
+      rawMessage.startsWith("Şikayet") || rawMessage.startsWith("Açıklama");
+    console.error("report create failed", {
+      scope: "api_reports_post",
+      error: rawMessage,
+    });
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Şikayet gönderilemedi.",
-      },
+      { error: isValidationMessage ? rawMessage : "Şikayet gönderilemedi." },
       { status: 400 },
     );
   }

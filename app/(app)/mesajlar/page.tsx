@@ -6,6 +6,7 @@ import {
   getPendingMessageRequests,
   getViewerForMessaging,
 } from "@/lib/queries/messages";
+import { isUuid } from "@/lib/safety/validation";
 
 type PageProps = {
   searchParams: Promise<{ hedef?: string }>;
@@ -14,7 +15,8 @@ type PageProps = {
 export default async function MessagesPage({ searchParams }: PageProps) {
   const { supabase, viewerId } = await getViewerForMessaging();
   if (!viewerId) redirect("/giris?next=/mesajlar");
-  const targetUserId = ((await searchParams).hedef ?? "").trim();
+  const rawTarget = ((await searchParams).hedef ?? "").trim().toLowerCase();
+  const targetUserId = isUuid(rawTarget) ? rawTarget : "";
 
   const capabilities = await getMessagingCapabilities();
   let initialSearchQuery = "";

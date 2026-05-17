@@ -69,6 +69,7 @@ export async function POST(request: Request, context: RouteContext) {
     clientMessageId?: string;
     messageType?: string;
     postId?: string | null;
+    replyToId?: string | null;
   };
 
   const text = String(body.text ?? "").trim();
@@ -78,7 +79,12 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const clientMessageId = body.clientMessageId ?? crypto.randomUUID();
-  const { data, error } = await supabase.rpc("send_message_secure", {
+  const replyToId = body.replyToId ? String(body.replyToId) : null;
+
+  // Try the new 8-arg signature first (with reply_to_id). If the DB only has
+  // the legacy 7-arg signature (migration not yet applied), retry without
+  // the reply pointer so the message still sends.
+  let rpcResult = await supabase.rpc("send_message_secure", {
     p_conversation_id: conversationId,
     p_body: text || "Paylaşım gönderdi.",
     p_message_type: messageType,
@@ -86,7 +92,29 @@ export async function POST(request: Request, context: RouteContext) {
     p_client_message_id: clientMessageId,
     p_storage_path: null,
     p_media_mime_type: null,
+    p_reply_to_id: replyToId,
   });
+
+  if (rpcResult.error) {
+    const msg = (rpcResult.error.message ?? "").toLowerCase();
+    const isOverloadMissing =
+      String((rpcResult.error as { code?: string }).code ?? "") === "PGRST202" ||
+      msg.includes("could not find the function") ||
+      msg.includes("no function matches");
+    if (isOverloadMissing) {
+      rpcResult = await supabase.rpc("send_message_secure", {
+        p_conversation_id: conversationId,
+        p_body: text || "Paylaşım gönderdi.",
+        p_message_type: messageType,
+        p_post_id: body.postId ?? null,
+        p_client_message_id: clientMessageId,
+        p_storage_path: null,
+        p_media_mime_type: null,
+      });
+    }
+  }
+
+  const { data, error } = rpcResult;
 
   if (error) {
     return NextResponse.json(
@@ -96,7 +124,9 @@ export async function POST(request: Request, context: RouteContext) {
             ? "Bu kullanıcıya mesaj gönderemezsin."
             : error.message === "request_not_accepted"
               ? "Bu mesaj isteğine yanıt verebilmek için önce isteği kabul etmelisin."
-              : "Mesaj gönderilemedi. Tekrar dene.",
+              : error.message === "invalid_reply_target"
+                ? "Yanıtlanacak mesaj geçersiz."
+                : "Mesaj gönderilemedi. Tekrar dene.",
       },
       { status: 400 },
     );

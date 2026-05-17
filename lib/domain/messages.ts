@@ -15,6 +15,19 @@ export type InboxConversation = {
   can_send: boolean;
 };
 
+// Compact preview of the parent message a reply points at. We keep the parent
+// inlined (instead of asking the client to look it up in the local cache) so
+// replies still render correctly when the parent has scrolled out of the
+// loaded window or lives on a paginated older page. Body is truncated
+// server-side to keep the payload tight.
+export type ReplyPreview = {
+  id: string;
+  sender_id: string;
+  sender_username: string;
+  body: string;
+  message_type: string;
+};
+
 export type DMMessage = {
   id: string;
   conversation_id: string;
@@ -27,6 +40,8 @@ export type DMMessage = {
   media_url?: string | null;
   client_message_id: string | null;
   created_at: string;
+  reply_to_id?: string | null;
+  reply_to?: ReplyPreview | null;
   sender: {
     id: string;
     username: string;

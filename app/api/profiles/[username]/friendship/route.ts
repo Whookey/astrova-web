@@ -185,11 +185,12 @@ export async function POST(
     await refreshProfilePaths(username);
     return NextResponse.json({ friendshipStatus: "none" });
   } catch (error) {
+    console.error("friendship action failed", {
+      scope: "api_profiles_friendship_post",
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Arkadaşlık işlemi tamamlanamadı.",
-      },
+      { error: "Arkadaşlık işlemi tamamlanamadı." },
       { status: 400 },
     );
   }
@@ -232,11 +233,12 @@ export async function DELETE(
     await refreshProfilePaths(username);
     return NextResponse.json({ friendshipStatus: "none" });
   } catch (error) {
+    console.error("friendship delete failed", {
+      scope: "api_profiles_friendship_delete",
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Arkadaşlık kaldırılamadı.",
-      },
+      { error: "Arkadaşlık kaldırılamadı." },
       { status: 400 },
     );
   }

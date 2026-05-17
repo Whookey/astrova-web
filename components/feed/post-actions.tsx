@@ -12,6 +12,7 @@ type PostActionsProps = {
   initialLikeCount: number;
   initialCommentCount: number;
   initialLikedByViewer: boolean;
+  initialSavedByViewer?: boolean;
   isAuthenticated: boolean;
 };
 
@@ -20,6 +21,7 @@ export function PostActions({
   initialLikeCount,
   initialCommentCount,
   initialLikedByViewer,
+  initialSavedByViewer = false,
   isAuthenticated,
 }: Readonly<PostActionsProps>) {
   const router = useRouter();
@@ -27,6 +29,8 @@ export function PostActions({
   const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [commentCount, setCommentCount] = useState(initialCommentCount);
   const [likedByViewer, setLikedByViewer] = useState(initialLikedByViewer);
+  const [savedByViewer, setSavedByViewer] = useState(initialSavedByViewer);
+  const [saveBusy, setSaveBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareBusyId, setShareBusyId] = useState<string | null>(null);
@@ -72,6 +76,32 @@ export function PostActions({
       setBusy(false);
     }
   }, [isAuthenticated, router, postId, likedByViewer, likeCount, pushToast]);
+
+  const handleSaveToggle = useCallback(async () => {
+    if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
+      router.push(`/giris?next=${encodeURIComponent(`/p/${postId}`)}`);
+      return;
+    }
+    setSaveBusy(true);
+    const next = !savedByViewer;
+    setSavedByViewer(next);
+    try {
+      const response = await fetch(`/api/posts/${postId}/save`, {
+        method: next ? "POST" : "DELETE",
+      });
+      if (!response.ok) {
+        setSavedByViewer(!next);
+        const payload = (await response.json().catch(() => ({}))) as { error?: string };
+        pushToast({ type: "error", message: payload.error ?? "Kaydedilemedi." });
+      }
+    } catch {
+      setSavedByViewer(!next);
+      pushToast({ type: "error", message: "Kaydedilemedi." });
+    } finally {
+      setSaveBusy(false);
+    }
+  }, [isAuthenticated, router, postId, savedByViewer, pushToast]);
 
   useEffect(() => {
     function onLikeIntent(event: Event) {
@@ -174,6 +204,17 @@ export function PostActions({
         <button className="icon-action-button" type="button" onClick={openSharePanel} aria-label="Gönder">
           <span className="icon-action-button__icon" aria-hidden="true">
             ↗
+          </span>
+        </button>
+        <button
+          className={`icon-action-button ${savedByViewer ? "is-active" : ""}`}
+          type="button"
+          onClick={handleSaveToggle}
+          disabled={saveBusy}
+          aria-label={savedByViewer ? "Kaydı kaldır" : "Kaydet"}
+        >
+          <span className="icon-action-button__icon" aria-hidden="true">
+            {savedByViewer ? "🔖" : "🔖"}
           </span>
         </button>
       </div>

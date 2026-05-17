@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const remotePatterns = [];
+const supabaseHost = supabaseUrl ? new URL(supabaseUrl).host : "";
 
 if (supabaseUrl) {
   const { protocol, hostname, port } = new URL(supabaseUrl);
@@ -13,6 +14,32 @@ if (supabaseUrl) {
     pathname: "/storage/v1/object/**",
   });
 }
+
+// Pragmatic CSP. Scripts allow `unsafe-inline` because the analytics loader
+// injects inline GA/Clarity bootstrap scripts at runtime (see
+// components/ui/analytics-loader.tsx). To tighten to strict-nonce CSP, refactor
+// that loader to read `nonce` from headers() and stop using `script.text = ...`.
+const cspDirectives = [
+  "default-src 'self'",
+  // Scripts: self + analytics CDNs. unsafe-inline for analytics loader.
+  // unsafe-eval is required for Next.js dev (React debug overlay).
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `img-src 'self' data: blob: https: ${supabaseHost ? `https://${supabaseHost}` : ""}`.trim(),
+  // Supabase Realtime uses websockets over wss://; REST is https://
+  `connect-src 'self' ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ""} https://www.google-analytics.com https://*.clarity.ms https://pagead2.googlesyndication.com`.trim(),
+  // No third-party iframes embed Astrova
+  "frame-ancestors 'none'",
+  // Adsense / Google iframes inside our pages need allowance
+  "frame-src 'self' https://googleads.g.doubleclick.net https://*.googlesyndication.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -29,7 +56,43 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
   },
   async headers() {
+    const securityHeaders = [
+      { key: "Content-Security-Policy", value: cspDirectives },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: [
+          "accelerometer=()",
+          "autoplay=()",
+          "camera=()",
+          "geolocation=()",
+          "gyroscope=()",
+          "magnetometer=()",
+          "microphone=()",
+          "payment=()",
+          "usb=()",
+          "interest-cohort=()",
+        ].join(", "),
+      },
+      // HSTS only in production — sending it in dev pollutes localhost
+      ...(isProd
+        ? [
+            {
+              key: "Strict-Transport-Security",
+              value: "max-age=63072000; includeSubDomains; preload",
+            },
+          ]
+        : []),
+    ];
+
     return [
+      {
+        // Default: every route gets the security headers
+        source: "/:path*",
+        headers: securityHeaders,
+      },
       {
         // Static assets: cache aggressively
         source: "/_next/static/:path*",

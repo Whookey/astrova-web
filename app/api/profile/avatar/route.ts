@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { assertAvatarFile } from "@/lib/profile/validation";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const extensionByMime: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -22,6 +23,20 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
+  }
+
+  // Uploads consume storage + bandwidth. 10 avatar changes per hour per user
+  // is generous for legit use, prohibitive for storage-fill abuse.
+  const limit = await enforceRateLimit({
+    request,
+    action: "avatar_upload",
+    max: 10,
+    windowSeconds: 60 * 60,
+    supabase,
+    userId: user.id,
+  });
+  if (!limit.ok) {
+    return apiFailure("RATE_LIMITED", "Çok hızlı yükledin. Birazdan tekrar dene.", 429);
   }
 
   try {

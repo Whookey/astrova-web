@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { formatZodiacSign } from "@/lib/format/astrova";
 import type { ZodiacSign } from "@/lib/domain/astrova";
+import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/rate-limit";
 
 const ZODIAC_SIGNS: ZodiacSign[] = [
   "aries", "taurus", "gemini", "cancer", "leo", "virgo",
@@ -54,24 +55,49 @@ export async function GET(request: Request) {
     return NextResponse.json({ people: [], rooms: [], query: q });
   }
 
+  // Route is unauthenticated — cap at 60 searches/minute per caller so a bot
+  // can't pin a Lambda doing 12 head-counts per request. Authed users keyed
+  // by user id (much higher effective ceiling per IP).
+  const { data: auth } = await supabase.auth.getUser();
+  const limit = await enforceRateLimit({
+    request,
+    action: "search",
+    max: 60,
+    windowSeconds: 60,
+    supabase,
+    userId: auth.user?.id ?? null,
+  });
+  if (!limit.ok) {
+    return rateLimitedResponse(limit.retryAfterSeconds);
+  }
+
   const lower = q.toLowerCase();
 
-  // Run people and rooms queries in parallel where applicable
-  const [peopleResult, postCountsResult] = await Promise.all([
+  // Run people and rooms queries in parallel where applicable. For rooms we
+  // need post counts per zodiac sign — do 12 parallel head-counts so we hit
+  // the room_zodiac_sign index instead of loading every post row from the DB
+  // (the old SELECT room_zodiac_sign FROM posts was unbounded and would scan
+  // the full table on every search hit, including from anonymous users).
+  const peoplePromise =
     tab !== "rooms"
-      ? supabase
-          .rpc("search_profiles", { p_query: q, p_limit: 12 })
-          .then((res) => res)
-      : Promise.resolve({ data: [] as ProfileResult[], error: null }),
+      ? supabase.rpc("search_profiles", { p_query: q, p_limit: 12 })
+      : Promise.resolve({ data: [] as ProfileResult[], error: null });
 
+  const roomCountsPromise =
     tab !== "people"
-      ? supabase
-          .from("posts")
-          .select("room_zodiac_sign")
-          .not("room_zodiac_sign", "is", null)
-          .then((res) => res)
-      : Promise.resolve({ data: [] as Array<{ room_zodiac_sign: string | null }>, error: null }),
-  ]);
+      ? Promise.all(
+          ZODIAC_SIGNS.map((sign) =>
+            supabase
+              .from("posts")
+              .select("id", { count: "exact", head: true })
+              .eq("room_zodiac_sign", sign)
+              .eq("is_deleted", false)
+              .then((res) => ({ sign, count: res.count ?? 0 })),
+          ),
+        )
+      : Promise.resolve([] as Array<{ sign: ZodiacSign; count: number }>);
+
+  const [peopleResult, postCounts] = await Promise.all([peoplePromise, roomCountsPromise]);
 
   // Build people results
   const people: ProfileResult[] = ((peopleResult.data as ProfileResult[] | null) ?? []).map((row) => ({
@@ -88,9 +114,8 @@ export async function GET(request: Request) {
   let rooms: RoomResult[] = [];
   if (tab !== "people") {
     const postCountBySign: Record<string, number> = {};
-    for (const row of postCountsResult.data ?? []) {
-      const sign = row.room_zodiac_sign;
-      if (sign) postCountBySign[sign] = (postCountBySign[sign] ?? 0) + 1;
+    for (const { sign, count } of postCounts) {
+      postCountBySign[sign] = count;
     }
 
     const matched = ZODIAC_SIGNS.filter((sign) => {

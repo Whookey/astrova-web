@@ -103,8 +103,13 @@ export async function getAdminUsers(
     .range(page * pageSize, (page + 1) * pageSize - 1);
 
   if (search.trim()) {
-    const s = search.trim();
-    query = query.or(`username.ilike.%${s}%,display_name.ilike.%${s}%`);
+    // Escape PostgREST .or() structural chars (,()*) so admin search input
+    // cannot inject extra filter conditions. Also strip % so wildcard ilike
+    // remains anchored to the typed substring.
+    const s = search.trim().replace(/[,()*%]/g, "");
+    if (s) {
+      query = query.or(`username.ilike.%${s}%,display_name.ilike.%${s}%`);
+    }
   }
   if (filter === "banned") query = query.eq("is_banned", true);
   if (filter === "verified") query = query.eq("is_verified", true);

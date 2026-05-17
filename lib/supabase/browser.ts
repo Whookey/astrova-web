@@ -8,20 +8,21 @@ import {
   publicSupabaseUrl,
 } from "@/lib/config/env";
 
+// Singleton supabase client for the browser. The previous implementation used
+// a `document.cookie` snapshot as the cache key — that breaks once the auth
+// cookies are HttpOnly (the snapshot never changes after a real session
+// refresh, so we never re-create the client, but more importantly we also
+// hold a stale token in the @supabase/ssr cookie adapter cache). The SSR
+// client subscribes to its own cookie store and refreshes the access token
+// itself, so a plain singleton is the correct pattern.
 let browserClient: SupabaseClient | null = null;
-let browserClientCookieSnapshot = "";
 
 export function createBrowserSupabaseClient() {
   if (!publicEnvAvailable) {
     return null;
   }
-
-  const cookieSnapshot = typeof document === "undefined" ? "" : document.cookie;
-  if (browserClient && browserClientCookieSnapshot === cookieSnapshot) {
-    return browserClient;
+  if (!browserClient) {
+    browserClient = createBrowserClient(publicSupabaseUrl, publicSupabaseAnonKey);
   }
-
-  browserClient = createBrowserClient(publicSupabaseUrl, publicSupabaseAnonKey);
-  browserClientCookieSnapshot = cookieSnapshot;
   return browserClient;
 }

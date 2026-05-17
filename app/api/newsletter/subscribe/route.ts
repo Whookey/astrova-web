@@ -1,6 +1,8 @@
 ﻿import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { newsletterApiKey, newsletterWebhookUrl } from "@/lib/config/env";
 import { zodiacSigns } from "@/lib/domain/astrova";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/rate-limit";
 
 type Payload = {
   email?: string;
@@ -12,6 +14,21 @@ type Payload = {
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
+  // 5 subscribe attempts per IP per hour — newsletter endpoints are a common
+  // spam target (mass-add other people's emails to wear down deliverability).
+  const supabaseForLimit = await createServerSupabaseClient();
+  const limit = await enforceRateLimit({
+    request,
+    action: "newsletter_subscribe",
+    max: 5,
+    windowSeconds: 60 * 60,
+    supabase: supabaseForLimit,
+    userId: null,
+  });
+  if (!limit.ok) {
+    return rateLimitedResponse(limit.retryAfterSeconds);
+  }
+
   const body = (await request.json().catch(() => null)) as Payload | null;
   const email = String(body?.email ?? "").trim().toLowerCase();
   const language = String(body?.language ?? "").trim().toLowerCase();

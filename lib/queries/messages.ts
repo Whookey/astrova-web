@@ -55,7 +55,30 @@ function mapConversation(
   };
 }
 
+// Truncate reply previews to keep wire size sane even if the parent body is
+// very long. The full body is still in messages if the user clicks through.
+const REPLY_PREVIEW_MAX = 160;
+
 function mapMessageRecord(row: RecordRow): DMMessage {
+  const replyToId = toNullableString(row.reply_to_id);
+  // The reply_to columns are flattened onto the row by attachReplyPreviews
+  // below — we then bundle them into a ReplyPreview here. If the parent
+  // wasn't loadable (deleted, RLS denied), reply_to stays null but
+  // reply_to_id remains so the bubble can still render a "deleted message"
+  // placeholder.
+  const replyToBody = toNullableString(row.reply_to_body);
+  const replyTo = replyToId && replyToBody !== null
+    ? {
+        id: replyToId,
+        sender_id: asString(row.reply_to_sender_id),
+        sender_username: asString(row.reply_to_sender_username, "kullanici"),
+        body: replyToBody.length > REPLY_PREVIEW_MAX
+          ? `${replyToBody.slice(0, REPLY_PREVIEW_MAX)}…`
+          : replyToBody,
+        message_type: asString(row.reply_to_message_type, "text"),
+      }
+    : null;
+
   return {
     id: asString(row.id),
     conversation_id: asString(row.conversation_id),
@@ -68,6 +91,8 @@ function mapMessageRecord(row: RecordRow): DMMessage {
     media_url: toNullableString(row.media_url),
     client_message_id: toNullableString(row.client_message_id),
     created_at: asString(row.created_at),
+    reply_to_id: replyToId,
+    reply_to: replyTo,
     sender: row.sender_id
       ? {
           id: asString(row.sender_profile_id ?? row.sender_id),
@@ -84,6 +109,56 @@ function mapMessageRecord(row: RecordRow): DMMessage {
         }
       : null,
   } satisfies DMMessage;
+}
+
+// Given a set of rows, fetch the reply parents in one batched query and flatten
+// reply_to_* fields onto each row. Safe when the reply_to_id column doesn't
+// exist yet (migration not applied) — we detect the missing-column error and
+// return rows untouched so the page still renders.
+async function attachReplyPreviews(
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  rows: RecordRow[],
+): Promise<RecordRow[]> {
+  const parentIds = Array.from(
+    new Set(
+      rows
+        .map((row) => toNullableString(row.reply_to_id))
+        .filter((value): value is string => Boolean(value)),
+    ),
+  );
+  if (parentIds.length === 0) return rows;
+
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id,sender_id,body,message_type,sender:profiles!messages_sender_id_fkey(username)")
+    .in("id", parentIds);
+
+  if (error) {
+    // reply_to_id column not present yet (migration pending) or join failed —
+    // fall through without preview data. The bubble will show no quote, which
+    // is the correct degraded behavior.
+    return rows;
+  }
+
+  const parentById = new Map<string, RecordRow>();
+  for (const parent of (data ?? []) as RecordRow[]) {
+    parentById.set(String(parent.id), parent);
+  }
+
+  return rows.map((row) => {
+    const replyToId = toNullableString(row.reply_to_id);
+    if (!replyToId) return row;
+    const parent = parentById.get(replyToId);
+    if (!parent) return row;
+    const senderRaw = Array.isArray(parent.sender) ? parent.sender[0] : parent.sender;
+    return {
+      ...row,
+      reply_to_body: asString(parent.body),
+      reply_to_sender_id: asString(parent.sender_id),
+      reply_to_sender_username: asString((senderRaw as RecordRow | undefined)?.username, "kullanici"),
+      reply_to_message_type: asString(parent.message_type, "text"),
+    };
+  });
 }
 
 async function detectMessagingCapabilities(
@@ -293,13 +368,14 @@ export async function getConversationMessages(
   });
 
   if (!rpcResult.error && Array.isArray(rpcResult.data)) {
-    return (rpcResult.data as RecordRow[]).map((row) => mapMessageRecord(row)).reverse();
+    const rpcRows = await attachReplyPreviews(supabase, rpcResult.data as RecordRow[]);
+    return rpcRows.map((row) => mapMessageRecord(row)).reverse();
   }
 
   let query = supabase
     .from("messages")
     .select(
-      "id,conversation_id,sender_id,body,message_type,post_id,storage_path,media_mime_type,client_message_id,created_at,sender:profiles!messages_sender_id_fkey(id,username,display_name,avatar_url)",
+      "id,conversation_id,sender_id,body,message_type,post_id,storage_path,media_mime_type,client_message_id,created_at,reply_to_id,sender:profiles!messages_sender_id_fkey(id,username,display_name,avatar_url)",
     )
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
@@ -312,7 +388,7 @@ export async function getConversationMessages(
   if (error) {
     let fallbackQuery = supabase
       .from("messages")
-      .select("id,conversation_id,sender_id,body,message_type,post_id,created_at")
+      .select("id,conversation_id,sender_id,body,message_type,post_id,created_at,reply_to_id")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .limit(limit);
@@ -362,6 +438,8 @@ export async function getConversationMessages(
       };
     });
   }
+
+  rows = await attachReplyPreviews(supabase, rows);
 
   const messageIds = rows.map((row) => asString(row.id)).filter(Boolean);
   const paths = rows.map((row) => asString(row.storage_path)).filter(Boolean);

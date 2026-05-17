@@ -5,6 +5,7 @@ import { NotificationsPopover } from "@/components/notifications/notifications-p
 import { MessagesLink } from "@/components/messages/messages-link";
 import { MobileNav } from "./mobile-nav";
 import { ProfileMenu } from "./profile-menu";
+import { StreakChip } from "./streak-chip";
 
 export async function SiteShell({
   children,
@@ -50,6 +51,7 @@ export async function SiteShell({
             </Link>
             {currentProfile ? (
               <>
+                <StreakChip />
                 <MessagesLink />
                 <NotificationsPopover />
                 <ProfileMenu username={currentProfile.username} />

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { DMMessage, InboxConversation, MessageRequest } from "@/lib/domain/messages";
@@ -33,6 +34,7 @@ type MessageInsertRow = {
   media_mime_type?: string | null;
   client_message_id?: string | null;
   created_at: string;
+  reply_to_id?: string | null;
 };
 
 function isNearBottom(element: HTMLDivElement | null) {
@@ -109,6 +111,11 @@ function mapInsertedMessage(row: MessageInsertRow): DMMessage {
     media_url: null,
     client_message_id: row.client_message_id ?? null,
     created_at: row.created_at,
+    reply_to_id: row.reply_to_id ?? null,
+    // Realtime INSERT payload doesn't include the parent — leave reply_to null
+    // and let the next debounced refreshConversation fetch backfill the
+    // preview. The bubble degrades to "↩ Yanıtlandı" until then.
+    reply_to: null,
     sender: null,
     delivery: null,
   };
@@ -137,6 +144,7 @@ export function MessagesShell({
   activeConversationId?: string;
   initialSearchQuery?: string;
 }) {
+  const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const typingClearRef = useRef<number | null>(null);
@@ -144,6 +152,17 @@ export function MessagesShell({
   const stickToBottomRef = useRef(true);
   const previousMessageCountRef = useRef(initialMessages.length);
   const roomChannelRef = useRef<RealtimeChannel | null>(null);
+  // Per-message DOM refs so the reply-quote click can scroll the parent
+  // message into view. Map cleared on conversation change in the effect below.
+  const bubbleRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  // Debounce timers for realtime-driven refresh fan-out. Without these, a
+  // burst of inserts (e.g. a long paste being delivered as multiple rows)
+  // would trigger N round-trips to /api/messages/inbox in quick succession.
+  const refreshInboxTimerRef = useRef<number | null>(null);
+  const refreshConvTimerRef = useRef<number | null>(null);
+  const refreshRequestsTimerRef = useRef<number | null>(null);
 
   const [conversations, setConversations] = useState(initialConversations);
   const [activeConversation, setActiveConversation] = useState<InboxConversation | null>(initialActiveConversation);
@@ -174,6 +193,14 @@ export function MessagesShell({
   const [previewCaption, setPreviewCaption] = useState("");
   // Fullscreen lightbox
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  // Edit / unsend
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const [bubbleMenuMessageId, setBubbleMenuMessageId] = useState<string | null>(null);
+  // Reaction picker
+  const [reactionPickerMessageId, setReactionPickerMessageId] = useState<string | null>(null);
+  const [reactions, setReactions] = useState<Map<string, Array<{ emoji: string; count: number; reactedByViewer: boolean }>>>(new Map());
 
   const activeRequest = useMemo(
     () => (requestsEnabled ? requests.find((item) => item.conversation_id === activeConversationId) ?? null : null),
@@ -259,6 +286,15 @@ export function MessagesShell({
     }
   }, []);
 
+  // 250 ms debounce. Burst-collapses realtime fan-out from /api/messages/inbox.
+  const scheduleRefreshInbox = useCallback(() => {
+    if (refreshInboxTimerRef.current) window.clearTimeout(refreshInboxTimerRef.current);
+    refreshInboxTimerRef.current = window.setTimeout(() => {
+      refreshInboxTimerRef.current = null;
+      void refreshInbox();
+    }, 250);
+  }, [refreshInbox]);
+
   const refreshRequests = useCallback(async () => {
     const response = await fetch("/api/messages/requests", { cache: "no-store" });
     const payload = (await response.json().catch(() => ({}))) as { requests?: MessageRequest[]; enabled?: boolean };
@@ -267,6 +303,14 @@ export function MessagesShell({
       setRequestsEnabled(payload.enabled !== false);
     }
   }, []);
+
+  const scheduleRefreshRequests = useCallback(() => {
+    if (refreshRequestsTimerRef.current) window.clearTimeout(refreshRequestsTimerRef.current);
+    refreshRequestsTimerRef.current = window.setTimeout(() => {
+      refreshRequestsTimerRef.current = null;
+      void refreshRequests();
+    }, 250);
+  }, [refreshRequests]);
 
   const refreshConversation = useCallback(
     async (before?: string) => {
@@ -295,10 +339,51 @@ export function MessagesShell({
     [activeConversationId],
   );
 
+  // 200 ms debounce for the active conversation. Lower than inbox because
+  // chat-room responsiveness matters more; high enough to coalesce rapid
+  // realtime events.
+  const scheduleRefreshConversation = useCallback(() => {
+    if (refreshConvTimerRef.current) window.clearTimeout(refreshConvTimerRef.current);
+    refreshConvTimerRef.current = window.setTimeout(() => {
+      refreshConvTimerRef.current = null;
+      void refreshConversation();
+    }, 200);
+  }, [refreshConversation]);
+
   const markConversationRead = useCallback(async () => {
     if (!activeConversationId || activeRequest || !active?.can_send) return;
     await fetch(`/api/messages/${activeConversationId}/read`, { method: "POST" });
   }, [active?.can_send, activeConversationId, activeRequest]);
+
+  // Scroll a parent message into view and flash a highlight when the user
+  // clicks a reply quote. If the parent has scrolled out of the loaded
+  // window (loaded older pages do exist), we still render — the next
+  // older-page load will surface it; for now we just stay put.
+  const scrollToMessage = useCallback((messageId: string) => {
+    const node = bubbleRefs.current.get(messageId);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMessageId(messageId);
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedMessageId(null);
+      highlightTimerRef.current = null;
+    }, 1400);
+  }, []);
+
+  // Note: bubbleRefs are pruned automatically because each <div ref={...}>
+  // callback deletes its entry on unmount. We do NOT clear inside an effect
+  // here to keep the conversation-switch render cheap (and to avoid the
+  // react-hooks/set-state-in-effect rule). The highlight timer is cancelled
+  // explicitly in the message-list useEffect cleanup chain.
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) {
+        window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeConversationId) return;
@@ -346,20 +431,30 @@ export function MessagesShell({
     };
   }, [searchQuery]);
 
+  // Safety-net polling. Realtime is the primary transport; this is a backstop
+  // for missed events (network blip, channel re-auth, etc.). 30 s + visibility
+  // gating is dramatically less load than the old 4 s cadence and indistinguishable
+  // to the user when realtime is healthy.
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      void refreshInbox();
+      scheduleRefreshInbox();
       if (requestsEnabled) {
-        void refreshRequests();
+        scheduleRefreshRequests();
       }
       if (activeConversationId) {
-        void refreshConversation();
+        scheduleRefreshConversation();
       }
-    }, 4000);
+    }, 30000);
 
     return () => window.clearInterval(intervalId);
-  }, [activeConversationId, refreshConversation, refreshInbox, refreshRequests, requestsEnabled]);
+  }, [
+    activeConversationId,
+    requestsEnabled,
+    scheduleRefreshConversation,
+    scheduleRefreshInbox,
+    scheduleRefreshRequests,
+  ]);
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
@@ -368,21 +463,21 @@ export function MessagesShell({
     const inboxChannel = supabase
       .channel(`dm-inbox:${viewerId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
-        void refreshInbox();
+        scheduleRefreshInbox();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_requests" }, () => {
-        void refreshInbox();
-        void refreshRequests();
+        scheduleRefreshInbox();
+        scheduleRefreshRequests();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "conversation_participants" }, () => {
-        void refreshInbox();
+        scheduleRefreshInbox();
       })
       .subscribe();
 
     return () => {
       void supabase.removeChannel(inboxChannel);
     };
-  }, [refreshInbox, refreshRequests, viewerId]);
+  }, [scheduleRefreshInbox, scheduleRefreshRequests, viewerId]);
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
@@ -419,12 +514,12 @@ export function MessagesShell({
                 return [...prev, inserted];
               });
             }
-            void refreshConversation();
-            void refreshInbox();
+            scheduleRefreshConversation();
+            scheduleRefreshInbox();
           },
         )
         .on("postgres_changes", { event: "*", schema: "public", table: "message_receipts" }, () => {
-          void refreshConversation();
+          scheduleRefreshConversation();
         })
         .on(
           "postgres_changes",
@@ -435,7 +530,7 @@ export function MessagesShell({
             filter: `conversation_id=eq.${activeConversationId}`,
           },
           () => {
-            void refreshConversation();
+            scheduleRefreshConversation();
           },
         )
         .on("broadcast", { event: "typing" }, ({ payload }) => {
@@ -470,11 +565,16 @@ export function MessagesShell({
       disposed = true;
       roomChannelRef.current = null;
       if (typingClearRef.current) window.clearTimeout(typingClearRef.current);
+      // Cancel pending debounced refreshes so we don't fire one after the
+      // user has navigated away from this conversation.
+      if (refreshConvTimerRef.current) window.clearTimeout(refreshConvTimerRef.current);
+      if (refreshInboxTimerRef.current) window.clearTimeout(refreshInboxTimerRef.current);
+      if (refreshRequestsTimerRef.current) window.clearTimeout(refreshRequestsTimerRef.current);
       setOtherTyping(false);
       setOtherPresent(false);
       void supabase.removeChannel(channel);
     };
-  }, [activeConversationId, refreshConversation, refreshInbox, viewerId]);
+  }, [activeConversationId, scheduleRefreshConversation, scheduleRefreshInbox, viewerId]);
 
   useEffect(() => {
     const listElement = listRef.current;
@@ -542,7 +642,10 @@ export function MessagesShell({
       setBusy(false);
       return;
     }
-    window.location.assign(`/mesajlar/${payload.conversationId}`);
+    // Use the router so we don't drop our realtime channels and re-do SSR
+    // just to switch conversations. Replace, not push, so the half-empty
+    // "compose" state doesn't appear in browser history.
+    router.replace(`/mesajlar/${payload.conversationId}`);
   }
 
   async function handleRequestAction(requestId: string, action: "accept" | "delete") {
@@ -564,12 +667,12 @@ export function MessagesShell({
     await refreshInbox();
 
     if (action === "accept" && payload.conversationId) {
-      window.location.assign(`/mesajlar/${payload.conversationId}`);
+      router.push(`/mesajlar/${payload.conversationId}`);
       return;
     }
 
     if (action === "delete" && activeConversationId && activeRequest?.id === requestId) {
-      window.location.assign("/mesajlar");
+      router.push("/mesajlar");
       return;
     }
 
@@ -577,15 +680,23 @@ export function MessagesShell({
   }
 
   async function sendTextMessage(existing?: DMMessage) {
-    const rawDraft = (existing?.body ?? text).trim();
-    if (!activeConversationId || !rawDraft || busy || !active?.can_send) return;
+    const draft = (existing?.body ?? text).trim();
+    if (!activeConversationId || !draft || busy || !active?.can_send) return;
 
-    // Prepend reply quote if there's a reply context
+    // Relational reply: pass reply_to_id to the API, never embed the quote
+    // in the body. The bubble renders the parent via message.reply_to.
+    // For a retry of an existing message that already had reply_to_id, reuse it.
     const currentReply = replyTo;
-    const quotePrefix = currentReply
-      ? `↩ @${currentReply.sender?.username ?? "kullanici"}: ${currentReply.body.slice(0, 120)}${currentReply.body.length > 120 ? "…" : ""}\n`
-      : "";
-    const draft = quotePrefix + rawDraft;
+    const replyToId = existing?.reply_to_id ?? currentReply?.id ?? null;
+    const optimisticReplyPreview = existing?.reply_to ?? (currentReply
+      ? {
+          id: currentReply.id,
+          sender_id: currentReply.sender_id,
+          sender_username: currentReply.sender?.username ?? "kullanici",
+          body: currentReply.body,
+          message_type: currentReply.message_type ?? "text",
+        }
+      : null);
 
     setReplyTo(null);
     const clientMessageId = existing?.client_message_id ?? crypto.randomUUID();
@@ -599,6 +710,8 @@ export function MessagesShell({
       post_id: null,
       client_message_id: clientMessageId,
       created_at: new Date().toISOString(),
+      reply_to_id: replyToId,
+      reply_to: optimisticReplyPreview,
       sender: null,
       delivery: null,
       client_status: "sending",
@@ -615,7 +728,7 @@ export function MessagesShell({
     const response = await fetch(`/api/messages/${activeConversationId}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: draft, clientMessageId }),
+      body: JSON.stringify({ text: draft, clientMessageId, replyToId }),
     });
     const payload = (await response.json().catch(() => ({}))) as { message?: DMMessage; error?: string };
 
@@ -637,8 +750,20 @@ export function MessagesShell({
       return;
     }
 
+    // Preserve the optimistic reply preview — the server returns the bare row
+    // and doesn't re-fetch the parent. The next refreshConversation will
+    // overwrite with the canonical preview that includes any edits to the parent.
     setMessages((prev) =>
-      prev.map((item) => (item.id === optimisticId ? { ...payload.message!, client_status: "sent" } : item)),
+      prev.map((item) =>
+        item.id === optimisticId
+          ? {
+              ...payload.message!,
+              reply_to: payload.message?.reply_to ?? item.reply_to ?? null,
+              reply_to_id: payload.message?.reply_to_id ?? item.reply_to_id ?? null,
+              client_status: "sent",
+            }
+          : item,
+      ),
     );
     setBusy(false);
     await refreshInbox();
@@ -782,7 +907,7 @@ export function MessagesShell({
       setError(payload.error ?? "İşlem tamamlanamadı.");
       return;
     }
-    window.location.assign("/mesajlar");
+    router.push("/mesajlar");
   }
 
   function handleComposerKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -790,6 +915,100 @@ export function MessagesShell({
       event.preventDefault();
       void sendTextMessage();
     }
+  }
+
+  useEffect(() => {
+    if (!bubbleMenuMessageId && !reactionPickerMessageId) return;
+    function handleOutsideClick() {
+      setBubbleMenuMessageId(null);
+      setReactionPickerMessageId(null);
+    }
+    document.addEventListener("click", handleOutsideClick);
+    return () => document.removeEventListener("click", handleOutsideClick);
+  }, [bubbleMenuMessageId, reactionPickerMessageId]);
+
+  function startEdit(message: DMMessage) {
+    setBubbleMenuMessageId(null);
+    setEditingMessageId(message.id);
+    setEditText(message.body);
+  }
+
+  async function saveEdit() {
+    if (!activeConversationId || !editingMessageId || !editText.trim()) return;
+    setEditBusy(true);
+    try {
+      const response = await fetch(
+        `/api/messages/${activeConversationId}/messages/${editingMessageId}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ body: editText.trim() }),
+        },
+      );
+      const payload = (await response.json().catch(() => ({}))) as { message?: DMMessage; error?: string };
+      if (!response.ok) {
+        setError(payload.error ?? "Düzenlenemedi.");
+        return;
+      }
+      if (payload.message) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === editingMessageId ? { ...m, body: payload.message!.body } : m)),
+        );
+      }
+      setEditingMessageId(null);
+    } catch {
+      setError("Düzenlenemedi.");
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function unsendMessage(messageId: string) {
+    if (!activeConversationId) return;
+    const confirmed = window.confirm("Bu mesajı geri almak istediğine emin misin?");
+    if (!confirmed) return;
+    setBubbleMenuMessageId(null);
+    const response = await fetch(
+      `/api/messages/${activeConversationId}/messages/${messageId}`,
+      { method: "DELETE" },
+    );
+    if (response.ok) {
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+    } else {
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      setError(payload.error ?? "Mesaj silinemedi.");
+    }
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    if (!activeConversationId) return;
+    setReactionPickerMessageId(null);
+
+    setReactions((prev) => {
+      const next = new Map(prev);
+      const list = next.get(messageId) ?? [];
+      const existing = list.find((r) => r.emoji === emoji);
+      if (existing) {
+        next.set(
+          messageId,
+          existing.reactedByViewer
+            ? list.map((r) => r.emoji === emoji ? { ...r, count: r.count - 1, reactedByViewer: false } : r).filter((r) => r.count > 0)
+            : list.map((r) => r.emoji === emoji ? { ...r, count: r.count + 1, reactedByViewer: true } : r),
+        );
+      } else {
+        next.set(messageId, [...list, { emoji, count: 1, reactedByViewer: true }]);
+      }
+      return next;
+    });
+
+    const current = reactions.get(messageId)?.find((r) => r.emoji === emoji);
+    const removing = current?.reactedByViewer ?? false;
+
+    await fetch(`/api/messages/${activeConversationId}/reactions`, {
+      method: removing ? "DELETE" : "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messageId, emoji }),
+    }).catch(() => null);
   }
 
   return (
@@ -1005,11 +1224,19 @@ export function MessagesShell({
                 ) : (
                   <div
                     key={item.message.id}
+                    ref={(node) => {
+                      if (node) {
+                        bubbleRefs.current.set(item.message.id, node);
+                      } else {
+                        bubbleRefs.current.delete(item.message.id);
+                      }
+                    }}
                     className={[
                       "dm-bubble-row",
                       item.message.sender_id === viewerId ? "dm-bubble-row--me" : "dm-bubble-row--other",
                       item.isGroupStart ? "dm-bubble-row--group-start" : "",
                       item.isGroupEnd ? "dm-bubble-row--group-end" : "dm-bubble-row--grouped",
+                      highlightedMessageId === item.message.id ? "dm-bubble-row--highlight" : "",
                     ].join(" ")}
                   >
                     <div className={[
@@ -1020,14 +1247,41 @@ export function MessagesShell({
                       !item.isGroupStart && item.isGroupEnd ? "dm-bubble--group-last" : "",
                       !item.isGroupStart && !item.isGroupEnd ? "dm-bubble--group-mid" : "",
                     ].join(" ")}>
-                      {/* Reply quote */}
-                      {item.message.body.startsWith("↩ ") ? (() => {
+                      {/* Reply quote (relational — preferred) */}
+                      {item.message.reply_to ? (
+                        <button
+                          type="button"
+                          className="dm-reply-quote dm-reply-quote--clickable"
+                          onClick={() => scrollToMessage(item.message.reply_to!.id)}
+                          aria-label="Yanıtlanan mesaja git"
+                        >
+                          <span className="dm-reply-quote__author">
+                            @{item.message.reply_to.sender_username}
+                          </span>
+                          <span className="dm-reply-quote__preview">
+                            {item.message.reply_to.message_type === "image"
+                              ? "📷 Fotoğraf"
+                              : item.message.reply_to.body || "(boş mesaj)"}
+                          </span>
+                        </button>
+                      ) : item.message.reply_to_id ? (
+                        // Server has reply_to_id but couldn't load the parent
+                        // (deleted, RLS denied). Show a soft placeholder so
+                        // the thread still reads cleanly.
+                        <div className="dm-reply-quote dm-reply-quote--unavailable">
+                          ↩ Yanıtlandı (mesaj artık görünmüyor)
+                        </div>
+                      ) : item.message.body.startsWith("↩ ") ? (() => {
+                        // Legacy text-quote fallback for messages sent before
+                        // the relational reply migration. Renders the inline
+                        // "↩ @user: ..." prefix as a non-clickable quote and
+                        // shows the rest as body text.
                         const nlIdx = item.message.body.indexOf("\n");
                         const quoteLine = nlIdx > 0 ? item.message.body.slice(0, nlIdx) : item.message.body;
                         const restBody = nlIdx > 0 ? item.message.body.slice(nlIdx + 1) : "";
                         return (
                           <>
-                            <div className="dm-reply-quote">{quoteLine.slice(2)}</div>
+                            <div className="dm-reply-quote dm-reply-quote--legacy">{quoteLine.slice(2)}</div>
                             {restBody ? <p>{restBody}</p> : null}
                           </>
                         );
@@ -1054,13 +1308,39 @@ export function MessagesShell({
                         </div>
                       ) : null}
 
-                      {/* Text body (skip for image messages without separate body, and skip already-rendered reply lines) */}
-                      {item.message.body && item.message.message_type !== "image" && !item.message.body.startsWith("↩ ") ? (
-                        <p>{item.message.body}</p>
-                      ) : null}
-                      {item.message.body && item.message.message_type === "image" && item.message.body !== "Fotoğraf gönderdi." && item.message.body !== "" ? (
-                        <p className="dm-image-caption">{item.message.body}</p>
-                      ) : null}
+                      {/* Text body (edit mode or read mode) */}
+                      {editingMessageId === item.message.id ? (
+                        <div className="dm-edit-form">
+                          <input
+                            className="dm-input dm-edit-input"
+                            value={editText}
+                            autoFocus
+                            maxLength={2000}
+                            onChange={(e) => setEditText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void saveEdit(); }
+                              if (e.key === "Escape") setEditingMessageId(null);
+                            }}
+                          />
+                          <div className="dm-edit-form__actions">
+                            <button className="button--ghost" type="button" onClick={() => setEditingMessageId(null)}>
+                              İptal
+                            </button>
+                            <button className="button" type="button" disabled={editBusy || !editText.trim()} onClick={() => void saveEdit()}>
+                              {editBusy ? "Kaydediliyor…" : "Kaydet"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {item.message.body && item.message.message_type !== "image" && !item.message.body.startsWith("↩ ") ? (
+                            <p>{item.message.body}</p>
+                          ) : null}
+                          {item.message.body && item.message.message_type === "image" && item.message.body !== "Fotoğraf gönderdi." && item.message.body !== "" ? (
+                            <p className="dm-image-caption">{item.message.body}</p>
+                          ) : null}
+                        </>
+                      )}
 
                       {/* Meta (time + status) — only on group-end messages */}
                       {item.isGroupEnd ? (
@@ -1079,19 +1359,108 @@ export function MessagesShell({
                           Tekrar dene
                         </button>
                       ) : null}
+
+                      {/* Reactions */}
+                      {(reactions.get(item.message.id) ?? []).length > 0 ? (
+                        <div className="dm-bubble__reactions">
+                          {(reactions.get(item.message.id) ?? []).map((r) => (
+                            <button
+                              key={r.emoji}
+                              type="button"
+                              className={`dm-reaction ${r.reactedByViewer ? "dm-reaction--active" : ""}`}
+                              onClick={() => void toggleReaction(item.message.id, r.emoji)}
+                              aria-label={`${r.emoji} tepkisi — ${r.count}`}
+                            >
+                              {r.emoji} {r.count > 1 ? r.count : null}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
 
-                    {/* Reply button — shows on hover */}
-                    {active?.can_send && !activeRequest ? (
-                      <button
-                        className="dm-reply-btn"
-                        type="button"
-                        aria-label="Yanıtla"
-                        onClick={() => setReplyTo(item.message)}
-                      >
-                        ↩
-                      </button>
-                    ) : null}
+                    {/* Bubble action row: reply + react + kebab (own msgs) */}
+                    <div className="dm-bubble-actions" onClick={(e) => e.stopPropagation()} role="group" aria-label="Mesaj işlemleri">
+                      {/* Reaction picker button */}
+                      <div className="dm-bubble-actions__picker-wrap">
+                        <button
+                          className="dm-reply-btn"
+                          type="button"
+                          aria-label="Tepki ver"
+                          onClick={() =>
+                            setReactionPickerMessageId((prev) =>
+                              prev === item.message.id ? null : item.message.id,
+                            )
+                          }
+                        >
+                          😊
+                        </button>
+                        {reactionPickerMessageId === item.message.id ? (
+                          <div className="dm-reaction-picker">
+                            {["❤️", "😂", "😮", "😢", "😡", "👍"].map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                className="dm-reaction-picker__btn"
+                                onClick={() => void toggleReaction(item.message.id, emoji)}
+                                aria-label={emoji}
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {/* Reply button */}
+                      {active?.can_send && !activeRequest ? (
+                        <button
+                          className="dm-reply-btn"
+                          type="button"
+                          aria-label="Yanıtla"
+                          onClick={() => setReplyTo(item.message)}
+                        >
+                          ↩
+                        </button>
+                      ) : null}
+
+                      {/* Kebab (own messages only, not optimistic) */}
+                      {item.message.sender_id === viewerId && !item.message.is_optimistic ? (
+                        <div className="dm-bubble-actions__kebab-wrap">
+                          <button
+                            className="dm-reply-btn"
+                            type="button"
+                            aria-label="Mesaj seçenekleri"
+                            onClick={() =>
+                              setBubbleMenuMessageId((prev) =>
+                                prev === item.message.id ? null : item.message.id,
+                              )
+                            }
+                          >
+                            ⋯
+                          </button>
+                          {bubbleMenuMessageId === item.message.id ? (
+                            <div className="dm-bubble-menu">
+                              {item.message.message_type !== "image" ? (
+                                <button
+                                  className="dm-bubble-menu__item"
+                                  type="button"
+                                  onClick={() => startEdit(item.message)}
+                                >
+                                  Düzenle
+                                </button>
+                              ) : null}
+                              <button
+                                className="dm-bubble-menu__item dm-bubble-menu__item--danger"
+                                type="button"
+                                onClick={() => void unsendMessage(item.message.id)}
+                              >
+                                Geri al
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ),
               )}
@@ -1118,9 +1487,13 @@ export function MessagesShell({
             {replyTo ? (
               <div className="dm-reply-bar">
                 <div className="dm-reply-bar__content">
-                  <span className="dm-reply-bar__label">↩ Yanıtlanıyor:</span>
+                  <span className="dm-reply-bar__label">
+                    ↩ @{replyTo.sender?.username ?? "kullanici"} kullanıcısına yanıt
+                  </span>
                   <span className="dm-reply-bar__preview">
-                    {replyTo.body.slice(0, 80)}{replyTo.body.length > 80 ? "…" : ""}
+                    {replyTo.message_type === "image"
+                      ? "📷 Fotoğraf"
+                      : `${replyTo.body.slice(0, 80)}${replyTo.body.length > 80 ? "…" : ""}`}
                   </span>
                 </div>
                 <button
