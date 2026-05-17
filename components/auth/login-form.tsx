@@ -84,6 +84,7 @@ export function LoginForm({
           placeholder="kullaniciadi veya ornek@eposta.com"
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
+          disabled={busy}
           required
         />
       </div>
@@ -97,6 +98,7 @@ export function LoginForm({
           placeholder="Şifreni gir"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          disabled={busy}
           required
         />
       </div>

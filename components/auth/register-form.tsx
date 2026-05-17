@@ -11,25 +11,26 @@ import {
   getZodiacSignFromBirthDate,
 } from "@/lib/supabase/auth";
 
-function toFriendlyRegisterError(message: string) {
-  const value = message.toLowerCase();
-
-  if (value.includes("already") || value.includes("dolu") || value.includes("username")) {
-    return "Bu kullanıcı adı dolu. Farklı bir ad deneyebilirsin.";
+function mapRegisterError(raw: string): string {
+  const m = raw.toLowerCase();
+  // Username taken — thrown explicitly before signUp
+  if (m === "username_taken") {
+    return "Bu kullanıcı adı alınmış. Farklı bir ad dene.";
   }
-
-  if (value.includes("password")) {
+  // Email already registered — detected from identities[] being empty, or
+  // from Supabase returning "User already registered" when confirmation is off
+  if (m === "email_taken" || m.includes("user already registered") || m.includes("already registered")) {
+    return "Bu e-posta adresi zaten kayıtlı. Giriş yapmayı dene.";
+  }
+  if (m.includes("password") || m.includes("şifre")) {
     return "Şifren en az 8 karakter olmalı.";
   }
-
-  if (value.includes("email") && value.includes("invalid")) {
-    return "E-posta adresini kontrol et.";
+  if (m.includes("email") && (m.includes("invalid") || m.includes("format"))) {
+    return "Geçerli bir e-posta adresi gir.";
   }
-
-  if (value.includes("rate") || value.includes("too many")) {
-    return "Çok sık denedin. Birazdan tekrar deneyebilirsin.";
+  if (m.includes("rate") || m.includes("too many")) {
+    return "Çok sık denedin. Birazdan tekrar dene.";
   }
-
   return "Kayıt tamamlanamadı. Bilgileri kontrol edip tekrar dene.";
 }
 
@@ -47,6 +48,7 @@ export function RegisterForm({
   const [birthDate, setBirthDate] = useState("");
   const [bio, setBio] = useState("");
   const [busy, setBusy] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -64,23 +66,22 @@ export function RegisterForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) {
-      return;
-    }
+    if (!supabase) return;
 
     setBusy(true);
     setError(null);
     setMessage(null);
 
     try {
+      // 1. Username availability check (before hitting Supabase auth)
       const usernameAvailable = await ensureUsernameAvailable(supabase, cleanUsername);
-
       if (!usernameAvailable) {
-        throw new Error("Bu kullanıcı adı dolu.");
+        throw new Error("username_taken");
       }
 
+      // 2. Register
       const zodiacSign = getZodiacSignFromBirthDate(birthDate);
-      const response = await supabase.auth.signUp({
+      const { data, error: signUpError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
@@ -94,26 +95,36 @@ export function RegisterForm({
         },
       });
 
-      if (response.error) {
-        throw response.error;
+      if (signUpError) throw signUpError;
+
+      // 3a. Supabase silently returns identities:[] when the email is already
+      //     registered AND email confirmation is enabled. Detect this explicitly.
+      if (!data.session && (data.user?.identities?.length ?? -1) === 0) {
+        throw new Error("email_taken");
       }
 
-      if (response.data.session) {
-        setMessage("Hesabın hazır.");
-        const next = nextPath;
+      // 3b. Auto-login — user is authenticated, redirect immediately
+      if (data.session) {
+        setRedirecting(true);
+        setMessage("Kayıt başarılı! Yönlendiriliyorsun...");
         startNavigationFeedback("Profilin açılıyor...");
-        router.push(next && next.startsWith("/") ? next : `/u/${cleanUsername}`);
+        router.push(nextPath && nextPath.startsWith("/") ? nextPath : `/u/${cleanUsername}`);
         router.refresh();
-      } else {
-        setMessage("Hesabın oluşturuldu. Devam etmek için e-postanı doğrula.");
+        return; // keep busy=true until navigation completes
       }
+
+      // 3c. Email confirmation required — user not yet logged in
+      setMessage("Hesabın oluşturuldu! E-postanı kontrol edip hesabını doğrula.");
     } catch (submitError) {
       const rawMessage = submitError instanceof Error ? submitError.message : "";
-      setError(toFriendlyRegisterError(rawMessage));
+      setError(mapRegisterError(rawMessage));
     } finally {
-      setBusy(false);
+      // Don't clear busy if we're in the middle of a redirect
+      if (!redirecting) setBusy(false);
     }
   }
+
+  const isLocked = busy || redirecting;
 
   return (
     <form className="card form-grid" onSubmit={handleSubmit}>
@@ -127,6 +138,7 @@ export function RegisterForm({
           placeholder="ornek@eposta.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          disabled={isLocked}
           required
         />
       </div>
@@ -140,6 +152,7 @@ export function RegisterForm({
           placeholder="En az 8 karakter"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          disabled={isLocked}
           required
         />
       </div>
@@ -152,6 +165,7 @@ export function RegisterForm({
           placeholder="astrova_kullanici"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
+          disabled={isLocked}
           required
         />
       </div>
@@ -163,6 +177,7 @@ export function RegisterForm({
           placeholder="Profilinde görünecek ad"
           value={displayName}
           onChange={(event) => setDisplayName(event.target.value)}
+          disabled={isLocked}
           required
         />
       </div>
@@ -175,6 +190,7 @@ export function RegisterForm({
           max={new Date().toISOString().slice(0, 10)}
           value={birthDate}
           onChange={(event) => setBirthDate(event.target.value)}
+          disabled={isLocked}
           required
         />
       </div>
@@ -187,6 +203,7 @@ export function RegisterForm({
           placeholder="Kendinden kısaca bahset"
           value={bio}
           onChange={(event) => setBio(event.target.value)}
+          disabled={isLocked}
         />
       </div>
       <p className="field-hint">Bilgilerin hesabına kaydedilir.</p>
@@ -196,12 +213,17 @@ export function RegisterForm({
       {error ? <p className="message--error" role="alert">{error}</p> : null}
       {message ? (
         <p className="message--success" role="status">
-          {message} <Link href="/giris">Giriş sayfasına git</Link>
+          {message}
+          {/* Only show the login link when email confirmation is required
+              (not redirecting = no auto session). */}
+          {!redirecting ? (
+            <> <Link href="/giris">Giriş sayfasına git</Link></>
+          ) : null}
         </p>
       ) : null}
       <div className="button-row">
-        <button className="button" type="submit" disabled={!canSubmit}>
-          {busy ? "Hazırlanıyor..." : "Kayıt Ol"}
+        <button className="button" type="submit" disabled={!canSubmit || isLocked}>
+          {redirecting ? "Yönlendiriliyorsun..." : busy ? "Hesap oluşturuluyor..." : "Kayıt Ol"}
         </button>
       </div>
     </form>

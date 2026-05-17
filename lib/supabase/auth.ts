@@ -10,25 +10,39 @@ export async function signInWithIdentifier(
   },
 ) {
   if (!publicEnvAvailable) {
-    throw new Error("Giris su anda kullanilamiyor.");
+    throw new Error("Giriş şu anda kullanılamıyor.");
   }
 
   const cleanIdentifier = credentials.identifier.trim().toLowerCase();
   let resolvedEmail = cleanIdentifier;
 
   if (!cleanIdentifier.includes("@")) {
-    const { data, error } = await supabase.rpc("resolve_login_email", {
-      identifier: cleanIdentifier,
+    // resolve_login_email() was revoked from client roles in migration
+    // 202604251830 (email enumeration risk). Resolution is now done via the
+    // /api/auth/resolve-username server route which uses the service role.
+    const res = await fetch("/api/auth/resolve-username", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: cleanIdentifier }),
     });
 
-    if (error) {
-      throw error;
+    if (res.status === 429) {
+      throw new Error("Çok sık denedin. Birazdan tekrar dene.");
     }
 
-    resolvedEmail = String(data ?? "").trim().toLowerCase();
-    if (!resolvedEmail) {
-      throw new Error("invalid_credentials");
+    const payload = (await res.json().catch(() => ({}))) as {
+      email?: string | null;
+      error?: string;
+    };
+
+    const email = typeof payload.email === "string" ? payload.email.trim() : "";
+    if (!email) {
+      // Username not found — surface the same error as a wrong password so
+      // we don't leak whether the username exists.
+      throw new Error("Invalid login credentials");
     }
+
+    resolvedEmail = email;
   }
 
   const { error } = await supabase.auth.signInWithPassword({
