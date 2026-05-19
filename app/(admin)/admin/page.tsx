@@ -166,7 +166,7 @@ export default async function AdminDashboardPage() {
                   </span>
                   <div className="admin-user-cell">
                     <div className="admin-user-cell__avatar">
-                      {(u.display_name?.[0] ?? u.username?.[0] ?? "?").toUpperCase()}
+                      {(u.display_name?.[0] ?? u.username?.[0] ?? "?").toLocaleUpperCase("tr-TR")}
                     </div>
                     <div>
                       <div className="admin-user-cell__name">{u.display_name}</div>

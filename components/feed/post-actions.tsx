@@ -183,7 +183,7 @@ export function PostActions({
   }, []);
 
   const fetchRecipients = useCallback(async (query: string) => {
-    const key = query.trim().toLowerCase();
+    const key = query.trim().toLocaleLowerCase("tr-TR");
 
     // Serve from cache if we already have this query.
     const cached = recipientCacheRef.current.get(key);

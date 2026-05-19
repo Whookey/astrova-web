@@ -20,7 +20,7 @@ function initialForName(displayName: string) {
   return displayName
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
+    .map((part) => part.charAt(0).toLocaleUpperCase("tr-TR"))
     .join("");
 }
 

@@ -156,7 +156,7 @@ export function SettingsManager({
                   <td>
                     <div className="admin-user-cell">
                       <div className="admin-user-cell__avatar">
-                        {(admin.display_name?.[0] ?? admin.username?.[0] ?? "?").toUpperCase()}
+                        {(admin.display_name?.[0] ?? admin.username?.[0] ?? "?").toLocaleUpperCase("tr-TR")}
                       </div>
                       <div>
                         <div className="admin-user-cell__name">

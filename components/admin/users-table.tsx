@@ -195,7 +195,7 @@ export function UsersTable({
                       <td>
                         <div className="admin-user-cell">
                           <div className="admin-user-cell__avatar">
-                            {(user.display_name?.[0] ?? user.username?.[0] ?? "?").toUpperCase()}
+                            {(user.display_name?.[0] ?? user.username?.[0] ?? "?").toLocaleUpperCase("tr-TR")}
                           </div>
                           <div>
                             <div className="admin-user-cell__name">{user.display_name}</div>

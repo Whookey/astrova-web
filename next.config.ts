@@ -42,6 +42,7 @@ const cspDirectives = [
 const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: process.cwd(),
   },

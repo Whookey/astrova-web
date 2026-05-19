@@ -15,7 +15,7 @@ export function AdminShell({
   session: AdminSession;
   children: React.ReactNode;
 }) {
-  const initial = (session.displayName?.[0] ?? session.username?.[0] ?? "A").toUpperCase();
+  const initial = (session.displayName?.[0] ?? session.username?.[0] ?? "A").toLocaleUpperCase("tr-TR");
 
   return (
     <>

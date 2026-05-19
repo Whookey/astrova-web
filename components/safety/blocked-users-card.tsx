@@ -55,7 +55,7 @@ export function BlockedUsersCard({
                     {user.display_name
                       .split(/\s+/)
                       .slice(0, 2)
-                      .map((part) => part.charAt(0).toUpperCase())
+                      .map((part) => part.charAt(0).toLocaleUpperCase("tr-TR"))
                       .join("")}
                   </div>
                 )}

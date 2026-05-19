@@ -52,7 +52,7 @@ export function assertPostImageFile(file: File) {
 
 export function extractHashtags(body: string) {
   return Array.from(body.matchAll(/#([A-Za-z0-9_ğüşıöçĞÜŞİÖÇ]+)/g))
-    .map((match) => match[1]?.trim().toLowerCase() ?? "")
+    .map((match) => match[1]?.trim().toLocaleLowerCase("tr-TR") ?? "")
     .filter((tag) => tag.length > 0)
     .slice(0, 24);
 }

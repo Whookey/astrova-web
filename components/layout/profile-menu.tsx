@@ -11,7 +11,7 @@ export function ProfileMenu({
 }>) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const initials = username.slice(0, 2).toUpperCase();
+  const initials = username.slice(0, 2).toLocaleUpperCase("tr-TR");
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

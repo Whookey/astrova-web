@@ -99,18 +99,48 @@ export async function GET(request: Request) {
       ? supabase.rpc("search_profiles", { p_query: q, p_limit: 12 })
       : Promise.resolve({ data: [] as ProfileResult[], error: null });
 
+  // Fetch room post counts with a single aggregated RPC to replace 12 parallel
+  // head-count queries. Falls back to the 12-query approach when the RPC is
+  // unavailable so existing deployments aren't broken before migrations run.
   const roomCountsPromise =
     tab !== "people"
-      ? Promise.all(
-          ZODIAC_SIGNS.map((sign) =>
-            supabase
-              .from("posts")
-              .select("id", { count: "exact", head: true })
-              .eq("room_zodiac_sign", sign)
-              .eq("is_deleted", false)
-              .then((res) => ({ sign, count: res.count ?? 0 })),
-          ),
-        )
+      ? supabase
+          .rpc("get_room_post_counts")
+          .then(({ data, error }) => {
+            const errCode = String((error as { code?: string } | null)?.code ?? "");
+            const errMsg = ((error as { message?: string } | null)?.message ?? "").toLowerCase();
+            const isMissingRpc =
+              errCode === "42883" ||
+              errCode === "PGRST202" ||
+              errMsg.includes("not found") ||
+              errMsg.includes("could not find the function");
+
+            if (!error && Array.isArray(data)) {
+              const countMap = new Map(
+                (data as Array<{ room_zodiac_sign: string; post_count: number }>).map((r) => [
+                  r.room_zodiac_sign,
+                  Number(r.post_count ?? 0),
+                ]),
+              );
+              return ZODIAC_SIGNS.map((sign) => ({ sign, count: countMap.get(sign) ?? 0 }));
+            }
+
+            if (isMissingRpc) {
+              // Fallback: 12 parallel head-counts (original approach)
+              return Promise.all(
+                ZODIAC_SIGNS.map((sign) =>
+                  supabase
+                    .from("posts")
+                    .select("id", { count: "exact", head: true })
+                    .eq("room_zodiac_sign", sign)
+                    .eq("is_deleted", false)
+                    .then((res) => ({ sign, count: res.count ?? 0 })),
+                ),
+              );
+            }
+
+            return ZODIAC_SIGNS.map((sign) => ({ sign, count: 0 }));
+          })
       : Promise.resolve([] as Array<{ sign: ZodiacSign; count: number }>);
 
   const [peopleResult, postCounts] = await Promise.all([peoplePromise, roomCountsPromise]);
