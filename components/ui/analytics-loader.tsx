@@ -32,21 +32,10 @@ function injectClarity(clarityId: string) {
   document.head.appendChild(s);
 }
 
-function injectAdsense(adsenseId: string) {
-  if (!adsenseId || document.getElementById("adsense-script")) return;
-  const s = document.createElement("script");
-  s.id = "adsense-script";
-  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`;
-  s.async = true;
-  s.crossOrigin = "anonymous";
-  document.head.appendChild(s);
-}
-
 function applyConsent(consent: ConsentChoice, props: Props) {
   if (consent !== "granted") return;
   if (props.gaId) injectGa(props.gaId);
   if (props.clarityId) injectClarity(props.clarityId);
-  if (props.enableAds && props.adsenseId) injectAdsense(props.adsenseId);
 }
 
 export function AnalyticsLoader({ gaId, clarityId, sentryDsn, adsenseId, enableAds }: Readonly<Props>) {

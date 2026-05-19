@@ -4,9 +4,8 @@ import { createAdminSupabaseClient } from "@/lib/admin/client";
 import { publicSupabaseUrl, supabaseServiceRoleKey } from "@/lib/config/env";
 
 // GET /api/admin/whoami
-// Diagnostic endpoint — no auth guard on purpose.
+// Diagnostic endpoint — requires authentication.
 // Returns exactly why admin access is working or failing.
-// Remove or protect once the setup is confirmed.
 export async function GET() {
   const checks: Record<string, string | boolean | null> = {};
 

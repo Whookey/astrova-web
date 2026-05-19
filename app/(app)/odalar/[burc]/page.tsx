@@ -58,28 +58,22 @@ export default async function RoomDetailPage({ params }: PageProps) {
         </ButtonLink>
       </div>
 
-      {currentProfile ? (
-        <CommunityFeedShell
-          currentProfile={currentProfile}
-          initialPage={feedPage}
-          roomSign={sign}
-          promptTitle="Bugün bu odada neler konuşuluyor?"
-        />
-      ) : (
+      {!currentProfile ? (
         <EmptyState
           icon="AUTH"
           title="Bu odada paylaşım yapmak için giriş yap."
           description="Giriş yaptıktan sonra odada hemen paylaşım yapabilirsin."
-        />
-      )}
-      {!currentProfile ? (
-        <CommunityFeedShell
-          currentProfile={currentProfile}
-          initialPage={feedPage}
-          roomSign={sign}
-          showComposer={false}
+          action={<ButtonLink href={`/giris?next=/odalar/${sign}`}>Giriş Yap</ButtonLink>}
         />
       ) : null}
+
+      <CommunityFeedShell
+        currentProfile={currentProfile}
+        initialPage={feedPage}
+        roomSign={sign}
+        promptTitle={currentProfile ? "Bugün bu odada neler konuşuluyor?" : undefined}
+        showComposer={Boolean(currentProfile)}
+      />
     </div>
   );
 }

@@ -3050,21 +3050,6 @@ a.settings-item:hover {
 }
 
 /* ── Search shell ─────────────────────────────────────── */
-.shell__search-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  font-size: 1rem;
-  text-decoration: none;
-  transition: background 0.15s;
-}
-
-.shell__search-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
 
 .search-shell {
   display: flex;
@@ -4276,15 +4261,9 @@ img[loading="lazy"] {
 }
 
 /* ── Mobile keyboard handling ──────────────────────────── */
-
-@supports (height: 100dvh) {
-  .dm-layout {
-    height: 100dvh;
-  }
-
-  .dm-main {
-    height: 100dvh;
-  }
+/* dm-layout stays flexible — min-height prevents collapse on short viewports */
+.dm-layout {
+  min-height: 70vh;
 }
 
 /* ── Desktop navigation visible breakpoint ─────────────── */

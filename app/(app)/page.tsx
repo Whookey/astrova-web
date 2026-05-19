@@ -53,7 +53,7 @@ function MiniProfileCard({
             id: username,
             username,
             display_name: displayName,
-            zodiac_sign: zodiacSign as never,
+            zodiac_sign: zodiacSign as ZodiacSign,
             avatar_url: avatarUrl,
             bio: null,
             xp_total: 0,

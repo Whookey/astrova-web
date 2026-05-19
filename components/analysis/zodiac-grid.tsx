@@ -145,6 +145,7 @@ export function ZodiacGrid({ analyses, userSign }: Readonly<Props>) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ sign }),
+        signal: AbortSignal.timeout(35_000),
       });
       const payload = (await res.json()) as SignApiResponse;
 

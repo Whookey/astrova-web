@@ -1,4 +1,5 @@
 ﻿import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import { AnalyticsLoader } from "@/components/ui/analytics-loader";
 import { AppProviders } from "@/components/ui/app-providers";
@@ -76,6 +77,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
+      <head>
+        {publicAdsenseClientId ? (
+          <Script
+            id="adsbygoogle-init"
+            async
+            strategy="beforeInteractive"
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publicAdsenseClientId}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+      </head>
       <body>
         <AppProviders>
           <AnalyticsLoader

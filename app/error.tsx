@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 export default function GlobalError({
   reset,
 }: Readonly<{
-  error: Error & { digest?: string };
+  error?: Error & { digest?: string };
   reset: () => void;
 }>) {
   return (
