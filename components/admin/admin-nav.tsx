@@ -19,6 +19,7 @@ const navItems: NavItem[] = [
   { href: "/admin/analytics", icon: "📈", label: "Analitik" },
   { href: "/admin/rooms", icon: "🏠", label: "Odalar" },
   { href: "/admin/posts", icon: "📄", label: "Gönderiler" },
+  { href: "/admin/siparisler", icon: "🧾", label: "Rapor Siparişleri", minRole: "admin" },
   { href: "/admin/social", icon: "📣", label: "Sosyal Dağıtım", minRole: "admin" },
   { href: "/admin/audit", icon: "📋", label: "Denetim Günlüğü", minRole: "admin" },
   { href: "/admin/settings", icon: "⚙️", label: "Ayarlar", minRole: "super_admin" },

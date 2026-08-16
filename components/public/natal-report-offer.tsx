@@ -78,20 +78,22 @@ export function NatalReportOffer({ config, payload }: Props) {
 
   return (
     <section className="card offer-card">
+      {/* The product, its contents and its price are described whether or not a
+          checkout exists yet. Only the button depends on configuration: a
+          payment provider reviewing the site has to find a real product page,
+          and hiding everything until their own URL exists is circular. */}
       <div className="offer-card__head">
         <div>
           <span className="eyebrow">Detaylı rapor</span>
           <h2 className="section-title">Haritanın tam yorumu</h2>
         </div>
-        {config.enabled ? (
-          <p className="offer-card__price">
-            <strong>
-              {symbol}
-              {config.price}
-            </strong>
-            <span className="tiny-copy">tek seferlik</span>
-          </p>
-        ) : null}
+        <p className="offer-card__price">
+          <strong>
+            {symbol}
+            {config.price}
+          </strong>
+          <span className="tiny-copy">tek seferlik</span>
+        </p>
       </div>
 
       <p className="page-copy">
@@ -129,13 +131,15 @@ export function NatalReportOffer({ config, payload }: Props) {
 
           <p className="tiny-copy">
             Ödeme güvenli ödeme sağlayıcısı üzerinden alınır; kart bilgilerin Astrova&apos;ya
-            hiçbir zaman ulaşmaz. Rapor 24 saat içinde e-postana gelir.
+            hiçbir zaman ulaşmaz. Rapor 24 saat içinde e-postana PDF olarak gelir. Fiziksel
+            kargo yoktur.
           </p>
         </>
       ) : (
         <p className="message" role="status">
-          Detaylı rapor hazırlanıyor. E-posta adresin listede olduğu için satışa çıktığında
-          ilk sana haber vereceğiz.
+          Rapor <strong>çok yakında</strong> satışa çıkıyor. E-posta adresin listede olduğu
+          için satış başladığında ilk sana haber vereceğiz — ayrıca bu haritanın kopyası da
+          adresine gönderildi.
         </p>
       )}
     </section>
