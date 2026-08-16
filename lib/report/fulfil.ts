@@ -120,10 +120,17 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
   const generated = await generateReport(facts);
 
   if (!generated.ok) {
-    const attempts = order.report_attempts + 1;
+    // A quota ceiling or an overloaded model is not a bad order, and it clears
+    // by itself — the free tier resets daily. Counting it against the three
+    // attempts would let one busy afternoon mark a paid order 'failed' for
+    // good, so the claim is handed back and the sweep tries again later.
+    // Anything the model actually answered still costs an attempt.
+    const attempts = generated.transient ? order.report_attempts : order.report_attempts + 1;
+
     await db
       .from("natal_orders")
       .update({
+        report_attempts: attempts,
         report_error: generated.reason.slice(0, 400),
         status: attempts >= MAX_ATTEMPTS ? "failed" : "paid",
         updated_at: new Date().toISOString(),

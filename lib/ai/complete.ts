@@ -52,7 +52,7 @@ type CallResult = { ok: true; text: string } | { ok: false; reason: string };
 const RETRY_DELAY_MS = 4_000;
 
 /** Overload, rate limit or timeout — worth one more pass. 404 and 401 are not. */
-function isTransient(reason: string): boolean {
+export function isTransient(reason: string): boolean {
   return /HTTP (429|500|502|503|504)|timed? ?out|timeout|aborted|fetch failed|ECONN/i.test(reason);
 }
 

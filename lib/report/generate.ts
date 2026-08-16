@@ -1,6 +1,6 @@
 import { planetNameTr } from "@/lib/astrology/natal";
 import type { PlanetKey } from "@/lib/astrology/ephemeris";
-import { aiConfigured, completeJson } from "@/lib/ai/complete";
+import { aiConfigured, completeJson, isTransient } from "@/lib/ai/complete";
 import { renderFactSheet, type ChartFacts } from "./facts";
 import {
   checkForbiddenContent,
@@ -255,7 +255,10 @@ export function reportText(report: GeneratedReport): string {
 
 export type GenerateResult =
   | { ok: true; report: GeneratedReport }
-  | { ok: false; reason: string; violations?: Violation[] };
+  // `transient` means the model was never reached — quota, overload, timeout —
+  // as opposed to a model that answered and failed verification. The caller
+  // needs the difference: one is worth waiting out, the other is not.
+  | { ok: false; reason: string; violations?: Violation[]; transient?: boolean };
 
 export async function generateReport(facts: ChartFacts): Promise<GenerateResult> {
   if (!aiConfigured()) {
@@ -268,6 +271,7 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
 
   let previousErrors: Violation[] = [];
   let lastReason = "bilinmeyen hata";
+  let reachedModel = false;
 
   // Three attempts, each of which can walk a fallback chain twice, can in the
   // worst case outlast the platform's function limit — and being killed mid-call
@@ -298,6 +302,10 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
       lastReason = completion.reason;
       continue;
     }
+
+    // The model answered. Whatever goes wrong from here is about the content,
+    // so the failure is ours to own rather than something to retry later.
+    reachedModel = true;
 
     const raw = parseJson(completion.text);
     if (!raw) {
@@ -351,5 +359,10 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
     lastReason = `doğrulama başarısız (${violations.length} hata)`;
   }
 
-  return { ok: false, reason: lastReason, violations: previousErrors };
+  return {
+    ok: false,
+    reason: lastReason,
+    violations: previousErrors,
+    transient: !reachedModel && isTransient(lastReason),
+  };
 }
