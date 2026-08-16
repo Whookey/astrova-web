@@ -1,6 +1,6 @@
 import { planetNameTr } from "@/lib/astrology/natal";
 import type { PlanetKey } from "@/lib/astrology/ephemeris";
-import { openaiApiKey } from "@/lib/config/env";
+import { aiConfigured, completeJson } from "@/lib/ai/complete";
 import { renderFactSheet, type ChartFacts } from "./facts";
 import { checkForbiddenContent, verifyAgainstChart, type Violation } from "./verify";
 
@@ -16,7 +16,6 @@ import { checkForbiddenContent, verifyAgainstChart, type Violation } from "./ver
 // about this chart, not by being long — padding is the fastest way to make
 // someone feel they overpaid.
 
-const MODELS = ["gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"];
 const MAX_ATTEMPTS = 3;
 const REQUEST_TIMEOUT_MS = 90_000;
 
@@ -218,103 +217,64 @@ export function reportText(report: GeneratedReport): string {
     .join("\n\n");
 }
 
-async function callModel(model: string, system: string, user: string): Promise<string | null> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${openaiApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      temperature: 0.75,
-      max_tokens: 4000,
-      response_format: { type: "json_object" },
-    }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("report model call failed", {
-      scope: "lib_report_generate",
-      model,
-      status: response.status,
-      detail: detail.slice(0, 200),
-    });
-    return null;
-  }
-
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  return data.choices?.[0]?.message?.content ?? null;
-}
-
 export type GenerateResult =
   | { ok: true; report: GeneratedReport }
   | { ok: false; reason: string; violations?: Violation[] };
 
 export async function generateReport(facts: ChartFacts): Promise<GenerateResult> {
-  if (!openaiApiKey) {
-    return { ok: false, reason: "OPENAI_API_KEY tanımlı değil" };
+  if (!aiConfigured()) {
+    return {
+      ok: false,
+      reason:
+        "Yapay zeka anahtarı yok (ANTHROPIC_API_KEY, OPENAI_API_KEY veya GOOGLE_AI_API_KEY)",
+    };
   }
 
   let previousErrors: Violation[] = [];
   let lastReason = "bilinmeyen hata";
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const user = buildUserPrompt(facts, previousErrors);
+    const completion = await completeJson({
+      system: SYSTEM_PROMPT,
+      user: buildUserPrompt(facts, previousErrors),
+      maxTokens: 4000,
+      temperature: 0.75,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+    });
 
-    for (const model of MODELS) {
-      let content: string | null = null;
-      try {
-        content = await callModel(model, SYSTEM_PROMPT, user);
-      } catch (error) {
-        lastReason = error instanceof Error ? error.message : "istek başarısız";
-        continue;
-      }
-      if (!content) {
-        lastReason = `${model} yanıt vermedi`;
-        continue;
-      }
-
-      const raw = parseJson(content);
-      if (!raw) {
-        lastReason = "yanıt JSON olarak okunamadı";
-        continue;
-      }
-
-      const shaped = shapeReport(raw, facts, model, attempt);
-      if (!shaped) {
-        lastReason = "rapor eksik bölümlerle döndü";
-        continue;
-      }
-
-      const prose = reportText(shaped);
-      const violations = [
-        ...verifyAgainstChart(prose, facts),
-        ...checkForbiddenContent(prose),
-      ];
-
-      if (violations.length === 0) {
-        return { ok: true, report: shaped };
-      }
-
-      console.warn("report failed verification", {
-        scope: "lib_report_generate",
-        attempt,
-        model,
-        violations: violations.map((v) => `${v.kind}: ${v.detail}`).slice(0, 6),
-      });
-      previousErrors = violations.slice(0, 8);
-      lastReason = `doğrulama başarısız (${violations.length} hata)`;
-      break;
+    if (!completion.ok) {
+      lastReason = completion.reason;
+      continue;
     }
+
+    const raw = parseJson(completion.text);
+    if (!raw) {
+      lastReason = "yanıt JSON olarak okunamadı";
+      continue;
+    }
+
+    const modelLabel = `${completion.provider}/${completion.model}`;
+    const shaped = shapeReport(raw, facts, modelLabel, attempt);
+    if (!shaped) {
+      lastReason = "rapor eksik bölümlerle döndü";
+      continue;
+    }
+
+    const prose = reportText(shaped);
+    const violations = [...verifyAgainstChart(prose, facts), ...checkForbiddenContent(prose)];
+
+    if (violations.length === 0) {
+      return { ok: true, report: shaped };
+    }
+
+    console.warn("report failed verification", {
+      scope: "lib_report_generate",
+      attempt,
+      model: modelLabel,
+      violations: violations.map((v) => `${v.kind}: ${v.detail}`).slice(0, 6),
+    });
+    previousErrors = violations.slice(0, 8);
+    lastReason = `doğrulama başarısız (${violations.length} hata)`;
   }
 
   return { ok: false, reason: lastReason, violations: previousErrors };

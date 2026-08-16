@@ -63,6 +63,20 @@ export const cronSecret =
 export const openaiApiKey =
   process.env.OPENAI_API_KEY?.trim() ?? "";
 
+// Any one of these is enough to write reports. Holding two is redundancy, not
+// configuration: if a card expires or a vendor has an outage, the other answers.
+export const anthropicApiKey =
+  process.env.ANTHROPIC_API_KEY?.trim() ?? "";
+
+export const googleAiApiKey =
+  process.env.GOOGLE_AI_API_KEY?.trim() ?? "";
+
+// Optional: which one to reach for first when several are present.
+export const preferredAiProvider = (() => {
+  const raw = process.env.AI_PROVIDER?.trim().toLowerCase() ?? "";
+  return raw === "anthropic" || raw === "openai" || raw === "google" ? raw : null;
+})();
+
 export const resendApiKey =
   process.env.RESEND_API_KEY?.trim() ?? "";
 

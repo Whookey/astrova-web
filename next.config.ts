@@ -46,6 +46,17 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  // pdfkit reads its font files from disk at request time, so they have to be
+  // traced into the serverless bundle. Nothing imports them, which means the
+  // tracer cannot find them on its own — without this the report PDF fails in
+  // production while working perfectly in local dev.
+  outputFileTracingIncludes: {
+    "/api/natal/fulfil": ["./assets/fonts/**"],
+    "/api/admin/orders": ["./assets/fonts/**"],
+  },
+  // pdfkit ships with prebuilt binary-ish data files and expects to be required
+  // at runtime rather than bundled.
+  serverExternalPackages: ["pdfkit"],
   images: {
     remotePatterns,
     // Serve modern formats — browsers that support WebP/AVIF get 40-70% smaller files

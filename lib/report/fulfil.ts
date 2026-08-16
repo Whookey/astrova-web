@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email/resend";
 import { buildChartFacts, type ChartFacts } from "./facts";
 import { renderReportEmail } from "./email";
 import { generateReport } from "./generate";
+import { renderReportPdf } from "./pdf";
 
 // Turns a paid order into a delivered report, unattended.
 //
@@ -148,11 +149,32 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
     referenceCode: order.reference_code,
   });
 
+  // The PDF is what was sold, but it is an attachment, not the delivery: the
+  // full report is in the message body too. If drawing the file fails the mail
+  // still goes out complete rather than not at all.
+  let pdf: Buffer | null = null;
+  try {
+    pdf = await renderReportPdf({
+      report: generated.report,
+      facts,
+      referenceCode: order.reference_code,
+    });
+  } catch (error) {
+    console.error("report pdf failed", {
+      scope: "lib_report_fulfil",
+      orderId: order.id,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+  }
+
   const sent = await sendEmail({
     to: order.email,
     subject: `Doğum haritası raporun — ${order.reference_code}`,
     html,
     text,
+    attachments: pdf
+      ? [{ filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`, content: pdf }]
+      : undefined,
   });
 
   // The report is stored whether or not the mail lands. It cost a model call and

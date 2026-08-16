@@ -8,11 +8,18 @@ export type SendEmailResult =
   | { ok: true }
   | { ok: false; reason: "not_configured" | "send_failed" };
 
+export type EmailAttachment = {
+  filename: string;
+  /** Raw bytes; base64-encoded here rather than at every call site. */
+  content: Buffer;
+};
+
 export async function sendEmail(args: {
   to: string;
   subject: string;
   html: string;
   text: string;
+  attachments?: EmailAttachment[];
 }): Promise<SendEmailResult> {
   if (!resendApiKey) return { ok: false, reason: "not_configured" };
 
@@ -29,8 +36,18 @@ export async function sendEmail(args: {
         subject: args.subject,
         html: args.html,
         text: args.text,
+        ...(args.attachments?.length
+          ? {
+              attachments: args.attachments.map((file) => ({
+                filename: file.filename,
+                content: file.content.toString("base64"),
+              })),
+            }
+          : {}),
       }),
-      signal: AbortSignal.timeout(10_000),
+      // Attachments push a few hundred kilobytes over the wire, so the ten
+      // seconds that suits a plain message is not enough here.
+      signal: AbortSignal.timeout(args.attachments?.length ? 30_000 : 10_000),
     });
 
     if (!response.ok) {
