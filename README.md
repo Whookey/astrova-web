@@ -1,101 +1,154 @@
 # Astrova Web
 
-`astrova-web` is the standalone Next.js community client for Astrova. It is intentionally isolated from the Flutter app while reusing the same Supabase backend, auth project, database tables, and storage buckets.
+`astrova-web`, Astrova'nın Next.js tabanlı web istemcisidir. Flutter mobil uygulamasından bağımsız çalışır ama aynı Supabase projesini, veritabanı tablolarını, auth kullanıcılarını ve storage bucket'larını paylaşır.
 
-## Why Next.js
+Stack: Next.js 16 (App Router) · React 19 · TypeScript (strict) · Supabase (SSR auth, Postgres, Storage, Realtime) · Netlify.
 
-This project uses Next.js App Router with TypeScript because it is the safest fit for Astrova's web expansion:
+## Site yapısı
 
-- isolated inside `astrova-web`
-- server-rendered pages for public feed and profiles
-- straightforward Supabase session support
-- production-ready routing without moving the mobile app
+Uygulama dört route grubuna ayrılır.
 
-## Required Environment Variables
+### `app/(public)` — herkese açık, indekslenen içerik
 
-Copy `.env.example` to `.env.local` and fill in the public client values for the existing Astrova Supabase project:
+SEO trafiğinin tamamı buradan gelir. Tüm sayfalar statik olarak üretilir (günlük yorumlar saatlik ISR ile yenilenir).
 
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-NEXT_PUBLIC_SITE_URL=https://astro-va.com
-NEXT_PUBLIC_APP_DOWNLOAD_URL=https://example.com/astrova-mobile
-NEXT_PUBLIC_DEFAULT_LOCALE=tr
-NEXT_PUBLIC_GA_MEASUREMENT_ID=
-NEXT_PUBLIC_CLARITY_PROJECT_ID=
-NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=
-NEXT_PUBLIC_BING_SITE_VERIFICATION=
-NEXT_PUBLIC_ENABLE_ADS=false
-NEXT_PUBLIC_ADSENSE_CLIENT_ID=
-NEXT_PUBLIC_ADS_TXT=
-NEXT_PUBLIC_ENABLE_AFFILIATE=false
-NEXT_PUBLIC_AFFILIATE_LINK_1=
-NEXT_PUBLIC_AFFILIATE_LINK_2=
-NEXT_PUBLIC_SENTRY_DSN=
-NEWSLETTER_WEBHOOK_URL=
-NEWSLETTER_API_KEY=
+| Rota | Sayfa sayısı | Açıklama |
+| --- | --- | --- |
+| `/` | 1 | Ana sayfa. Giriş yapmamış ziyaretçi landing içeriğini, giriş yapmış kullanıcı panelini görür. |
+| `/horoscope` | 1 | Günlük yorum merkezi |
+| `/horoscope/daily/[sign]` | 12 | Burç bazlı günlük yorum (her gün yenilenir) |
+| `/compatibility` | 1 | Uyum merkezi + 12×12 matris |
+| `/compatibility/[sign]` | 12 | Bir burcun 12 burçla uyum tablosu |
+| `/compatibility/[sign]/[other]` | 144 | Detaylı ikili uyum analizi |
+| `/guides/[sign]/[period]` | 36 | Haftalık / aylık / yıllık rehber |
+| `/zodiac`, `/zodiac/[sign]`, `/zodiac/[sign]/traits`, `/zodiac/[sign]/[topic]` | 61 | Burç rehberleri |
+| `/burc-hesaplama` | 1 | Doğum tarihinden güneş burcu hesaplama |
+| `/yukselen-burc-hesaplama` | 1 | Doğum tarihi + saati + şehirden yükselen burç hesaplama |
+| `/glossary`, `/glossary/[term]` | 5 | Astroloji sözlüğü |
+| `/about`, `/contact`, `/privacy`, `/terms`, `/disclaimer`, `/cookie-policy` | 6 | Kurumsal ve hukuki sayfalar |
+
+### `app/(app)` — giriş gerektiren ürün
+
+`/` (panel), `/analiz`, `/gunluk-burcum`, `/odalar`, `/odalar/[burc]`, `/mesajlar`, `/mesajlar/[conversationId]`, `/bildirimler`, `/burclar`, `/p/[postId]`, `/u/[username]`, `/profil/ayarlar`, `/giris`, `/kayit-ol`.
+
+Ana sayfa dışındaki tüm bu sayfalar kendi `robots: { index: false }` metadata'sını tanımlar. **Layout seviyesinde blanket `noindex` eklemeyin** — bu grup `/` rotasını da içerdiği için ana sayfayı da aramadan çıkarır.
+
+### `app/(admin)` — moderasyon paneli
+
+`/admin` ve alt sayfaları. `requireAdminAccess()` ile korunur, `admin_roles` tablosundaki role dayanır ve service-role anahtarıyla RLS'i bypass eder.
+
+### `app/api` — route handler'lar
+
+Tümü `apiSuccess`/`apiFailure` zarfını ve `lib/security/rate-limit.ts` içindeki `enforceRateLimit` fonksiyonunu kullanır.
+
+## İçerik motorları
+
+Public sayfaların metni `lib/content/` altındaki deterministik motorlardan gelir. Aynı girdi her zaman aynı metni üretir; hiçbiri `Math.random()` kullanmaz, aksi halde statik sayfalar her build'de değişirdi.
+
+- `astro-basics.ts` — element, modalite, yönetici gezegen, tarih aralıkları ve seed'li PRNG.
+- `compatibility-content.ts` — 144 burç çiftinin tamamı için puan ve analiz metni. `lib/astrology/compatibility.ts` içindeki elle yazılmış eşleşmeler override olarak kullanılır.
+- `daily-horoscope-content.ts` — (burç, tarih) seed'iyle günlük yorum üretir. Veritabanında editoryal/AI içerik varsa `getPublicDailyHoroscope` onu bunun üzerine bindirir; böylece sayfa cache boşken bile asla boş render etmez.
+
+`lib/astrology/ascendant.ts` yükselen burcu standart astronomik formüllerle hesaplar ve Türkiye'nin 2016 öncesi yaz saati uygulamasını dikkate alır.
+
+## Ortam değişkenleri
+
+`.env.example` dosyasını `.env.local` olarak kopyalayıp doldurun. Netlify'da aynı değerleri `Site configuration > Environment variables` altına girin — `.env.local` deploy edilmez.
+
+Zorunlu: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`.
+
+Sunucu tarafı (asla `NEXT_PUBLIC_` öneki almaz):
+
+- `SUPABASE_SERVICE_ROLE_KEY` — admin paneli, giriş sırasında kullanıcı adı çözümleme ve analiz yazma için gerekli.
+- `OPENAI_API_KEY` — `/api/analiz/sign` üzerinden talep anında analiz üretimi.
+- `CRON_SECRET` — `/api/analiz/generate` uç noktasını korur. **Tanımlı değilse bu endpoint her zaman 401 döner ve günlük yorumlar hiç üretilmez.**
+- `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — opsiyonel e-posta doğrulama akışı. Boşsa doğrulama arayüzü hiç görünmez.
+
+## E-posta doğrulama (opsiyonel)
+
+Doğrulama bilinçli olarak **zorunlu değildir**. Kayıt olan kullanıcı anında giriş yapar ve siteyi sınırsız kullanır; ürünün hiçbir yeri `email_confirmed_at` alanına bakmaz. Kullanıcı yalnızca uygulama kabuğunda kapatılabilir bir hatırlatma görür ve isterse `/api/auth/verify-email` üzerinden doğrulama bağlantısı ister.
+
+Bunun çalışması için **Supabase Dashboard → Authentication → Sign In / Providers → Confirm email ayarı KAPALI kalmalıdır.** Açılırsa `signUp` oturum döndürmez ve doğrulama fiilen zorunlu hale gelir.
+
+Ayrıca `NEXT_PUBLIC_SITE_URL` değeri Supabase'in **Redirect URLs** listesine eklenmelidir; doğrulama bağlantısı oraya döner.
+
+## Şifre sıfırlama
+
+`/sifremi-unuttum` → `POST /api/auth/forgot-password` → e-posta → `/auth/confirm` → `/sifre-yenile`.
+
+İki tasarım kararı önemlidir:
+
+**Hesap sızdırmaz.** Uç nokta bilinen adres, bilinmeyen adres ve gönderim hatası için birebir aynı yanıtı döner. Aksi halde endpoint ücretsiz bir hesap keşif aracına dönüşür — `/api/auth/login` de aynı nedenle sertleştirilmiştir.
+
+**Bağlantı `action_link` değil `hashed_token` üzerine kuruludur.** Supabase'in hazır `action_link`'i oturumu URL fragment'ında (`#access_token=...`) döndürür; fragment sunucuya hiç ulaşmadığı için çerez tabanlı SSR oturumu kurulamaz ve kullanıcı çıkış yapmış olarak iner. `app/auth/confirm/route.ts` token'ı `verifyOtp` ile sunucu tarafında bozdurur ve oturumu doğrudan çereze yazar. Aynı rota e-posta doğrulama bağlantısı için de kullanılır.
+
+`next` parametresi `safeInternalPath` ile süzülür; `//evil.com` gibi hedefler açık yönlendirmeye dönüşemez. Token tek kullanımlıktır.
+
+## Günlük yorum üretimi
+
+`POST /api/analiz/generate` uç noktası 12 burcun analizini üretip veritabanına yazar. Harici bir cron ile günde bir kez çağrılmalıdır:
+
+```
+POST https://astro-va.com/api/analiz/generate
+x-cron-secret: <CRON_SECRET>
 ```
 
-Notes:
+Bu çalışmasa bile public sayfalar deterministik üretici sayesinde dolu görünür; veritabanı içeriği yalnızca kaliteyi artırır.
 
-- Do not place `SUPABASE_SERVICE_ROLE_KEY` in this web app.
-- Do not place database passwords in this web app.
-- The login screen can use Astrova's existing `auth-login` Edge Function when the public env values are present.
-- Password reset and email redirect URLs should be added in Supabase before production launch.
-- `NEXT_PUBLIC_APP_DOWNLOAD_URL` is optional. Leave it empty if you do not have a real mobile download or waitlist link yet.
-- `NEWSLETTER_WEBHOOK_URL` is optional. If missing, newsletter signup endpoint returns a clear "not configured" response.
-- For Netlify production deploys, add the same values in `Site configuration > Environment variables`. `.env.local` is not uploaded from this repo.
 
-## Database Migrations
+## Büyüme motoru (sosyal dağıtım)
 
-If you pull the latest web changes, apply the new migrations before release:
+Site kendi içeriğinden sosyal medya gönderileri üretip kendi hesaplarına otomatik yayınlar. Amaç, her gün taze içerik üreten sayfalara düzenli trafik akıtmak.
 
-- `supabase/migrations/202604261230_analysis_notifications_hardening.sql`
-- `supabase/migrations/202604261300_analysis_type_for_premium.sql`
+### Akış
 
-## Available Routes
+1. **Planlayıcı** (`POST /api/social/plan`, günde bir) — `lib/social/planner.ts` o günün programını üretir ve `social_posts` tablosuna yazar. Her gönderinin sabit bir `dedupe_key`'i vardır; aynı gün için tekrar çalıştırmak yeni kayıt oluşturmaz.
+2. **İnceleme** — `SOCIAL_AUTO_APPROVE=false` iken gönderiler `draft` olarak bekler ve `/admin/social` ekranından onaylanır. `true` iken doğrudan `approved` olur.
+3. **Yayıncı** (`POST /api/social/publish`, 15–30 dakikada bir) — zamanı gelmiş onaylı gönderileri `claim_due_social_posts` ile atomik olarak kilitleyip yayınlar. Üst üste binen cron çağrıları aynı gönderiyi iki kez yayınlayamaz. Başarısız denemeler en fazla 3 kez tekrar edilir.
 
-- `/`
-- `/tr`
-- `/en`
-- `/tr/zodiac/...`
-- `/en/zodiac/...`
-- `/tr/horoscope/daily/...`
-- `/en/horoscope/daily/...`
-- `/tr/compatibility/.../...`
-- `/en/compatibility/.../...`
-- `/tr/glossary`
-- `/en/glossary`
-- `/login`
-- `/register`
-- `/explore`
-- `/notifications`
-- `/settings/profile`
-- `/p/[postId]`
-- `/u/[username]`
+### Günlük hacim
 
-`/u/[username]` is used instead of `/[username]` to avoid route collisions with fixed pages like `/login` and `/explore`.
+Instagram 3 · X 4 (3 günlük yorum + 1 uyum) · Telegram 3 · Reddit 1. Bir platformun kimlik bilgileri yoksa o platform için hiç gönderi planlanmaz.
 
-## Scripts
+### Görsel ve video
+
+`GET /api/social/card/[sign]` 1080×1920 story kartını `next/og` ile üretir — ek bağımlılık veya görsel işleme kütüphanesi yoktur. Instagram bu URL'yi doğrudan çeker.
+
+`SHOTSTACK_API_KEY` tanımlıysa yayıncı kartı önce dikey MP4'e dönüştürür ve gönderiyi **Reels** olarak paylaşır. Tanımlı değilse ya da render başarısız olursa görsel gönderi olarak yayınlanır — video eksikliği asla gönderiyi düşürmez.
+
+### Reddit hakkında uyarı
+
+Reddit, sahibi olmadığın topluluklara yapılan tanıtım amaçlı otomatik paylaşımları spam sayar; hem hesap hem alan adı yasaklanabilir. `REDDIT_SUBREDDITS` kendi subreddit'ini göstermeli veya günlük burç paylaşımına kuralları açıkça izin veren toplulukları içermelidir. Adaptör bu yüzden çıplak link değil, linki kaynak olarak içeren uzun metin gönderisi paylaşır ve günde tek gönderi planlar.
+
+## Zamanlanmış işler
+
+Cron uç noktaları `CRON_SECRET` ile korunur (`x-cron-secret` başlığı). Zamanlama **Netlify Scheduled Functions** ile yapılır — `netlify/functions/` altındaki iki dosya, harici bir cron servisine gerek yok.
+
+| Fonksiyon | Cron (UTC) | Saat (TR) | Tetiklediği uç noktalar |
+| --- | --- | --- | --- |
+| `daily-jobs.mts` | `0 0 * * *` | 03:00 | `/api/analiz/generate`, `/api/social/plan`, `/api/seo/ping` |
+| `publish-social.mts` | `*/15 * * * *` | her 15 dk | `/api/social/publish` |
+
+Günlük işler paralel tetiklenir; sosyal planlayıcı metnini `lib/content/` içindeki deterministik üreticilerden aldığı için AI adımının bitmesini beklemesi gerekmez.
+
+Zamanlanmış fonksiyonlar tetikledikleri isteği **8 saniye sonra bırakır**. Çağrılan route kendi fonksiyon çağrısı olarak çalışmaya devam eder ve istemci bağlantıyı kesince iptal edilmez; bu yüzden timeout bir hata değil, "başlatıldı" demektir. Gerçek hata yalnızca 2xx dışı bir yanıttır. Bu, 12 OpenAI çağrısının veya Instagram'ın container → poll → publish akışının zamanlayıcıyı bloke etmesini önler.
+
+Netlify cron ifadeleri **her zaman UTC**'dir ve zamanlanmış fonksiyonlar yalnızca production deploy'da çalışır, deploy preview'larda çalışmaz.
+
+## Gelir
+
+- **AdSense** — `components/ui/ad-slot.tsx`. Yalnızca public içerik sayfalarında, yalnızca çerez onayı verildikten sonra ve yalnızca `NEXT_PUBLIC_ENABLE_ADS=true` iken render edilir. Uygulama içi (giriş yapılmış) yüzeyde reklam yoktur.
+- Reklam script'i onay öncesinde hiç yüklenmez; bu KVKK/GDPR açısından gereklidir.
+
+## Veritabanı
+
+Şema, RLS politikaları ve RPC fonksiyonları (`assert_rate_limit`, `search_profiles`, `send_message_secure`, `block_user_secure`, `is_blocked_pair`, `create_direct_conversation` vb.) doğrudan Supabase projesinde tutulur; bu repoda migration dosyası yoktur. Kod, eksik RPC durumlarında zarifçe geri düşecek şekilde yazılmıştır ama **güvenliğin asıl dayanağı Supabase tarafındaki RLS politikalarıdır.**
+
+## Komutlar
 
 ```bash
-npm run dev
-npm run lint
-npm run typecheck
-npm run build
+npm run dev        # geliştirme sunucusu
+npm run lint       # eslint (--max-warnings=0)
+npm run typecheck  # next typegen && tsc --noEmit
+npm run build      # production build
 ```
-
-## Current Scope
-
-This foundation includes:
-
-- Astrova theme tokens and responsive shell
-- shared Supabase browser/server clients
-- honest empty and auth-required states
-- real public feed/profile/post queries when env is configured
-- shared home feed pagination and real post creation through the same `posts` table and `posts` storage bucket used by mobile
-- real auth wiring for login and registration against the shared backend
-- notifications, reporting, blocking, likes, comments, and follows using the shared backend records
-- production-oriented metadata, protected-route noindex rules, and responsive desktop/mobile navigation
-
-This foundation intentionally does not add fake posts, fake users, or a second backend.
