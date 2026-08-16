@@ -36,6 +36,7 @@ function mapProfile(row: ProfileRow): AstroProfile {
     cosmetic_unlocks: Array.isArray(row.cosmetic_unlocks)
       ? row.cosmetic_unlocks.map((item) => String(item))
       : [],
+    is_official: row.is_official === true,
   };
 }
 
@@ -251,7 +252,7 @@ export async function getCurrentUserProfile() {
   const { data } = await supabase
     .from("profiles")
     .select(
-      "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count",
+      "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count,is_official",
     )
     .eq("id", user.id)
     .limit(1)
@@ -349,14 +350,27 @@ export async function getProfilesByIds(
     return new Map<string, AstroProfile>();
   }
 
-  const { data } = await supabase
-    .from("profiles")
-    .select(
-      "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count",
-    )
-    .in("id", [...new Set(userIds)]);
+  const ids = [...new Set(userIds)];
+  const baseColumns =
+    "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count";
 
-  const profiles = await withFriendCounts(supabase, data ?? []);
+  // is_official arrives with the community-seeding migration. Selecting a
+  // column that does not exist fails the whole query, which would take the
+  // entire feed down if the code shipped before the migration ran — so fall
+  // back to the base column list instead of hard-depending on deploy order.
+  const withFlag = await supabase
+    .from("profiles")
+    .select(`${baseColumns},is_official`)
+    .in("id", ids);
+
+  let rows: ProfileRow[] = withFlag.data ?? [];
+
+  if (withFlag.error?.code === "42703") {
+    const fallback = await supabase.from("profiles").select(baseColumns).in("id", ids);
+    rows = fallback.data ?? [];
+  }
+
+  const profiles = await withFriendCounts(supabase, rows);
   return new Map(profiles.map((profile) => [profile.id, profile] as const));
 }
 
@@ -474,7 +488,7 @@ export async function getDiscoverProfiles(limit = 5): Promise<AstroProfile[]> {
   let query = supabase
     .from("profiles")
     .select(
-      "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count",
+      "id,username,display_name,birth_date,zodiac_sign,bio,avatar_url,xp_total,follower_count,following_count,is_official",
     )
     .order("xp_total", { ascending: false })
     .limit(limit + 1);

@@ -91,7 +91,14 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
               <div className="avatar avatar--large">{profileInitials(profile)}</div>
             )}
             <div className="profile-copy">
-              <h1 className="page-title">{profile.display_name}</h1>
+              <h1 className="page-title">
+                {profile.display_name}
+                {profile.is_official ? (
+                  <span className="official-badge" title="Astrova resmi hesabı">
+                    Resmi
+                  </span>
+                ) : null}
+              </h1>
               <span className="profile-handle">@{profile.username}</span>
               <p className="profile-identity-line">
                 {formatZodiacSign(profile.zodiac_sign)} · Seviye {profile.star_level}

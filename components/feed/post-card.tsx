@@ -57,6 +57,13 @@ export function PostCard({
             <div className="author-copy">
               <Link className="author-name-link" href={`/u/${profile?.username ?? "unknown"}`}>
                 <strong className="author-name">{profile?.display_name ?? "Astrova kullanıcısı"}</strong>
+                {/* Editorial accounts are labelled so curated Astrova content is
+                    never read as a member's own post. */}
+                {profile?.is_official ? (
+                  <span className="official-badge" title="Astrova resmi hesabı">
+                    Resmi
+                  </span>
+                ) : null}
               </Link>
               <Link className="author-handle" href={`/u/${profile?.username ?? "unknown"}`}>
                 @{profile?.username ?? "unknown"}

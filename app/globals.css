@@ -6292,3 +6292,20 @@ img[loading="lazy"] {
 .inline-comment-form .button-row {
   align-items: center;
 }
+
+/* Marks an Astrova editorial account. Deliberately a readable word rather than
+   a bare checkmark: a visitor should not have to guess what the symbol means. */
+.official-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid rgba(241, 201, 110, 0.4);
+  border-radius: 999px;
+  background: rgba(241, 201, 110, 0.12);
+  color: #f1c96e;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}

@@ -120,6 +120,32 @@ Instagram 3 · X 4 (3 günlük yorum + 1 uyum) · Telegram 3 · Reddit 1. Bir pl
 
 Reddit, sahibi olmadığın topluluklara yapılan tanıtım amaçlı otomatik paylaşımları spam sayar; hem hesap hem alan adı yasaklanabilir. `REDDIT_SUBREDDITS` kendi subreddit'ini göstermeli veya günlük burç paylaşımına kuralları açıkça izin veren toplulukları içermelidir. Adaptör bu yüzden çıplak link değil, linki kaynak olarak içeren uzun metin gönderisi paylaşır ve günde tek gönderi planlar.
 
+## Topluluk tohumlama (community seeding)
+
+Yeni bir topluluğun en büyük sorunu boş akıştır: ilk ziyaretçi hiçbir şey göremezse geri gelmez. `lib/seeding/` bu boşluğu kendi içeriğimizle doldurur.
+
+İki kademeli hesap yapısı vardır ve bu bilinçlidir:
+
+- **Editör hesapları** (`astrova_gunluk`, `astrova_uyum`, `astrova_rehber`) `profiles.is_official = true` taşır ve arayüzde **Resmi** rozetiyle görünür. Küratörlü içerik hiçbir zaman bir üyenin kendi paylaşımı sanılmaz.
+- **Persona hesapları** (4 adet) rozetsizdir ve sohbet başlatan kısa paylaşımlar yapar. Sayıları ve hacimleri kasten düşüktür; amaç boş akışı okunur kılmak, sahte bir kalabalık üretmek değil.
+
+Günde 4-6 gönderi + 1 yanıt üretilir. Metinler public sayfaların kullandığı deterministik motorlardan (`lib/content/`) türetilir, yani seed edilen akış o günün `/horoscope` ve `/compatibility` sayfalarıyla tutarlıdır.
+
+İş **saatlik** çalışır, gecelik değil. Her gönderinin bir slotu vardır (08:00, 11:00, 14:00, 17:00, 20:00, 22:00 TR) ve yalnızca saati gelmiş slotlar yazılır. Hepsini 03:00'te basmak tüm gönderilere aynı zaman damgasını verir ve akış apaçık makine dolgusu gibi görünür.
+
+`seed_log` tablosu her eklemeyi idempotent yapar; tekrarlanan veya üst üste binen çalışmalar kopya üretemez.
+
+`COMMUNITY_SEEDING_ENABLED` tam olarak `"true"` değilse hiçbir şey yazılmaz. Yayına almadan önce o günün metnini okumak için:
+
+```
+POST /api/seed/community?dryRun=1
+x-cron-secret: <CRON_SECRET>
+```
+
+Kuru çalıştırma veritabanına hiç dokunmaz, migration uygulanmadan önce de çalışır.
+
+> `is_official` kolonu `supabase/migrations/20260816_community_seeding.sql` ile gelir. Kod migration'dan önce deploy edilirse profil sorgusu kolonu bulamayıp geri düşer (`42703`), akış kırılmaz.
+
 ## Zamanlanmış işler
 
 Cron uç noktaları `CRON_SECRET` ile korunur (`x-cron-secret` başlığı). Zamanlama **Netlify Scheduled Functions** ile yapılır — `netlify/functions/` altındaki iki dosya, harici bir cron servisine gerek yok.
@@ -128,6 +154,7 @@ Cron uç noktaları `CRON_SECRET` ile korunur (`x-cron-secret` başlığı). Zam
 | --- | --- | --- | --- |
 | `daily-jobs.mts` | `0 0 * * *` | 03:00 | `/api/analiz/generate`, `/api/social/plan`, `/api/seo/ping` |
 | `publish-social.mts` | `*/15 * * * *` | her 15 dk | `/api/social/publish` |
+| `seed-community.mts` | `0 * * * *` | her saat | `/api/seed/community` |
 
 Günlük işler paralel tetiklenir; sosyal planlayıcı metnini `lib/content/` içindeki deterministik üreticilerden aldığı için AI adımının bitmesini beklemesi gerekmez.
 

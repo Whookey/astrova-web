@@ -34,6 +34,9 @@ export type AstroProfile = {
   username_updated_at?: string;
   daily_streak?: number;
   cosmetic_unlocks?: string[];
+  // Editorial/curated account. Surfaced as a visible badge so readers can tell
+  // Astrova's own posts from a member's.
+  is_official?: boolean;
 };
 
 export type AstroPost = {

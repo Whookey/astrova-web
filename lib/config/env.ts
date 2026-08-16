@@ -91,6 +91,12 @@ export const socialPublishingEnabled =
 export const socialAutoApprove =
   process.env.SOCIAL_AUTO_APPROVE?.trim().toLowerCase() === "true";
 
+// Community seeding: editorial + persona accounts that keep a brand-new feed
+// from looking abandoned. Off unless explicitly enabled, so preview deploys and
+// local runs never write posts into the real community.
+export const communitySeedingEnabled =
+  process.env.COMMUNITY_SEEDING_ENABLED?.trim().toLowerCase() === "true";
+
 // X / Twitter — OAuth 1.0a user context (developer portal → Keys and tokens).
 export const xApiKey = process.env.X_API_KEY?.trim() ?? "";
 export const xApiSecret = process.env.X_API_SECRET?.trim() ?? "";
