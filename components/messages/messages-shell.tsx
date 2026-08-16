@@ -400,11 +400,20 @@ export function MessagesShell({
   }, [active?.can_send, activeConversationId, activeRequest, markConversationRead, messages.length]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
+    // Presence only means anything for a visible tab; a backgrounded one was
+    // still posting every 45 s for as long as it stayed open.
+    function ping() {
+      if (document.visibilityState !== "visible") return;
       void fetch("/api/messages/presence", { method: "POST" });
-    }, 45000);
-    void fetch("/api/messages/presence", { method: "POST" });
-    return () => window.clearInterval(intervalId);
+    }
+
+    const intervalId = window.setInterval(ping, 45000);
+    ping();
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", ping);
+    };
   }, []);
 
   useEffect(() => {
@@ -426,9 +435,11 @@ export function MessagesShell({
       }
     }
 
-    void loadRecipients();
+    // 300 ms debounce — without it every keystroke fired a profile-search RPC.
+    const timerId = window.setTimeout(() => void loadRecipients(), 300);
     return () => {
       cancelled = true;
+      window.clearTimeout(timerId);
     };
   }, [searchQuery]);
 

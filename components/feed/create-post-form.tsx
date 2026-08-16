@@ -147,9 +147,17 @@ export function CreatePostForm({
       onPostCreated?.(post);
       setMessage(warning ?? (roomSign ? "Paylaşım odada yayında." : "Paylaşım yayında."));
       pushToast({ type: warning ? "info" : "success", message: warning ?? "Paylaşımın yayınlandı." });
-      startNavigationFeedback("Akış açılıyor...");
-      router.push("/?status=post-created");
-      router.refresh();
+
+      if (roomSign) {
+        // Posting inside a room used to bounce the user back to the home feed,
+        // away from the conversation they just joined. The optimistic insert
+        // from onPostCreated already shows the post; just resync the server data.
+        router.refresh();
+      } else {
+        startNavigationFeedback("Akış açılıyor...");
+        router.push("/?status=post-created");
+        router.refresh();
+      }
     } catch (submitError) {
       pushToast({ type: "error", message: "Paylaşım yapılamadı. Metnin korundu, tekrar deneyebilirsin." });
       setError(

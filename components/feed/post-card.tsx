@@ -71,9 +71,14 @@ export function PostCard({
             </div>
           </div>
           <div className="post-header-actions">
-            <time className="pill" dateTime={post.created_at} title={formatDateTime(post.created_at)}>
-              {formatRelativeDate(post.created_at)}
-            </time>
+            {/* The timestamp doubles as the post's permalink — the usual
+                convention, and until now nothing in the timeline linked to
+                /p/[postId] at all, leaving the detail page unreachable. */}
+            <Link className="pill post-permalink" href={`/p/${post.id}`}>
+              <time dateTime={post.created_at} title={formatDateTime(post.created_at)}>
+                {formatRelativeDate(post.created_at)}
+              </time>
+            </Link>
             <ReportAction
               targetType="post"
               targetId={post.id}

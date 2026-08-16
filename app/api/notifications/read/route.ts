@@ -31,7 +31,6 @@ export async function PATCH(request: Request) {
       throw error;
     }
 
-    revalidatePath("/notifications");
     revalidatePath("/bildirimler");
     return apiSuccess({ ok: true });
   } catch (error) {

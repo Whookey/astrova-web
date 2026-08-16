@@ -103,7 +103,7 @@ export async function PATCH(request: Request) {
       throw updateError;
     }
 
-    revalidatePath("/settings/profile");
+    revalidatePath("/profil/ayarlar");
     revalidatePath(`/u/${String(updatedProfile.username ?? input.username)}`);
 
     return apiSuccess({ profile: updatedProfile });

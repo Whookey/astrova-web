@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       .limit(1)
       .maybeSingle();
 
-    revalidatePath("/settings/profile");
+    revalidatePath("/profil/ayarlar");
     if (refreshedProfile?.username) {
       revalidatePath(`/u/${String(refreshedProfile.username)}`);
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 async function loadPostContext(postId: string) {
   const supabase = await createServerSupabaseClient();
@@ -73,16 +74,25 @@ export async function POST(
     return NextResponse.json({ error: "Gönderi bulunamadı." }, { status: 404 });
   }
 
-  try {
-    const { error: rateLimitError } = await supabase.rpc("assert_rate_limit", {
-      p_action: "like",
-      p_max: 120,
-      p_window_seconds: 60,
-    });
-    if (rateLimitError) {
-      throw rateLimitError;
-    }
+  // enforceRateLimit degrades to an in-memory bucket when the assert_rate_limit
+  // RPC isn't deployed. The old inline call rethrew that error, which turned a
+  // missing database function into "liking is broken" for every user.
+  const limit = await enforceRateLimit({
+    request: _request,
+    action: "like",
+    max: 120,
+    windowSeconds: 60,
+    supabase,
+    userId: user.id,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Çok hızlı beğendin. Birazdan tekrar dene." },
+      { status: 429, headers: { "Retry-After": String(Math.max(1, limit.retryAfterSeconds)) } },
+    );
+  }
 
+  try {
     const { error } = await supabase.from("post_likes").upsert(
       {
         post_id: postId,
@@ -97,7 +107,6 @@ export async function POST(
 
     const payload = await buildLikePayload(supabase, postId, user.id);
     revalidatePath("/");
-    revalidatePath("/explore");
     revalidatePath(`/p/${postId}`);
 
     return NextResponse.json(payload);
@@ -146,7 +155,6 @@ export async function DELETE(
 
     const payload = await buildLikePayload(supabase, postId, user.id);
     revalidatePath("/");
-    revalidatePath("/explore");
     revalidatePath(`/p/${postId}`);
 
     return NextResponse.json(payload);

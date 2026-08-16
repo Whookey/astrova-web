@@ -53,6 +53,8 @@ export function PostActions({
   const [error, setError] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<AstroComment[]>([]);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
 
   // Per-instance session cache: keyed by trimmed-lowercase query so the same
   // query never hits the network twice. A Map inside a ref never triggers
@@ -241,6 +243,50 @@ export function PostActions({
     }, 240);
   }
 
+  // Posting a comment straight from the feed. Without this the panel is
+  // read-only and the only composer lives on /p/[postId], which the timeline
+  // links to but is an extra hop for a one-line reply.
+  async function handleCommentSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!isAuthenticated) {
+      startNavigationFeedback("Giriş açılıyor...");
+      router.push(`/giris?next=${encodeURIComponent(`/p/${postId}`)}`);
+      return;
+    }
+
+    const body = commentDraft.trim();
+    if (body.length < 2 || commentBusy) return;
+
+    setCommentBusy(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/posts/${postId}/comments`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body }),
+      });
+      const payload = (await response.json()) as {
+        error?: string;
+        comments?: AstroComment[];
+        commentCount?: number;
+      };
+
+      if (!response.ok) throw new Error(payload.error ?? "Yorum paylaşılamadı.");
+
+      setComments(payload.comments ?? []);
+      setCommentCount(payload.commentCount ?? commentCount + 1);
+      setCommentDraft("");
+    } catch (commentError) {
+      setError(
+        commentError instanceof Error ? commentError.message : "Yorum paylaşılamadı.",
+      );
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
   function openSharePanel() {
     const nextOpen = !shareOpen;
     setShareOpen(nextOpen);
@@ -402,7 +448,7 @@ export function PostActions({
         <div className="card page-stack">
           <strong>Yorumlar</strong>
           {comments.length === 0 ? (
-            <p className="tiny-copy">Henüz yorum yok.</p>
+            <p className="tiny-copy">Henüz yorum yok. İlk yorumu sen yaz.</p>
           ) : (
             <div className="comment-list">
               {comments.map((comment) => (
@@ -414,6 +460,40 @@ export function PostActions({
                 </div>
               ))}
             </div>
+          )}
+
+          {isAuthenticated ? (
+            <form className="inline-comment-form" onSubmit={handleCommentSubmit}>
+              <label className="visually-hidden" htmlFor={`inline-comment-${postId}`}>
+                Yorumun
+              </label>
+              <textarea
+                id={`inline-comment-${postId}`}
+                className="inline-comment-input"
+                maxLength={180}
+                rows={2}
+                placeholder="Bir şey yaz..."
+                value={commentDraft}
+                onChange={(event) => setCommentDraft(event.target.value)}
+                disabled={commentBusy}
+              />
+              <div className="button-row">
+                <button
+                  className="button"
+                  type="submit"
+                  disabled={commentBusy || commentDraft.trim().length < 2}
+                >
+                  {commentBusy ? "Gönderiliyor..." : "Yorum Yap"}
+                </button>
+                <Link className="button--muted" href={`/p/${postId}`}>
+                  Tümünü gör
+                </Link>
+              </div>
+            </form>
+          ) : (
+            <p className="tiny-copy">
+              Yorum yapmak için <Link href={`/giris?next=${encodeURIComponent(`/p/${postId}`)}`}>giriş yap</Link>.
+            </p>
           )}
         </div>
       ) : null}

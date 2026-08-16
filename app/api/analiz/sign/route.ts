@@ -5,6 +5,7 @@ import { zodiacSigns } from "@/lib/domain/astrova";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/admin/client";
 import { getDateKey } from "@/lib/time/date-key";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -37,7 +38,15 @@ const COSMIC_THEMES = [
 ];
 
 const WEEKDAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+// Guards against the model leaking its own scaffolding into the horoscope text.
+// Matched on word boundaries, not as substrings: the old substring check
+// rejected any output containing "terapi" (because of "api") or "modelleme"
+// (because of "model") and sent the user a 503 for perfectly good copy.
 const BANNED = ["yapay zeka", "chatgpt", "openai", "anthropic", "json", "prompt", "model", "api"];
+const BANNED_PATTERN = new RegExp(
+  `(?:^|[^\\p{L}])(?:${BANNED.map((word) => word.replace(/\s+/g, "\\s+")).join("|")})(?:[^\\p{L}]|$)`,
+  "iu",
+);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -77,8 +86,8 @@ function validateContent(obj: Record<string, unknown>): AnalysisContent | null {
   for (const f of fields) {
     if (typeof obj[f] !== "string" || (obj[f] as string).trim().length < 10) return null;
   }
-  const allText = Object.values(obj).join(" ").toLowerCase();
-  if (BANNED.some((w) => allText.includes(w))) return null;
+  const allText = Object.values(obj).join(" ");
+  if (BANNED_PATTERN.test(allText)) return null;
 
   return {
     energy:         String(obj.energy  ?? "").trim(),
@@ -192,8 +201,13 @@ export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return apiFailure("SERVICE_UNAVAILABLE", "Servis kullanılamıyor.", 503);
 
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) {
+  // Use getUser() (revalidates the JWT against the auth server) rather than
+  // getSession() (trusts the cookie as-is) for this authorization decision —
+  // matches every other authenticated route in the app.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
     return apiFailure("UNAUTHORIZED", "Devam etmek için giriş yap.", 401);
   }
 
@@ -201,6 +215,21 @@ export async function POST(request: Request) {
   const sign = ((body?.sign ?? "").toLowerCase().trim()) as ZodiacSign;
   if (!VALID_SIGNS.has(sign)) {
     return apiFailure("INVALID_SIGN", "Geçersiz burç.", 400);
+  }
+
+  // On a cold cache this endpoint calls OpenAI (paid). Cap per-user so a
+  // signed-in client can't force repeated generations before the daily cron /
+  // cache fills in. Cache hits — the common case — stay well under this.
+  const limit = await enforceRateLimit({
+    request,
+    action: "ai_analysis",
+    max: 20,
+    windowSeconds: 10 * 60,
+    supabase,
+    userId: user.id,
+  });
+  if (!limit.ok) {
+    return apiFailure("RATE_LIMITED", "Çok hızlı denedin. Birazdan tekrar dene.", 429);
   }
 
   const dateKey = getDateKey();

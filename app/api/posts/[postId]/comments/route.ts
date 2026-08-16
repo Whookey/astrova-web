@@ -84,7 +84,6 @@ export async function POST(
     ]);
 
     revalidatePath("/");
-    revalidatePath("/explore");
     revalidatePath(`/p/${postId}`);
 
     return NextResponse.json({

@@ -289,8 +289,6 @@ export async function POST(request: Request) {
     }
 
     revalidatePath("/");
-    revalidatePath("/topluluk");
-    revalidatePath("/explore");
     revalidatePath("/odalar");
     if (roomSign) {
       revalidatePath(`/odalar/${roomSign}`);

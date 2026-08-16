@@ -27,7 +27,6 @@ async function loadFriendshipContext(username: string) {
 
 async function refreshProfilePaths(username: string) {
   revalidatePath("/");
-  revalidatePath("/topluluk");
   revalidatePath("/odalar");
   revalidatePath("/bildirimler");
   revalidatePath(`/u/${username}`);

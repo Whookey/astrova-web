@@ -66,7 +66,6 @@ export async function DELETE(
     ]);
 
     revalidatePath("/");
-    revalidatePath("/explore");
     revalidatePath(`/p/${postId}`);
 
     return NextResponse.json({

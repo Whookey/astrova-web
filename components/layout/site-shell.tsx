@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUserProfile } from "@/lib/queries/profiles";
+import { getViewerAuthState } from "@/lib/auth/viewer";
+import { emailVerificationEnabled } from "@/lib/config/env";
+import { EmailVerificationNotice } from "@/components/auth/email-verification-notice";
 import { NotificationsPopover } from "@/components/notifications/notifications-popover";
 import { MessagesLink } from "@/components/messages/messages-link";
 import { MobileNav } from "./mobile-nav";
@@ -13,7 +16,17 @@ export async function SiteShell({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const currentProfile = await getCurrentUserProfile();
+  const [currentProfile, viewer] = await Promise.all([
+    getCurrentUserProfile(),
+    getViewerAuthState(),
+  ]);
+
+  // Verification is optional, so this is a dismissible nudge rather than a gate.
+  const showVerifyNotice =
+    emailVerificationEnabled &&
+    Boolean(currentProfile) &&
+    Boolean(viewer.email) &&
+    !viewer.emailVerified;
 
   return (
     <div className="shell">
@@ -25,7 +38,7 @@ export async function SiteShell({
         <div className="shell__header-inner">
           <Link href="/" className="brand" aria-label="Ana Sayfa">
             <span className="brand__mark brand__mark--image">
-              <Image src="/astrova-logo.png" alt="Astrova logosu" width={42} height={42} priority />
+              <Image src="/astrova-logo.png" alt="Astrova logosu" width={42} height={42} priority style={{ width: "100%", height: "100%" }} />
             </span>
             <span className="brand__copy">
               <span className="brand__eyebrow">Kozmik Topluluk</span>
@@ -69,6 +82,9 @@ export async function SiteShell({
         </div>
       </header>
       <main id="main-content" className="shell__content">
+        {showVerifyNotice && viewer.email ? (
+          <EmailVerificationNotice email={viewer.email} />
+        ) : null}
         {children}
       </main>
       <MobileNav />

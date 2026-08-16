@@ -381,6 +381,10 @@ export async function getPostsForProfile(username: string): Promise<AstroPost[]>
       "id,user_id,body,kind,image_urls,like_count,comment_count,created_at,updated_at,room_zodiac_sign,prompt_title,prompt_body,repost_of_id",
     )
     .eq("user_id", profile.id)
+    // Soft-deleted posts stay in the table for moderation; the feed and the
+    // single-post page already exclude them and the profile must match, or a
+    // user's "deleted" post keeps showing on their own page.
+    .eq("is_deleted", false)
     .order("created_at", { ascending: false })
     .limit(24);
 

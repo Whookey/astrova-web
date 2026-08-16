@@ -57,20 +57,26 @@ export async function POST(
         throw error;
       }
     } catch {
-      const { error } = await supabase.from("user_moderation_actions").upsert({
-        user_id: user.id,
-        target_user_id: String(profile.id),
-        action: "block",
-      });
+      // Fallback must write to the same table getBlockedUsersForViewer reads
+      // (user_blocks). The old fallback wrote to user_moderation_actions, so
+      // whenever the RPC was unavailable the block "succeeded" but never
+      // appeared in the user's blocked list and never took effect.
+      const { error } = await supabase.from("user_blocks").upsert(
+        {
+          blocker_id: user.id,
+          blocked_id: String(profile.id),
+        },
+        { onConflict: "blocker_id,blocked_id" },
+      );
       if (error) {
         throw error;
       }
     }
 
     revalidatePath("/");
-    revalidatePath("/explore");
-    revalidatePath("/notifications");
-    revalidatePath("/settings/profile");
+    revalidatePath("/odalar");
+    revalidatePath("/bildirimler");
+    revalidatePath("/profil/ayarlar");
     revalidatePath(`/u/${username}`);
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -115,17 +121,17 @@ export async function DELETE(
       }
     } catch {
       const { error } = await supabase
-        .from("user_moderation_actions")
+        .from("user_blocks")
         .delete()
-        .eq("user_id", user.id)
-        .eq("target_user_id", String(profile.id))
-        .eq("action", "block");
+        .eq("blocker_id", user.id)
+        .eq("blocked_id", String(profile.id));
       if (error) {
         throw error;
       }
     }
 
-    revalidatePath("/settings/profile");
+    revalidatePath("/profil/ayarlar");
+    revalidatePath(`/u/${username}`);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

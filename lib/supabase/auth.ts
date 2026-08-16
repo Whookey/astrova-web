@@ -2,56 +2,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicEnvAvailable } from "@/lib/config/env";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 
-export async function signInWithIdentifier(
-  supabase: SupabaseClient,
-  credentials: {
-    identifier: string;
-    password: string;
-  },
-) {
+// Sign-in is delegated to /api/auth/login. The account email is never sent to
+// the browser — the server resolves username → email, signs in, and writes the
+// session cookies onto the response. The caller should do a full navigation
+// afterwards so every client picks up the new session from those cookies.
+export async function signInWithIdentifier(credentials: {
+  identifier: string;
+  password: string;
+}) {
   if (!publicEnvAvailable) {
     throw new Error("Giriş şu anda kullanılamıyor.");
   }
 
-  const cleanIdentifier = credentials.identifier.trim().toLowerCase();
-  let resolvedEmail = cleanIdentifier;
-
-  if (!cleanIdentifier.includes("@")) {
-    // resolve_login_email() was revoked from client roles in migration
-    // 202604251830 (email enumeration risk). Resolution is now done via the
-    // /api/auth/resolve-username server route which uses the service role.
-    const res = await fetch("/api/auth/resolve-username", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: cleanIdentifier }),
-    });
-
-    if (res.status === 429) {
-      throw new Error("Çok sık denedin. Birazdan tekrar dene.");
-    }
-
-    const payload = (await res.json().catch(() => ({}))) as {
-      email?: string | null;
-      error?: string;
-    };
-
-    const email = typeof payload.email === "string" ? payload.email.trim() : "";
-    if (!email) {
-      // Username not found — surface the same error as a wrong password so
-      // we don't leak whether the username exists.
-      throw new Error("Invalid login credentials");
-    }
-
-    resolvedEmail = email;
-  }
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email: resolvedEmail,
-    password: credentials.password,
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      identifier: credentials.identifier.trim(),
+      password: credentials.password,
+    }),
   });
 
-  if (error) {
-    throw error;
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    error?: { code?: string; message?: string } | null;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(
+      payload?.error?.message ?? "Giriş yapılamadı. Bilgilerini kontrol edip tekrar dene.",
+    );
   }
 }
 

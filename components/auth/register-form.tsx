@@ -10,6 +10,7 @@ import {
   ensureUsernameAvailable,
   getZodiacSignFromBirthDate,
 } from "@/lib/supabase/auth";
+import { safeInternalPath } from "@/lib/auth/safe-path";
 
 function mapRegisterError(raw: string): string {
   const m = raw.toLowerCase();
@@ -72,6 +73,8 @@ export function RegisterForm({
     setError(null);
     setMessage(null);
 
+    let isRedirecting = false;
+
     try {
       // 1. Username availability check (before hitting Supabase auth)
       const usernameAvailable = await ensureUsernameAvailable(supabase, cleanUsername);
@@ -105,10 +108,16 @@ export function RegisterForm({
 
       // 3b. Auto-login — user is authenticated, redirect immediately
       if (data.session) {
+        // Offer email verification without blocking on it. The account is
+        // already usable; if the mail fails to send the user simply sees the
+        // dismissible prompt in the app shell instead.
+        void fetch("/api/auth/verify-email", { method: "POST" }).catch(() => {});
+
+        isRedirecting = true;
         setRedirecting(true);
         setMessage("Kayıt başarılı! Yönlendiriliyorsun...");
         startNavigationFeedback("Profilin açılıyor...");
-        router.push(nextPath && nextPath.startsWith("/") ? nextPath : `/u/${cleanUsername}`);
+        router.push(safeInternalPath(nextPath) ?? `/u/${cleanUsername}`);
         router.refresh();
         return; // keep busy=true until navigation completes
       }
@@ -119,8 +128,7 @@ export function RegisterForm({
       const rawMessage = submitError instanceof Error ? submitError.message : "";
       setError(mapRegisterError(rawMessage));
     } finally {
-      // Don't clear busy if we're in the middle of a redirect
-      if (!redirecting) setBusy(false);
+      if (!isRedirecting) setBusy(false);
     }
   }
 

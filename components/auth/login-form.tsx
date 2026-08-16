@@ -1,27 +1,19 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { publicEnvAvailable } from "@/lib/config/env";
 import { startNavigationFeedback } from "@/lib/navigation-feedback";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signInWithIdentifier } from "@/lib/supabase/auth";
+import { safeInternalPath } from "@/lib/auth/safe-path";
 
+// /api/auth/login already returns a user-facing Turkish message for every
+// failure it can distinguish. Anything else (network drop, unexpected shape)
+// falls back to a generic line.
 function toFriendlyLoginError(message: string) {
-  const value = message.toLowerCase();
-
-  if (value.includes("invalid login") || value.includes("invalid") || value.includes("credentials")) {
-    return "E-posta/kullanıcı adı veya şifre hatalı.";
+  const value = message.trim();
+  if (value.length > 0 && value.length <= 120) {
+    return value;
   }
-
-  if (value.includes("email not confirmed") || value.includes("doğrula") || value.includes("confirm")) {
-    return "Önce e-posta adresini doğrulamalısın.";
-  }
-
-  if (value.includes("too many") || value.includes("rate")) {
-    return "Çok sık denedin. Birazdan tekrar deneyebilirsin.";
-  }
-
   return "Giriş yapılamadı. Bilgilerini kontrol edip tekrar dene.";
 }
 
@@ -30,8 +22,6 @@ export function LoginForm({
 }: Readonly<{
   nextPath?: string | null;
 }>) {
-  const router = useRouter();
-  const supabase = useMemo(() => createBrowserSupabaseClient(), []);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,36 +29,28 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null);
 
   const canSubmit =
-    publicEnvAvailable &&
-    !busy &&
-    identifier.trim().length >= 3 &&
-    password.length >= 6 &&
-    supabase !== null;
+    publicEnvAvailable && !busy && identifier.trim().length >= 3 && password.length >= 6;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) {
-      return;
-    }
 
     setBusy(true);
     setError(null);
     setMessage(null);
 
     try {
-      await signInWithIdentifier(supabase, {
-        identifier,
-        password,
-      });
-      const next = nextPath;
+      await signInWithIdentifier({ identifier, password });
       setMessage("Giriş başarılı.");
       startNavigationFeedback("Açılıyor...");
-      router.push(next && next.startsWith("/") ? next : "/");
-      router.refresh();
+      // Full navigation rather than router.push: the session now lives in
+      // cookies written by the server, and a hard load guarantees every
+      // client (including the realtime socket) starts from that session.
+      window.location.assign(safeInternalPath(nextPath) ?? "/");
+      // Keep busy=true — the page is being replaced.
+      return;
     } catch (submitError) {
       const rawMessage = submitError instanceof Error ? submitError.message : "";
       setError(toFriendlyLoginError(rawMessage));
-    } finally {
       setBusy(false);
     }
   }
