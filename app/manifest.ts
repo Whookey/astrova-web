@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Astrova — Kozmik Topluluk",
+    name: "Astrova — Doğum Haritası ve Burç Yorumları",
     short_name: "Astrova",
-    description: "Günlük yorumunu gör, burç odalarına katıl ve topluluğa bağlan.",
+    description:
+      "Doğum haritanı ücretsiz çıkar, günlük burç yorumunu ve burç uyumunu gör.",
     start_url: "/",
     display: "standalone",
     background_color: "#070816",
