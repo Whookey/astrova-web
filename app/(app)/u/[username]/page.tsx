@@ -156,7 +156,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
         {activeTab === "posts" ? (
           posts.length === 0 ? (
             <EmptyState
-              icon="POST"
+              icon="📝"
               title="Henüz paylaşım yok."
               description={
                 profile.is_viewer_owner
@@ -182,7 +182,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
           )
         ) : friends.length === 0 ? (
           <EmptyState
-            icon="FR"
+            icon="🤝"
             title="Henüz arkadaş yok."
             description="Yeni kişiler ekleyebilirsin."
             action={<ButtonLink href="/">Topluluğa Git</ButtonLink>}

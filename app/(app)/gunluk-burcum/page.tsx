@@ -49,7 +49,7 @@ export default async function DailyHoroscopePage() {
         </section>
       ) : (
         <EmptyState
-          icon="HZ"
+          icon="🔮"
           title="Bugünkü tam yorum henüz hazır değil."
           description="Kısa özet gün içinde burada görünecek."
           action={<ButtonLink href="/analiz">Detaylı analiz al</ButtonLink>}

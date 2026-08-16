@@ -100,7 +100,7 @@ export function FeedTimeline({
   if (posts.length === 0) {
     return (
       <EmptyState
-        icon="FEED"
+        icon="✨"
         title={roomSign ? "Bu odada henüz paylaşım yok." : "Henüz paylaşım yok."}
         description="İlk paylaşımı sen yap."
       />

@@ -61,7 +61,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
 
       {!currentProfile ? (
         <EmptyState
-          icon="AUTH"
+          icon="🔑"
           title="Bu odada paylaşım yapmak için giriş yap."
           description="Giriş yaptıktan sonra odada hemen paylaşım yapabilirsin."
           action={<ButtonLink href={`/giris?next=/odalar/${sign}`}>Giriş Yap</ButtonLink>}

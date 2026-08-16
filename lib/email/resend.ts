@@ -133,6 +133,29 @@ export function renderPasswordResetEmail(args: {
   return { html, text };
 }
 
+export function renderWelcomeEmail() {
+  const text = [
+    "Astrova listesine katıldın.",
+    "",
+    "Bundan sonra günlük burç yorumunu ve yeni astroloji araçlarını e-postana göndereceğiz.",
+    "",
+    "Ayrılmak istersen bu e-postayı yanıtlaman yeterli.",
+    "Astrova",
+  ].join("\n");
+
+  const html = renderEmailShell({
+    heading: "Listeye katıldın",
+    bodyHtml:
+      "Bundan sonra günlük burç yorumunu ve yeni astroloji araçlarını e-postana göndereceğiz. " +
+      "Spam göndermiyoruz; ayrılmak istersen bu e-postayı yanıtlaman yeterli.",
+    actionLink: "https://astro-va.com/dogum-haritasi",
+    actionLabel: "Doğum haritanı hesapla",
+    footnote: "Bu listeye sen kaydolmadıysan bu e-postayı yok sayabilirsin.",
+  });
+
+  return { html, text };
+}
+
 export function renderVerificationEmail(args: {
   displayName: string;
   actionLink: string;

@@ -35,7 +35,7 @@ export default async function BildirimlerPage() {
           <span className="eyebrow">Bildirimler</span>
           <h1 className="page-title">Bildirimlerin</h1>
         </header>
-        <EmptyState icon="AL" title="Bildirimler yüklenemedi." description="Birazdan tekrar deneyebilirsin." />
+        <EmptyState icon="🔔" title="Bildirimler yüklenemedi." description="Birazdan tekrar deneyebilirsin." />
       </div>
     );
   }
@@ -48,7 +48,7 @@ export default async function BildirimlerPage() {
           <h1 className="page-title">Bildirimlerin</h1>
           <p className="page-copy">Beğeni, yorum ve arkadaşlık hareketleri burada görünür.</p>
         </header>
-        <EmptyState icon="AL" title="Henüz bildirimin yok." description="Yeni hareketler olduğunda burada görünecek." />
+        <EmptyState icon="🔔" title="Henüz bildirimin yok." description="Yeni hareketler olduğunda burada görünecek." />
       </div>
     );
   }

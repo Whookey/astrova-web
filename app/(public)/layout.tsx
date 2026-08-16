@@ -15,12 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+// Ordered by what actually earns the visit: the natal chart is the site's one
+// genuinely differentiated tool, so it leads.
 const navItems = [
+  { href: "/dogum-haritasi", label: "Doğum Haritası" },
   { href: "/horoscope", label: "Günlük Yorum" },
-  { href: "/zodiac", label: "Burçlar" },
   { href: "/compatibility", label: "Burç Uyumu" },
-  { href: "/burc-hesaplama", label: "Burç Hesaplama" },
-  { href: "/glossary", label: "Sözlük" },
+  { href: "/yukselen-burc-hesaplama", label: "Yükselen Burç" },
+  { href: "/zodiac", label: "Burçlar" },
 ];
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -86,6 +88,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div>
             <p className="public-footer__col-title">Araçlar</p>
             <div className="public-footer__links">
+              <Link href="/dogum-haritasi">Doğum Haritası Hesaplama</Link>
               <Link href="/burc-hesaplama">Burç Hesaplama</Link>
               <Link href="/yukselen-burc-hesaplama">Yükselen Burç Hesaplama</Link>
               <Link href="/kayit-ol">Ücretsiz Katıl</Link>

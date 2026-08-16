@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NewsletterSignup } from "./newsletter-signup";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import {
@@ -47,15 +48,15 @@ export function HomeLanding({ dateKey }: Readonly<{ dateKey: string }>) {
           Bugün yıldızlar senin için ne diyor?
         </h1>
         <p className="page-copy landing-hero__copy">
-          12 burcun günlük yorumu, 144 burç uyumu analizi ve ücretsiz astroloji araçları.
-          Burcunu seç, bugüne nereden başlayacağını gör.
+          Güneş burcun hikâyenin sadece başlangıcı. Doğum tarihini, saatini ve şehrini gir;
+          on gezegenin, yükselenin ve ev yerleşimlerinin bulunduğu haritanı ücretsiz çıkar.
         </p>
         <div className="hero-actions">
-          <Link className="button" href="/horoscope">
-            Günlük yorumlar
+          <Link className="button" href="/dogum-haritasi">
+            Doğum haritamı çıkar
           </Link>
-          <Link className="button--ghost" href="/burc-hesaplama">
-            Burcumu hesapla
+          <Link className="button--ghost" href="/horoscope">
+            Günlük yorumlar
           </Link>
         </div>
       </section>
@@ -82,6 +83,13 @@ export function HomeLanding({ dateKey }: Readonly<{ dateKey: string }>) {
       <section className="pub-section">
         <h2 className="section-title">Ücretsiz araçlar</h2>
         <div className="tool-grid">
+          <Link href="/dogum-haritasi" className="tool-card tool-card--feature">
+            <span className="tool-card__icon" aria-hidden="true">🪐</span>
+            <strong className="tool-card__title">Doğum Haritası</strong>
+            <span className="tool-card__text">
+              On gezegenin burç ve ev yerleşimleri, yükselenin, açıların ve element dengen.
+            </span>
+          </Link>
           <Link href="/burc-hesaplama" className="tool-card">
             <span className="tool-card__icon" aria-hidden="true">🔎</span>
             <strong className="tool-card__title">Burç Hesaplama</strong>
@@ -179,6 +187,8 @@ export function HomeLanding({ dateKey }: Readonly<{ dateKey: string }>) {
           finansal tavsiye yerine geçmez.
         </p>
       </section>
+
+      <NewsletterSignup source="home" />
 
       <JsonLd
         data={{

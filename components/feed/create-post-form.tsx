@@ -90,7 +90,7 @@ export function CreatePostForm({
   if (!currentProfile) {
     return (
       <EmptyState
-        icon="AUTH"
+        icon="🔑"
         title="Paylaşım yapmak için giriş yap."
         description="Toplulukta yazmak için hesabınla devam et."
       />

@@ -201,7 +201,7 @@ export function CommentsSection({ postId, postOwnerId, initialPage, currentProfi
   return (
     <div className="page-stack">
       {comments.length === 0 ? (
-        <EmptyState icon="CM" title="Henüz yorum yok." description="İlk yorumu sen yaz." />
+        <EmptyState icon="💬" title="Henüz yorum yok." description="İlk yorumu sen yaz." />
       ) : (
         <div className="comment-list">{renderCommentBranch(null, 0)}</div>
       )}
@@ -215,7 +215,7 @@ export function CommentsSection({ postId, postOwnerId, initialPage, currentProfi
       ) : null}
 
       {!currentProfile ? (
-        <EmptyState icon="AUTH" title="Yorum yapmak için giriş yap." description="Okuyabilirsin, yorum için hesabınla devam et." />
+        <EmptyState icon="🔑" title="Yorum yapmak için giriş yap." description="Okuyabilirsin, yorum için hesabınla devam et." />
       ) : (
         <form className="card comment-form" onSubmit={handleSubmit}>
           {replyTo ? (

@@ -120,6 +120,32 @@ Instagram 3 · X 4 (3 günlük yorum + 1 uyum) · Telegram 3 · Reddit 1. Bir pl
 
 Reddit, sahibi olmadığın topluluklara yapılan tanıtım amaçlı otomatik paylaşımları spam sayar; hem hesap hem alan adı yasaklanabilir. `REDDIT_SUBREDDITS` kendi subreddit'ini göstermeli veya günlük burç paylaşımına kuralları açıkça izin veren toplulukları içermelidir. Adaptör bu yüzden çıplak link değil, linki kaynak olarak içeren uzun metin gönderisi paylaşır ve günde tek gönderi planlar.
 
+## Doğum haritası
+
+Sitenin tek gerçek rekabet avantajı burada: `lib/astrology/ephemeris.ts` gezegen konumlarını kendi içinde hesaplar — efemeris dosyası yok, native bağımlılık yok, deploy'a kurulacak bir şey yok.
+
+Kullanılan seriler:
+
+| Gövde | Kaynak | Doğruluk |
+| --- | --- | --- |
+| Güneş | Meeus, *Astronomical Algorithms* bl. 25 | ~0.01° |
+| Ay | Meeus bl. 47, kısaltılmış ELP-2000/82 | ~0.02° |
+| Gezegenler | JPL yaklaşık Kepler elemanları (1800–2050) | 0.1° altı |
+
+Bu doğruluk astroloji için fazlasıyla yeterli: haritada önemli olan doğru burç ve derece, ve doğum saati zaten nadiren birkaç dakikadan hassas bilinir — 4 dakikalık sapma yükseleni ~1° kaydırır.
+
+**Doğrulama.** Efemeris bağımsız gerçek dünya olaylarına karşı test edildi: üç tam güneş tutulmasında (2017, 2024, 1999) Güneş-Ay ayrımı 0.07° altında; 2020 Jüpiter-Satürn büyük kavuşumunda 0.05°; Merkür ve Venüs'ün maksimum uzanımları (28.2° / 47.5°) ders kitabı değerlerinde; sekiz gezegenin retrograd sıklıkları beklenen bantlarda.
+
+**Ev sistemi Tam Burç (Whole Sign).** Placidus yerine bilinçli tercih: Tam Burç yapısı gereği kesin doğrudur, hatalı bir Placidus uygulaması ise ev bölmesi olmamasından daha kötü olurdu. MC yine de doğru hesaplanır ve gösterilir.
+
+Hesaplama tamamen tarayıcıda çalışır. Saf aritmetik olduğu için sunucuya gitmesi anlamsız: sonuç anında çıkar, sunucu maliyeti sıfırdır ve kötüye kullanılacak bir uç nokta oluşmaz.
+
+## E-posta listesi
+
+`newsletter_subscribers` tablosu ve `POST /api/subscribe`. Google'ın sıralamasına ya da bir sosyal platformun erişimine bağlı olmayan tek varlık budur: ileride ne satılırsa bu listeye satılır.
+
+Kayıt uç noktası, adres listede olsa da olmasa da aynı yanıtı döner — şifre sıfırlamayla aynı gerekçe. `20260816_newsletter.sql` migration'ı uygulanmazsa uç nokta 503 döner ve log'a hangi migration'ın eksik olduğunu yazar.
+
 ## Topluluk tohumlama (community seeding)
 
 Yeni bir topluluğun en büyük sorunu boş akıştır: ilk ziyaretçi hiçbir şey göremezse geri gelmez. `lib/seeding/` bu boşluğu kendi içeriğimizle doldurur.

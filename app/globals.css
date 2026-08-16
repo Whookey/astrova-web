@@ -6293,6 +6293,169 @@ img[loading="lazy"] {
   align-items: center;
 }
 
+/* ── Natal chart ─────────────────────────────────────────── */
+
+.natal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .natal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.natal-wheel {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+.natal-wheel__ring {
+  fill: none;
+  stroke: rgba(206, 196, 255, 0.18);
+  stroke-width: 1;
+}
+
+.natal-wheel__spoke {
+  stroke: rgba(206, 196, 255, 0.14);
+  stroke-width: 1;
+}
+
+.natal-wheel__sign {
+  font-size: 22px;
+}
+
+.natal-wheel__planet {
+  font-size: 21px;
+  fill: var(--text-strong, #f5f2ff);
+}
+
+.natal-wheel__tick {
+  stroke: rgba(206, 196, 255, 0.28);
+  stroke-width: 1;
+}
+
+.natal-wheel__aspect {
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.natal-wheel__aspect--conjunction { stroke: #f1c96e; }
+.natal-wheel__aspect--sextile     { stroke: #7ddba0; }
+.natal-wheel__aspect--trine       { stroke: #8fb8ff; }
+.natal-wheel__aspect--square      { stroke: #ff8a6b; }
+.natal-wheel__aspect--opposition  { stroke: #ff6b8a; }
+
+.natal-wheel__angle {
+  stroke: #f1c96e;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.natal-wheel__angle-label {
+  font-size: 15px;
+  font-weight: 700;
+  fill: #f1c96e;
+}
+
+.natal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.natal-big-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.natal-big-three__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(206, 196, 255, 0.18);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.natal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.natal-table th,
+.natal-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(206, 196, 255, 0.12);
+}
+
+.natal-table th {
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.natal-table__angle td {
+  color: #f1c96e;
+}
+
+.natal-retro {
+  color: #ff8a6b;
+  font-weight: 700;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  width: auto;
+  margin: 0;
+}
+
+/* ── Newsletter ──────────────────────────────────────────── */
+
+.newsletter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: rgba(241, 201, 110, 0.28);
+  background: linear-gradient(150deg, rgba(241, 201, 110, 0.08), rgba(132, 101, 255, 0.06));
+}
+
+.newsletter__form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.newsletter__form input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.newsletter__form .button {
+  flex: 0 0 auto;
+}
+
 /* Marks an Astrova editorial account. Deliberately a readable word rather than
    a bare checkmark: a visitor should not have to guess what the symbol means. */
 .official-badge {

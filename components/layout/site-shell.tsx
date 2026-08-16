@@ -41,7 +41,7 @@ export async function SiteShell({
               <Image src="/astrova-logo.png" alt="Astrova logosu" width={42} height={42} priority style={{ width: "100%", height: "100%" }} />
             </span>
             <span className="brand__copy">
-              <span className="brand__eyebrow">Kozmik Topluluk</span>
+              <span className="brand__eyebrow">Astroloji</span>
               <span className="brand__title">Astrova</span>
             </span>
           </Link>
@@ -49,11 +49,17 @@ export async function SiteShell({
             <Link className="button--muted" href="/">
               Ana Sayfa
             </Link>
+            {/* Tools first, community after. The community surface is the
+                least developed part of the product, so promoting it above the
+                things a visitor actually came for costs conversions. */}
+            <Link className="button--muted" href="/dogum-haritasi">
+              Doğum Haritası
+            </Link>
+            <Link className="button--muted" href="/horoscope">
+              Günlük Yorum
+            </Link>
             <Link className="button--muted" href="/odalar">
               Burç Odaları
-            </Link>
-            <Link className="button--muted" href="/burclar">
-              Burçlar
             </Link>
             <Link className="button--muted" href="/analiz">
               Detaylı Analiz

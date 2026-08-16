@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { AppCta } from "@/components/public/app-cta";
+import { NewsletterSignup } from "@/components/public/newsletter-signup";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -140,6 +141,8 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
       </section>
 
       <AdSlot slot="1234567890" className="ad-slot--inline" />
+
+      <NewsletterSignup source="daily" zodiacSign={sign} />
 
       <AppCta
         title={`${name} burcunun detaylı analizini aç`}

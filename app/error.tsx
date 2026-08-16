@@ -11,7 +11,7 @@ export default function GlobalError({
   return (
     <div className="page-stack">
       <EmptyState
-        icon="ERR"
+        icon="⚠️"
         title="Bir şeyler ters gitti."
         description="Sayfa açılamadı. İstersen tekrar deneyebilirsin."
         action={
