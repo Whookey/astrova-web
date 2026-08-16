@@ -3,6 +3,11 @@ import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { NatalChartForm } from "@/components/public/natal-chart-form";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import {
+  natalReportCurrency,
+  natalReportEnabled,
+  natalReportPrice,
+} from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 export const metadata = withPublicMetadata({
@@ -38,6 +43,16 @@ const faqs = [
     answer:
       "Tam Burç (Whole Sign) ev sistemi. Yükselen burcunun tamamı 1. ev sayılır, sonraki burç 2. ev olacak şekilde devam eder. Geleneksel astrolojinin kullandığı sistemdir ve ev sınırları burç sınırlarıyla örtüştüğü için yorumlaması en nettir.",
   },
+  {
+    question: "Neden e-posta adresi isteniyor?",
+    answer:
+      "Haritan ekranda ücretsiz ve eksiksiz görünür; e-posta adresi hesaplamanın önünde bir engel değildir. Adresi, haritanın bir kopyasını sana gönderebilmek için istiyoruz — sayfayı kapattığında sonuç kaybolur, e-postadaki kopya kalır. Ayrıca istersen günlük burç yorumunu da aynı adrese gönderiyoruz; ayrılmak için e-postayı yanıtlaman yeterli.",
+  },
+  {
+    question: "Doğum şehrim listede yoksa ne yapmalıyım?",
+    answer:
+      "Listede Türkiye'nin 81 ilinin tamamı var. Doğduğun ilçe listede görünmüyorsa bağlı olduğu ili seç: ilçe ile il merkezi arasındaki mesafe yükseleni tipik olarak bir derecenin altında değiştirir, yani sonucu etkilemez. Yurt dışında doğduysan hesaplama Türkiye saat dilimine göre çalıştığı için şu an doğru sonuç vermez.",
+  },
 ];
 
 export default function DogumHaritasiPage() {
@@ -60,7 +75,13 @@ export default function DogumHaritasiPage() {
         </p>
       </header>
 
-      <NatalChartForm />
+      <NatalChartForm
+        paidReport={{
+          enabled: natalReportEnabled,
+          price: natalReportPrice,
+          currency: natalReportCurrency,
+        }}
+      />
 
       <FaqBlock faqs={faqs} />
 

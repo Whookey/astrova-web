@@ -75,6 +75,33 @@ export const resendFromEmail =
 export const emailVerificationEnabled = resendApiKey.length > 0;
 
 // ---------------------------------------------------------------------------
+// Paid natal report
+//
+// Deliberately provider-agnostic: we never see a card number. The visitor
+// leaves for a hosted checkout and comes back, which is the only model
+// available to a seller without a registered company — Shopier and Gumroad both
+// onboard individuals, Shopify does not. Swapping providers is a URL change.
+//
+// With no URL set the product is not on sale: the page shows a waiting-list
+// card instead of a button that goes nowhere.
+// ---------------------------------------------------------------------------
+
+export const natalReportCheckoutUrl =
+  process.env.NATAL_REPORT_CHECKOUT_URL?.trim() ?? "";
+
+export const natalReportPrice = process.env.NATAL_REPORT_PRICE?.trim() || "149";
+
+export const natalReportCurrency =
+  process.env.NATAL_REPORT_CURRENCY?.trim() || "TRY";
+
+export const natalReportEnabled = natalReportCheckoutUrl.length > 0;
+
+// Where new orders are announced. Without a webhook from the provider this is
+// how the seller learns a report is waiting to be written, so it is the one
+// piece that must not be forgotten when the checkout goes live.
+export const orderNotifyEmail = process.env.ORDER_NOTIFY_EMAIL?.trim() ?? "";
+
+// ---------------------------------------------------------------------------
 // Social distribution (server-only)
 //
 // Each platform is independent: if its credentials are missing, the planner

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { cityOptions } from "@/lib/astrology/ascendant";
+import { cityOptions, DEFAULT_CITY_NAME, findCity } from "@/lib/astrology/cities";
 import {
   buildNatalChart,
   formatDegree,
@@ -14,57 +14,132 @@ import {
 import { signNameTr, signSymbol } from "@/lib/content/astro-basics";
 import { buildNatalReading } from "@/lib/content/natal-interpretation";
 import { NatalWheel } from "./natal-wheel";
-import { NewsletterSignup } from "./newsletter-signup";
+import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
 
-// Everything here runs in the browser. The ephemeris is a few hundred lines of
-// pure arithmetic, so there is no reason to round-trip to a server: the chart
-// appears instantly, costs nothing to serve and cannot be abused.
+// The chart is computed in the browser. The ephemeris is a few hundred lines of
+// pure arithmetic, so a round trip would only add latency: the result appears
+// on the same tick as the click, costs nothing to serve and exposes no endpoint
+// worth abusing.
+//
+// The email is a separate, non-blocking concern. It goes out from the server —
+// which recomputes the chart from validated input rather than trusting anything
+// posted here — and its outcome never gates what is already on screen.
 
-const currentYear = new Date().getFullYear();
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function NatalChartForm() {
+type DeliveryState = "idle" | "sending" | "sent" | "failed" | "unconfigured";
+
+type Props = {
+  paidReport: PaidReportConfig;
+};
+
+export function NatalChartForm({ paidReport }: Props) {
+  const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [timeUnknown, setTimeUnknown] = useState(false);
-  const [cityName, setCityName] = useState(cityOptions[0].name);
+  const [cityName, setCityName] = useState(DEFAULT_CITY_NAME);
   const [chart, setChart] = useState<NatalChart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [delivery, setDelivery] = useState<DeliveryState>("idle");
 
-  const city = useMemo(
-    () => cityOptions.find((item) => item.name === cityName) ?? cityOptions[0],
-    [cityName],
+  const resultRef = useRef<HTMLDivElement | null>(null);
+
+  const canSubmit =
+    birthDate.length === 10 &&
+    (timeUnknown || birthTime.length >= 4) &&
+    EMAIL_PATTERN.test(email.trim());
+
+  const deliverByEmail = useCallback(
+    async (payload: {
+      email: string;
+      birthDate: string;
+      birthTime: string;
+      cityName: string;
+      hasBirthTime: boolean;
+    }) => {
+      setDelivery("sending");
+      try {
+        const response = await fetch("/api/natal/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await response.json()) as {
+          success?: boolean;
+          data?: { delivered?: boolean; reason?: string | null };
+        };
+        if (!response.ok || !data.success) {
+          setDelivery("failed");
+          return;
+        }
+        setDelivery(
+          data.data?.delivered
+            ? "sent"
+            : data.data?.reason === "email_not_configured"
+              ? "unconfigured"
+              : "failed",
+        );
+      } catch {
+        setDelivery("failed");
+      }
+    },
+    [],
   );
-
-  const canSubmit = birthDate.length === 10 && (timeUnknown || birthTime.length >= 4);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError("Haritanı gönderebilmemiz için geçerli bir e-posta adresi gir.");
+      return;
+    }
+
     const [year, month, day] = birthDate.split("-").map(Number);
-    if (!year || !month || !day || year < 1900 || year > currentYear) {
+    if (!year || !month || !day || year < 1900 || year > new Date().getFullYear()) {
       setError("Geçerli bir doğum tarihi gir (1900 ve sonrası).");
       return;
     }
 
     const [hour, minute] = timeUnknown ? [12, 0] : birthTime.split(":").map(Number);
+    const city = findCity(cityName);
 
+    let computed: NatalChart;
     try {
-      setChart(
-        buildNatalChart({
-          year,
-          month,
-          day,
-          hour: hour ?? 12,
-          minute: minute ?? 0,
-          latitude: city.latitude,
-          longitude: city.longitude,
-          hasBirthTime: !timeUnknown,
-        }),
-      );
+      computed = buildNatalChart({
+        year,
+        month,
+        day,
+        hour: hour ?? 12,
+        minute: minute ?? 0,
+        latitude: city.latitude,
+        longitude: city.longitude,
+        hasBirthTime: !timeUnknown,
+      });
     } catch {
       setError("Harita hesaplanamadı. Bilgileri kontrol edip tekrar dene.");
+      return;
     }
+
+    setChart(computed);
+
+    // Fire and forget. The chart is already rendering; whether the mail lands is
+    // reported separately and never blocks it.
+    void deliverByEmail({
+      email: trimmedEmail,
+      birthDate,
+      birthTime: timeUnknown ? "" : birthTime,
+      cityName: city.name,
+      hasBirthTime: !timeUnknown,
+    });
+
+    // On a phone the form fills the viewport, so without this the result is
+    // rendered entirely below the fold and the click looks like it did nothing.
+    requestAnimationFrame(() => {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   const reading = chart ? buildNatalReading(chart) : [];
@@ -72,59 +147,81 @@ export function NatalChartForm() {
   return (
     <div className="page-stack">
       <form className="card form-grid" onSubmit={handleSubmit}>
-        <div className="field">
-          <label htmlFor="birthDate">Doğum tarihi</label>
-          <input
-            id="birthDate"
-            type="date"
-            min="1900-01-01"
-            max={new Date().toISOString().slice(0, 10)}
-            value={birthDate}
-            onChange={(event) => setBirthDate(event.target.value)}
-            required
-          />
+        <div className="natal-form__row">
+          <div className="field">
+            <label htmlFor="birthDate">Doğum tarihi</label>
+            <input
+              id="birthDate"
+              type="date"
+              autoComplete="bday"
+              min="1900-01-01"
+              max={new Date().toISOString().slice(0, 10)}
+              value={birthDate}
+              onChange={(event) => setBirthDate(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="birthTime">Doğum saati</label>
+            <input
+              id="birthTime"
+              type="time"
+              value={birthTime}
+              onChange={(event) => setBirthTime(event.target.value)}
+              disabled={timeUnknown}
+              required={!timeUnknown}
+            />
+          </div>
         </div>
 
-        <div className="field">
-          <label htmlFor="birthTime">Doğum saati</label>
+        <label className="checkbox-row" htmlFor="timeUnknown">
           <input
-            id="birthTime"
-            type="time"
-            value={birthTime}
-            onChange={(event) => setBirthTime(event.target.value)}
-            disabled={timeUnknown}
-            required={!timeUnknown}
+            id="timeUnknown"
+            type="checkbox"
+            checked={timeUnknown}
+            onChange={(event) => setTimeUnknown(event.target.checked)}
           />
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={timeUnknown}
-              onChange={(event) => setTimeUnknown(event.target.checked)}
-            />
-            <span>Doğum saatimi bilmiyorum</span>
-          </label>
-          {timeUnknown ? (
-            <p className="field-hint">
-              Saat olmadan gezegenlerin burçları hesaplanır, ancak yükselen burç, MC ve ev
-              yerleşimleri hesaplanamaz — bunlar tamamen saate bağlıdır.
-            </p>
-          ) : (
-            <p className="field-hint">
-              Nüfus cüzdanında yazan saati kullan. 4 dakikalık sapma yükseleni yaklaşık 1°
-              kaydırır.
-            </p>
-          )}
-        </div>
+          <span>Doğum saatimi bilmiyorum</span>
+        </label>
+
+        <p className="field-hint">
+          {timeUnknown
+            ? "Saat olmadan gezegenlerin burçları hesaplanır, ancak yükselen burç, MC ve ev yerleşimleri hesaplanamaz — bunlar tamamen saate bağlıdır."
+            : "Nüfus cüzdanında yazan saati kullan. 4 dakikalık sapma yükseleni yaklaşık 1° kaydırır."}
+        </p>
 
         <div className="field">
           <label htmlFor="city">Doğum şehri</label>
-          <select id="city" value={cityName} onChange={(event) => setCityName(event.target.value)}>
+          <select
+            id="city"
+            value={cityName}
+            onChange={(event) => setCityName(event.target.value)}
+          >
             {cityOptions.map((option) => (
               <option key={option.name} value={option.name}>
                 {option.name}
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="natal-email">E-posta adresin</label>
+          <input
+            id="natal-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="ornek@eposta.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+          <p className="field-hint">
+            Haritan ekranda anında görünür; bir kopyasını da e-postana göndeririz — sayfayı
+            kapattığında kaybolmasın diye.
+          </p>
         </div>
 
         {error ? (
@@ -140,10 +237,30 @@ export function NatalChartForm() {
         </div>
       </form>
 
+      <div ref={resultRef} />
+
       {chart ? (
         <>
-          <section className="card page-stack" id="sonuc">
+          <section className="card page-stack" id="sonuc" aria-live="polite">
             <h2 className="section-title">Doğum haritan</h2>
+
+            {delivery === "sent" ? (
+              <p className="message--success" role="status">
+                Haritanın bir kopyasını <strong>{email.trim()}</strong> adresine gönderdik.
+                Gelen kutunda yoksa spam klasörüne de bak.
+              </p>
+            ) : null}
+            {delivery === "sending" ? (
+              <p className="message" role="status">
+                Haritan e-postana gönderiliyor…
+              </p>
+            ) : null}
+            {delivery === "failed" || delivery === "unconfigured" ? (
+              <p className="message" role="status">
+                Haritan aşağıda hazır. E-posta gönderimi şu anda yapılamadı — sayfayı
+                kapatmadan kaydetmek istersen ekran görüntüsü alabilirsin.
+              </p>
+            ) : null}
 
             <div className="natal-layout">
               <NatalWheel chart={chart} />
@@ -172,46 +289,53 @@ export function NatalChartForm() {
                   </div>
                 ) : null}
 
-                <table className="natal-table">
-                  <thead>
-                    <tr>
-                      <th>Gezegen</th>
-                      <th>Burç</th>
-                      <th>Derece</th>
-                      {chart.hasBirthTime ? <th>Ev</th> : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chart.planets.map((planet) => (
-                      <tr key={planet.planet}>
-                        <td>
-                          <span aria-hidden="true">{planetSymbol[planet.planet]}</span>{" "}
-                          {planetNameTr[planet.planet]}
-                          {planet.retrograde ? <span className="natal-retro" title="Retrograd"> R</span> : null}
-                        </td>
-                        <td>{signNameTr[planet.sign]}</td>
-                        <td>{formatDegree(planet.degreeInSign)}</td>
-                        {chart.hasBirthTime ? <td>{planet.house}</td> : null}
+                <div className="natal-table-scroll">
+                  <table className="natal-table">
+                    <thead>
+                      <tr>
+                        <th>Gezegen</th>
+                        <th>Burç</th>
+                        <th>Derece</th>
+                        {chart.hasBirthTime ? <th>Ev</th> : null}
                       </tr>
-                    ))}
-                    {chart.hasBirthTime ? (
-                      <>
-                        <tr className="natal-table__angle">
-                          <td>Yükselen (AS)</td>
-                          <td>{signNameTr[chart.ascendant.sign]}</td>
-                          <td>{formatDegree(chart.ascendant.degreeInSign)}</td>
-                          <td>1</td>
+                    </thead>
+                    <tbody>
+                      {chart.planets.map((planet) => (
+                        <tr key={planet.planet}>
+                          <td>
+                            <span aria-hidden="true">{planetSymbol[planet.planet]}</span>{" "}
+                            {planetNameTr[planet.planet]}
+                            {planet.retrograde ? (
+                              <span className="natal-retro" title="Retrograd">
+                                {" "}
+                                R
+                              </span>
+                            ) : null}
+                          </td>
+                          <td>{signNameTr[planet.sign]}</td>
+                          <td>{formatDegree(planet.degreeInSign)}</td>
+                          {chart.hasBirthTime ? <td>{planet.house}</td> : null}
                         </tr>
-                        <tr className="natal-table__angle">
-                          <td>Tepe noktası (MC)</td>
-                          <td>{signNameTr[chart.midheaven.sign]}</td>
-                          <td>{formatDegree(chart.midheaven.degreeInSign)}</td>
-                          <td>10</td>
-                        </tr>
-                      </>
-                    ) : null}
-                  </tbody>
-                </table>
+                      ))}
+                      {chart.hasBirthTime ? (
+                        <>
+                          <tr className="natal-table__angle">
+                            <td>Yükselen (AS)</td>
+                            <td>{signNameTr[chart.ascendant.sign]}</td>
+                            <td>{formatDegree(chart.ascendant.degreeInSign)}</td>
+                            <td>1</td>
+                          </tr>
+                          <tr className="natal-table__angle">
+                            <td>Tepe noktası (MC)</td>
+                            <td>{signNameTr[chart.midheaven.sign]}</td>
+                            <td>{formatDegree(chart.midheaven.degreeInSign)}</td>
+                            <td>10</td>
+                          </tr>
+                        </>
+                      ) : null}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -224,35 +348,41 @@ export function NatalChartForm() {
           </section>
 
           {reading.map((section) => (
-            <section key={section.heading} className="card page-stack">
+            <section key={section.heading} className="card page-stack natal-reading">
               <h2 className="section-title">{section.heading}</h2>
               <p className="page-copy">{section.body}</p>
             </section>
           ))}
 
           {chart.hasBirthTime ? (
-            <section className="card page-stack">
+            <section className="card page-stack natal-reading">
               <h2 className="section-title">Ev yerleşimlerin</h2>
               <div className="chip-grid">
                 {chart.planets
                   .filter((planet) => planet.house > 0)
                   .map((planet) => (
                     <span key={planet.planet} className="meta-chip">
-                      {planetNameTr[planet.planet]} → {planet.house}. ev ({houseMeaningTr[planet.house]})
+                      {planetNameTr[planet.planet]} → {planet.house}. ev (
+                      {houseMeaningTr[planet.house]})
                     </span>
                   ))}
               </div>
               <p className="tiny-copy">
-                Ev sistemi: Tam Burç (Whole Sign). Yükselen burcunun tamamı 1. ev, sonraki burç 2.
-                ev olacak şekilde ilerler.
+                Ev sistemi: Tam Burç (Whole Sign). Yükselen burcunun tamamı 1. ev, sonraki burç
+                2. ev olacak şekilde ilerler.
               </p>
             </section>
           ) : null}
 
-          <NewsletterSignup
-            source="natal"
-            title="Haritanın detaylı yorumunu e-postana gönderelim"
-            description="Bu sayfadaki özet ücretsiz. Gezegenlerinin ev ve açı yorumlarını içeren ayrıntılı okumayı hazırladığımızda ilk sana göndeririz — ayrıca her sabah burç yorumun."
+          <NatalReportOffer
+            config={paidReport}
+            payload={{
+              email: email.trim().toLowerCase(),
+              birthDate,
+              birthTime: timeUnknown ? "" : birthTime,
+              cityName,
+              hasBirthTime: !timeUnknown,
+            }}
           />
 
           <section className="pub-section">

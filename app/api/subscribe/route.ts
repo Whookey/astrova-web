@@ -1,3 +1,4 @@
+import { describeDbError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createAdminSupabaseClient } from "@/lib/admin/client";
 import { emailVerificationEnabled } from "@/lib/config/env";
@@ -56,15 +57,9 @@ export async function POST(request: Request) {
     .upsert({ email, source, zodiac_sign: zodiacSign }, { onConflict: "email", ignoreDuplicates: true });
 
   if (error) {
-    // 42P01 = relation does not exist. Almost always means the newsletter
-    // migration has not been applied to this project yet, so say so plainly in
-    // the log instead of leaving someone to decode a Postgres code.
-    const missingTable = error.code === "42P01";
     console.error("newsletter signup failed", {
       scope: "api_subscribe",
-      error: missingTable
-        ? "newsletter_subscribers tablosu yok — 20260816_newsletter.sql migration'ı çalıştırın"
-        : error.message,
+      error: describeDbError(error, "20260816_newsletter.sql"),
     });
     return apiFailure("SIGNUP_FAILED", "Kayıt tamamlanamadı. Birazdan tekrar dene.", 503);
   }

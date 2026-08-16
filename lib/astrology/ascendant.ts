@@ -129,35 +129,6 @@ export function calculateAscendant(input: {
   };
 }
 
-export type CityOption = {
-  name: string;
-  latitude: number;
-  longitude: number;
-};
-
-// Turkey's most populous provinces plus the cities Turkish users abroad most
-// often pick. Latitude matters most for the ascendant; longitude shifts timing.
-export const cityOptions: CityOption[] = [
-  { name: "İstanbul", latitude: 41.0082, longitude: 28.9784 },
-  { name: "Ankara", latitude: 39.9334, longitude: 32.8597 },
-  { name: "İzmir", latitude: 38.4237, longitude: 27.1428 },
-  { name: "Bursa", latitude: 40.1826, longitude: 29.0665 },
-  { name: "Antalya", latitude: 36.8969, longitude: 30.7133 },
-  { name: "Adana", latitude: 37.0000, longitude: 35.3213 },
-  { name: "Konya", latitude: 37.8746, longitude: 32.4932 },
-  { name: "Gaziantep", latitude: 37.0662, longitude: 37.3833 },
-  { name: "Şanlıurfa", latitude: 37.1591, longitude: 38.7969 },
-  { name: "Mersin", latitude: 36.8121, longitude: 34.6415 },
-  { name: "Diyarbakır", latitude: 37.9144, longitude: 40.2306 },
-  { name: "Kayseri", latitude: 38.7312, longitude: 35.4787 },
-  { name: "Eskişehir", latitude: 39.7767, longitude: 30.5206 },
-  { name: "Samsun", latitude: 41.2867, longitude: 36.3300 },
-  { name: "Denizli", latitude: 37.7765, longitude: 29.0864 },
-  { name: "Trabzon", latitude: 41.0027, longitude: 39.7168 },
-  { name: "Erzurum", latitude: 39.9000, longitude: 41.2700 },
-  { name: "Malatya", latitude: 38.3552, longitude: 38.3095 },
-  { name: "Van", latitude: 38.4891, longitude: 43.4089 },
-  { name: "Sakarya", latitude: 40.7569, longitude: 30.3781 },
-  { name: "Muğla", latitude: 37.2153, longitude: 28.3636 },
-  { name: "Balıkesir", latitude: 39.6484, longitude: 27.8826 },
-];
+// The city list moved to ./cities once it grew to all 81 provinces; this file
+// is the maths. Re-exported so existing importers keep working.
+export { cityOptions, DEFAULT_CITY_NAME, findCity, type CityOption } from "./cities";

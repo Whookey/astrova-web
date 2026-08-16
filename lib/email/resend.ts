@@ -54,8 +54,44 @@ export async function sendEmail(args: {
   }
 }
 
-// Shared shell for every transactional mail so the two templates cannot drift
-// apart visually. Callers pass already-escaped copy.
+// Outermost wrapper for every transactional mail.
+//
+// Table-based with inline styles because that is the only layout Outlook and
+// Gmail both render predictably; `max-width` on the table keeps it readable on
+// a phone without a media query, which several clients strip anyway. Callers
+// pass already-escaped HTML.
+export function renderEmailDocument(args: {
+  heading: string;
+  contentHtml: string;
+  footnote: string;
+  previewText?: string;
+}) {
+  return `<!doctype html>
+<html lang="tr">
+  <body style="margin:0;padding:24px;background:#070816;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f5f2ff;">
+    ${
+      args.previewText
+        ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${args.previewText}</div>`
+        : ""
+    }
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#11142a;border-radius:20px;">
+      <tr>
+        <td style="padding:32px;">
+          <p style="margin:0 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#aea8c8;">Astrova</p>
+          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#f5f2ff;">${args.heading}</h1>
+          ${args.contentHtml}
+          <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#8b86a6;">
+            ${args.footnote}
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+// A single paragraph plus one call to action — the shape every account mail
+// (verification, reset, welcome) happens to have.
 function renderEmailShell(args: {
   heading: string;
   bodyHtml: string;
@@ -63,14 +99,10 @@ function renderEmailShell(args: {
   actionLabel: string;
   footnote: string;
 }) {
-  return `<!doctype html>
-<html lang="tr">
-  <body style="margin:0;padding:24px;background:#070816;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f5f2ff;">
-    <table role="presentation" style="max-width:520px;margin:0 auto;background:#11142a;border-radius:20px;padding:32px;">
-      <tr>
-        <td>
-          <p style="margin:0 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#aea8c8;">Astrova</p>
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${args.heading}</h1>
+  return renderEmailDocument({
+    heading: args.heading,
+    footnote: args.footnote,
+    contentHtml: `
           <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#cfc9e6;">
             ${args.bodyHtml}
           </p>
@@ -83,19 +115,23 @@ function renderEmailShell(args: {
           <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#8b86a6;">
             Buton çalışmazsa bu bağlantıyı tarayıcına yapıştırabilirsin:<br />
             <span style="word-break:break-all;color:#ab92ff;">${args.actionLink}</span>
-          </p>
-          <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#8b86a6;">
-            ${args.footnote}
-          </p>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+          </p>`,
+  });
 }
 
 function safeDisplayName(value: string) {
   return value.replace(/[<>]/g, "").slice(0, 60) || "Merhaba";
+}
+
+// Anything interpolated into an email that did not come from our own content
+// tables — a city name, a reference code, an address — goes through this first.
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // Password reset. The link points at /auth/confirm, which exchanges the token

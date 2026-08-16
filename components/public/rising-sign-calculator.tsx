@@ -2,11 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  calculateAscendant,
-  cityOptions,
-  type AscendantResult,
-} from "@/lib/astrology/ascendant";
+import { calculateAscendant, type AscendantResult } from "@/lib/astrology/ascendant";
+import { cityOptions, DEFAULT_CITY_NAME, findCity } from "@/lib/astrology/cities";
 import {
   elementTr,
   modalityTr,
@@ -20,7 +17,7 @@ import {
 export function RisingSignCalculator() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [city, setCity] = useState(cityOptions[0].name);
+  const [city, setCity] = useState(DEFAULT_CITY_NAME);
   const [result, setResult] = useState<AscendantResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +33,7 @@ export function RisingSignCalculator() {
 
     const [year, month, day] = date.split("-").map(Number);
     const [hour, minute] = time.split(":").map(Number);
-    const selected = cityOptions.find((item) => item.name === city) ?? cityOptions[0];
+    const selected = findCity(city);
 
     if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) {
       setError("Tarih ve saat bilgisini kontrol et.");

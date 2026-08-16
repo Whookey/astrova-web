@@ -6380,8 +6380,34 @@ img[loading="lazy"] {
   background: rgba(255, 255, 255, 0.04);
 }
 
+/* Date and time sit side by side on anything wider than a phone: they are one
+   thought, and stacking them pushes the submit button below the fold on mobile
+   where every extra scroll costs completions. */
+.natal-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 560px) {
+  .natal-form__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* The table has four columns and cannot usefully go narrower than about 340px.
+   Rather than letting it push the page into a horizontal scroll, it scrolls
+   inside its own box. */
+.natal-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
 .natal-table {
   width: 100%;
+  min-width: 320px;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
@@ -6408,6 +6434,85 @@ img[loading="lazy"] {
 .natal-retro {
   color: #ff8a6b;
   font-weight: 700;
+}
+
+/* A full reading is eight or nine long prose blocks appended at once. Skipping
+   layout and paint for the ones still off-screen keeps that from stalling the
+   frame; the size hint reserves roughly a section's height so the scrollbar
+   does not jump as they come into view. */
+.natal-reading {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* ── Paid report offer ───────────────────────────────────── */
+
+.offer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-color: rgba(241, 201, 110, 0.28);
+  background: linear-gradient(150deg, rgba(241, 201, 110, 0.08), rgba(132, 101, 255, 0.06));
+}
+
+.offer-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.offer-card__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin: 0;
+  text-align: right;
+}
+
+.offer-card__price strong {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: #f1c96e;
+}
+
+.offer-card__list {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-card__list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.offer-card__list li::before {
+  content: "✦";
+  color: #f1c96e;
+  line-height: 1.6;
+}
+
+/* On a narrow screen the price stops being a right-aligned accent and becomes
+   part of the reading order, directly under the title it prices. */
+@media (max-width: 480px) {
+  .offer-card__head {
+    flex-direction: column;
+  }
+
+  .offer-card__price {
+    align-items: flex-start;
+    text-align: left;
+  }
 }
 
 /* Checkbox option inside a .field.
