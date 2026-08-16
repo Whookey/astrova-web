@@ -920,3 +920,169 @@
   .admin-stats-grid { grid-template-columns: 1fr 1fr; }
   .admin-grid-3 { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   Social distribution panel
+   ========================================================================== */
+
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.admin-muted {
+  color: #8b86a6;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.admin-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(139, 226, 181, 0.3);
+  background: rgba(139, 226, 181, 0.1);
+  color: #8be2b5;
+  font-size: 0.86rem;
+}
+
+.admin-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 143, 146, 0.32);
+  background: rgba(255, 143, 146, 0.1);
+  color: #ff8f92;
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid rgba(206, 196, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.admin-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-card__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.admin-card__body {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.24);
+  color: #cfc9e6;
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.admin-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(206, 196, 255, 0.2);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f5f2ff;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.admin-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  border: 1px solid rgba(206, 196, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: #aea8c8;
+}
+
+.admin-pill--approved {
+  border-color: rgba(241, 201, 110, 0.36);
+  background: rgba(241, 201, 110, 0.12);
+  color: #ffdfa0;
+}
+
+.admin-pill--published {
+  border-color: rgba(139, 226, 181, 0.36);
+  background: rgba(139, 226, 181, 0.12);
+  color: #8be2b5;
+}
+
+.admin-pill--failed {
+  border-color: rgba(255, 143, 146, 0.36);
+  background: rgba(255, 143, 146, 0.12);
+  color: #ff8f92;
+}
+
+.admin-pill--publishing {
+  border-color: rgba(132, 101, 255, 0.4);
+  background: rgba(132, 101, 255, 0.14);
+  color: #ab92ff;
+}
+
+.admin-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.admin-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(206, 196, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.9rem;
+}

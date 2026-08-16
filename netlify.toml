@@ -3,3 +3,9 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Scheduled functions live here. Each declares its own cron via the `config`
+# export; schedules are UTC and only run on the production deploy, never on
+# deploy previews.
+[functions]
+  directory = "netlify/functions"
