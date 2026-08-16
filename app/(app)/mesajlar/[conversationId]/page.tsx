@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { MessagesShell } from "@/components/messages/messages-shell";
 import {
@@ -11,6 +12,10 @@ import {
 } from "@/lib/queries/messages";
 
 type PageProps = { params: Promise<{ conversationId: string }> };
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function ConversationPage({ params }: PageProps) {
   const { conversationId } = await params;

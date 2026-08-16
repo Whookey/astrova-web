@@ -73,7 +73,7 @@ export default async function ZodiacSignPage({ params }: PageProps) {
         <p className="page-copy">{profile.traitSummary.tr}</p>
         <div className="hero-actions">
           <Link className="button" href={`/horoscope/daily/${safeSign}`}>Günlük Yorum</Link>
-          <Link className="button--ghost" href={`/compatibility/${safeSign}/libra`}>Uyum Rehberi</Link>
+          <Link className="button--ghost" href={`/compatibility/${safeSign}`}>Uyum Rehberi</Link>
         </div>
       </header>
 

@@ -28,7 +28,7 @@ const cspDirectives = [
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https: ${supabaseHost ? `https://${supabaseHost}` : ""}`.trim(),
   // Supabase Realtime uses websockets over wss://; REST is https://
-  `connect-src 'self' ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ""} https://www.google-analytics.com https://*.clarity.ms https://pagead2.googlesyndication.com`.trim(),
+  `connect-src 'self' ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ""} https://www.google-analytics.com https://*.clarity.ms https://pagead2.googlesyndication.com https://*.adtrafficquality.google`.trim(),
   // No third-party iframes embed Astrova
   "frame-ancestors 'none'",
   // Adsense / Google iframes inside our pages need allowance

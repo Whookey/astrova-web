@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ZodiacDailyAnalysis, ZodiacSign } from "@/lib/domain/astrova";
 import { zodiacSigns } from "@/lib/domain/astrova";
 import { AnalysisModal } from "./analysis-modal";
@@ -113,19 +113,27 @@ function ZodiacCard({
 type Props = {
   analyses: ZodiacDailyAnalysis[];
   userSign: ZodiacSign;
+  // When set (via /analiz?sign=...), that sign's modal opens on arrival.
+  focusSign?: ZodiacSign | null;
 };
 
-export function ZodiacGrid({ analyses, userSign }: Readonly<Props>) {
+export function ZodiacGrid({ analyses, userSign, focusSign = null }: Readonly<Props>) {
   // Client-side map: grows as analyses are generated on demand
   const [bySign, setBySign] = useState<Map<ZodiacSign, ZodiacDailyAnalysis>>(
     () => new Map(analyses.map((a) => [a.zodiac_sign, a])),
   );
-  // Set of signs currently being generated
-  const [loading, setLoading] = useState<Set<ZodiacSign>>(new Set);
+  // Set of signs currently being generated. A deep-linked sign that has no
+  // cached analysis starts in the loading state during the very first render,
+  // so the modal never flashes an empty body before the request begins.
+  const [loading, setLoading] = useState<Set<ZodiacSign>>(() =>
+    focusSign && !analyses.some((item) => item.zodiac_sign === focusSign)
+      ? new Set<ZodiacSign>([focusSign])
+      : new Set<ZodiacSign>(),
+  );
   // Per-sign error messages
-  const [errors, setErrors] = useState<Map<ZodiacSign, string>>(new Map);
-  // Currently open sign (modal)
-  const [selected, setSelected] = useState<ZodiacSign | null>(null);
+  const [errors, setErrors] = useState<Map<ZodiacSign, string>>(() => new Map());
+  // Currently open sign (modal) — deep link decides the initial value.
+  const [selected, setSelected] = useState<ZodiacSign | null>(focusSign);
 
   // Ordered list: user's sign first, then zodiac order
   const ordered: ZodiacSign[] = [
@@ -136,10 +144,10 @@ export function ZodiacGrid({ analyses, userSign }: Readonly<Props>) {
   // ---------------------------------------------------------------------------
   // Generation — called when a sign has no cached analysis yet
   // ---------------------------------------------------------------------------
-  const generateSign = useCallback(async (sign: ZodiacSign) => {
-    setLoading((prev) => new Set([...prev, sign]));
-    setErrors((prev) => { const m = new Map(prev); m.delete(sign); return m; });
-
+  // Network half of generation. Every state update here happens after an await,
+  // which is what lets the deep-link effect below call it without synchronously
+  // setting state from an effect body.
+  const runGeneration = useCallback(async (sign: ZodiacSign) => {
     try {
       const res = await fetch("/api/analiz/sign", {
         method: "POST",
@@ -165,6 +173,16 @@ export function ZodiacGrid({ analyses, userSign }: Readonly<Props>) {
     }
   }, []);
 
+  // Event-driven entry point: marks the sign busy immediately, then fetches.
+  const generateSign = useCallback(
+    (sign: ZodiacSign) => {
+      setLoading((prev) => new Set([...prev, sign]));
+      setErrors((prev) => { const m = new Map(prev); m.delete(sign); return m; });
+      void runGeneration(sign);
+    },
+    [runGeneration],
+  );
+
   // ---------------------------------------------------------------------------
   // Open a sign: show modal immediately, trigger generation if needed
   // ---------------------------------------------------------------------------
@@ -184,6 +202,22 @@ export function ZodiacGrid({ analyses, userSign }: Readonly<Props>) {
     const next = ordered[(idx + direction + ordered.length) % ordered.length];
     openSign(next);
   }
+
+  // Kick off the fetch for a deep-linked sign exactly once. `selected` and
+  // `loading` were already seeded for it in the useState initializers above, so
+  // this effect only performs the request.
+  const focusFetchStartedRef = useRef(false);
+  useEffect(() => {
+    if (!focusSign || focusFetchStartedRef.current) return;
+    focusFetchStartedRef.current = true;
+    if (bySign.has(focusSign)) return;
+
+    // Start the request from a timer callback rather than the effect body, so
+    // the resulting state updates land in their own task instead of cascading
+    // out of this commit.
+    const timerId = window.setTimeout(() => void runGeneration(focusSign), 0);
+    return () => window.clearTimeout(timerId);
+  }, [focusSign, bySign, runGeneration]);
 
   // ---------------------------------------------------------------------------
   // Derived state for modal

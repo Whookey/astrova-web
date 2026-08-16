@@ -12,6 +12,8 @@ import { getDailyHoroscopeSummary } from "@/lib/queries/astrology";
 import { getFeedPage } from "@/lib/queries/community";
 import type { ZodiacSign } from "@/lib/domain/astrova";
 import { getCurrentUserProfile, getDiscoverProfiles } from "@/lib/queries/profiles";
+import { HomeLanding } from "@/components/public/home-landing";
+import { getDateKey } from "@/lib/time/date-key";
 
 // Streams in after the rest of the page renders — doesn't block the feed.
 async function DailySummaryText({ zodiacSign }: { zodiacSign: ZodiacSign }) {
@@ -23,13 +25,16 @@ async function DailySummaryText({ zodiacSign }: { zodiacSign: ZodiacSign }) {
   );
 }
 
+// The homepage is the site's primary indexable page. Signed-out visitors get
+// the public landing content below; signed-in users get their dashboard at the
+// same URL. A crawler always sees the signed-out version.
 export const metadata: Metadata = {
-  title: "Ana Sayfa",
-  description: "Günlük yorumunu gör ve topluluğa katıl.",
-  robots: {
-    index: false,
-    follow: false,
-  },
+  // `absolute` opts out of the root layout's "%s | Astrova" template, which
+  // would otherwise render "Astrova — ... | Astrova".
+  title: { absolute: "Astrova — Günlük Burç Yorumları ve Burç Uyumu" },
+  description:
+    "12 burcun günlük yorumu, 144 burç uyumu analizi ve ücretsiz burç hesaplama araçları. Burcunu seç, bugüne nereden başlayacağını gör.",
+  alternates: { canonical: "/" },
 };
 
 function MiniProfileCard({
@@ -151,17 +156,7 @@ export default async function HomePage({
           </aside>
         </div>
       ) : (
-        <section className="hero-card community-hero">
-          <span className="eyebrow">Astrova topluluğu</span>
-          <h1 className="page-title">Burcunla başla</h1>
-          <p className="page-copy">Günlük yorumunu gör ve topluluğa katıl.</p>
-          <div className="hero-actions">
-            <ButtonLink href="/giris">Giriş yap</ButtonLink>
-            <ButtonLink href="/kayit-ol" variant="ghost">
-              Kayıt ol
-            </ButtonLink>
-          </div>
-        </section>
+        <HomeLanding dateKey={getDateKey()} />
       )}
     </div>
   );

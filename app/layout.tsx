@@ -1,5 +1,4 @@
 ﻿import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import { AnalyticsLoader } from "@/components/ui/analytics-loader";
 import { AppProviders } from "@/components/ui/app-providers";
@@ -43,6 +42,9 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: "/",
+    types: {
+      "application/rss+xml": [{ url: "/feed.xml", title: "Astrova — Günlük Burç Yorumları" }],
+    },
   },
   openGraph: {
     title: "Astrova | Burç Temalı Sosyal Topluluk",
@@ -77,17 +79,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
-      <head>
-        {publicAdsenseClientId ? (
-          <Script
-            id="adsbygoogle-init"
-            async
-            strategy="beforeInteractive"
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publicAdsenseClientId}`}
-            crossOrigin="anonymous"
-          />
-        ) : null}
-      </head>
       <body>
         <AppProviders>
           <AnalyticsLoader

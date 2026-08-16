@@ -32,6 +32,7 @@ export async function generateMetadata({
   if (!rawProfile) {
     return {
       title: `@${username}`,
+      robots: { index: false, follow: false },
     };
   }
 
@@ -44,6 +45,9 @@ export async function generateMetadata({
   return {
     title: `@${username}`,
     description,
+    // Member profiles stay out of search: they are user data, not content we
+    // want ranking. robots.txt also disallows /u/.
+    robots: { index: false, follow: false },
     alternates: {
       canonical,
     },

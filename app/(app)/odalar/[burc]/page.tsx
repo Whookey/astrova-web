@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { burc } = await params;
   return {
     title: `${formatZodiacSign(burc)} Odası`,
+    robots: { index: false, follow: false },
   };
 }
 

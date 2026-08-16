@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { publicSiteUrl } from "@/lib/config/env";
 
+// Public content (horoscopes, compatibility, guides, tools, glossary, legal)
+// is crawlable. The signed-in product surface is not: those pages are
+// personalised, thin for search, or contain user data.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -9,23 +12,17 @@ export default function robots(): MetadataRoute.Robots {
         allow: ["/"],
         disallow: [
           "/api/",
+          "/admin",
+          "/admin-error",
           "/analiz",
           "/gunluk-burcum",
-          "/notifications",
           "/bildirimler",
-          "/profil/",
           "/profil",
-          "/settings/",
           "/u/",
           "/p/",
           "/giris",
           "/kayit-ol",
-          "/login",
-          "/register",
           "/odalar",
-          "/topluluk",
-          "/kesfet",
-          "/explore",
           "/burclar",
           "/mesajlar",
         ],
@@ -34,4 +31,3 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${publicSiteUrl.replace(/\/$/, "")}/sitemap.xml`,
   };
 }
-

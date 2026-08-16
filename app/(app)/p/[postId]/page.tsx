@@ -19,6 +19,7 @@ export async function generateMetadata({
   if (!post) {
     return {
       title: "Gönderi bulunamadı",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -29,6 +30,7 @@ export async function generateMetadata({
   return {
     title: `@${username}: ${preview}`,
     description: preview,
+    robots: { index: false, follow: false },
     alternates: {
       canonical,
     },

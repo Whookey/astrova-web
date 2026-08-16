@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireCurrentUserProfile } from "@/lib/auth/guards";
 import { ZodiacGrid } from "@/components/analysis/zodiac-grid";
 import { getTodayZodiacAnalyses } from "@/lib/queries/astrology";
+import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 
 export const metadata: Metadata = {
   title: "Detaylı Analiz",
@@ -9,11 +10,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AnalizPage() {
-  const [profile, analyses] = await Promise.all([
+export default async function AnalizPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ sign?: string }> }>) {
+  const [profile, analyses, params] = await Promise.all([
     requireCurrentUserProfile("/analiz"),
     getTodayZodiacAnalyses(),
+    searchParams,
   ]);
+
+  // Links like /analiz?sign=leo (from the rooms and zodiac pages) open that
+  // sign's analysis straight away instead of dropping the user on the grid.
+  const requestedSign = zodiacSigns.includes(params.sign as ZodiacSign)
+    ? (params.sign as ZodiacSign)
+    : null;
 
   const today = new Date().toLocaleDateString("tr-TR", {
     weekday: "long",
@@ -45,7 +55,7 @@ export default async function AnalizPage() {
       </header>
 
       {/* 12-sign grid */}
-      <ZodiacGrid analyses={analyses} userSign={profile.zodiac_sign} />
+      <ZodiacGrid analyses={analyses} userSign={profile.zodiac_sign} focusSign={requestedSign} />
     </div>
   );
 }

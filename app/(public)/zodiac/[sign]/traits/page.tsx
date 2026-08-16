@@ -50,7 +50,7 @@ export default async function TraitsPage({ params }: PageProps) {
       </section>
       <div className="inline-actions">
         <Link className="button--ghost" href={`/horoscope/daily/${safeSign}`}>Günlük yoruma geç</Link>
-        <Link className="button--ghost" href={`/compatibility/${safeSign}/libra`}>Uyum rehberini aç</Link>
+        <Link className="button--ghost" href={`/compatibility/${safeSign}`}>Uyum rehberini aç</Link>
       </div>
     </div>
   );

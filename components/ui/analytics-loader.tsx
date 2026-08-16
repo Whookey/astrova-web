@@ -32,10 +32,24 @@ function injectClarity(clarityId: string) {
   document.head.appendChild(s);
 }
 
+// AdSense sets its own cookies and profiles the visitor, so it is consent-gated
+// exactly like GA and Clarity. It used to be rendered straight into <head> from
+// the root layout, which loaded it before the visitor answered the banner.
+function injectAdsense(adsenseId: string) {
+  if (!adsenseId || document.getElementById("adsbygoogle-init")) return;
+  const s = document.createElement("script");
+  s.id = "adsbygoogle-init";
+  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseId)}`;
+  s.async = true;
+  s.crossOrigin = "anonymous";
+  document.head.appendChild(s);
+}
+
 function applyConsent(consent: ConsentChoice, props: Props) {
   if (consent !== "granted") return;
   if (props.gaId) injectGa(props.gaId);
   if (props.clarityId) injectClarity(props.clarityId);
+  if (props.enableAds && props.adsenseId) injectAdsense(props.adsenseId);
 }
 
 export function AnalyticsLoader({ gaId, clarityId, sentryDsn, adsenseId, enableAds }: Readonly<Props>) {

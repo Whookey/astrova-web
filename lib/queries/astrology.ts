@@ -8,7 +8,12 @@
   type ZodiacSign,
 } from "@/lib/domain/astrova";
 import { formatZodiacSign } from "@/lib/format/astrova";
+import {
+  buildDailyHoroscope,
+  type DailyHoroscopeContent,
+} from "@/lib/content/daily-horoscope-content";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getDateKey } from "@/lib/time/date-key";
 
 const roomDescriptions: Record<ZodiacSign, string> = {
@@ -366,6 +371,72 @@ function parseZodiacAnalysisRow(row: Record<string, unknown>): ZodiacDailyAnalys
     compatible_sign: typeof row.compatible_sign === "string" ? row.compatible_sign : undefined,
     generated_at: String(row.generated_at ?? new Date().toISOString()),
   };
+}
+
+// Public daily horoscope for the prerendered /horoscope/daily/[sign] pages.
+//
+// Always returns renderable content: the deterministic generator is the base,
+// and any editorial/AI row already in the database is layered on top. A public
+// page must never render empty just because the cache is cold or the daily job
+// has not run yet.
+export async function getPublicDailyHoroscope(
+  sign: ZodiacSign,
+  dateKey: string,
+): Promise<DailyHoroscopeContent> {
+  const generated = buildDailyHoroscope(sign, dateKey);
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return generated;
+
+  try {
+    const { data } = await supabase
+      .from("zodiac_daily_analyses")
+      .select("energy,love,career,social,mood,advice,lucky_color,lucky_time,lucky_number,compatible_sign")
+      .eq("date_key", dateKey)
+      .eq("zodiac_sign", sign)
+      .limit(1)
+      .maybeSingle();
+
+    if (!data) return generated;
+
+    const row = data as Record<string, unknown>;
+    const text = (value: unknown) =>
+      typeof value === "string" && value.trim().length >= 10 ? value.trim() : null;
+
+    const energy = text(row.energy);
+    const love = text(row.love);
+    const career = text(row.career);
+    const advice = text(row.advice);
+    const mood = text(row.mood);
+
+    // Only replace the sections the row actually carries; keep the generated
+    // copy for everything else so the page never loses a section.
+    const sections = generated.sections.map((section) => {
+      if (section.key === "genel" && energy) return { ...section, body: energy };
+      if (section.key === "ask" && love) return { ...section, body: love };
+      if (section.key === "kariyer" && career) return { ...section, body: career };
+      if (section.key === "enerji" && mood) return { ...section, body: mood };
+      return section;
+    });
+
+    const luckyNumber = Number(row.lucky_number);
+    const compatible = String(row.compatible_sign ?? "");
+
+    return {
+      ...generated,
+      summary: energy ?? generated.summary,
+      sections,
+      advice: advice ?? generated.advice,
+      luckyColor: text(row.lucky_color) ?? generated.luckyColor,
+      luckyTime: text(row.lucky_time) ?? generated.luckyTime,
+      luckyNumber: Number.isFinite(luckyNumber) && luckyNumber > 0 ? luckyNumber : generated.luckyNumber,
+      compatibleSign: zodiacSigns.includes(compatible as ZodiacSign)
+        ? (compatible as ZodiacSign)
+        : generated.compatibleSign,
+      source: "editorial",
+    };
+  } catch {
+    return generated;
+  }
 }
 
 export async function getTodayZodiacAnalyses(): Promise<ZodiacDailyAnalysis[]> {

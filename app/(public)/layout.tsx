@@ -16,8 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const navItems = [
-  { href: "/", label: "Ana Sayfa" },
+  { href: "/horoscope", label: "Günlük Yorum" },
   { href: "/zodiac", label: "Burçlar" },
+  { href: "/compatibility", label: "Burç Uyumu" },
+  { href: "/burc-hesaplama", label: "Burç Hesaplama" },
   { href: "/glossary", label: "Sözlük" },
 ];
 
@@ -28,7 +30,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="public-container public-header__inner">
           <Link href="/" className="brand" aria-label="Ana Sayfa">
             <span className="brand__mark brand__mark--image">
-              <Image src="/astrova-logo.png" alt="Astrova logo" width={42} height={42} priority />
+              <Image src="/astrova-logo.png" alt="Astrova logo" width={42} height={42} priority style={{ width: "100%", height: "100%" }} />
             </span>
             <span className="brand__copy">
               <span className="brand__eyebrow">Astroloji</span>
@@ -62,7 +64,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div className="public-footer__brand">
             <Link href="/" className="brand">
               <span className="brand__mark brand__mark--image">
-                <Image src="/astrova-logo.png" alt="Astrova" width={32} height={32} />
+                <Image src="/astrova-logo.png" alt="Astrova" width={32} height={32} style={{ width: "100%", height: "100%" }} />
               </span>
               <span className="brand__title">Astrova</span>
             </Link>
@@ -74,14 +76,26 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div>
             <p className="public-footer__col-title">Keşfet</p>
             <div className="public-footer__links">
+              <Link href="/horoscope">Günlük Burç Yorumları</Link>
               <Link href="/zodiac">Burç Rehberi</Link>
+              <Link href="/compatibility">Burç Uyumu</Link>
               <Link href="/glossary">Astroloji Sözlüğü</Link>
+            </div>
+          </div>
+
+          <div>
+            <p className="public-footer__col-title">Araçlar</p>
+            <div className="public-footer__links">
+              <Link href="/burc-hesaplama">Burç Hesaplama</Link>
+              <Link href="/yukselen-burc-hesaplama">Yükselen Burç Hesaplama</Link>
+              <Link href="/kayit-ol">Ücretsiz Katıl</Link>
             </div>
           </div>
 
           <div>
             <p className="public-footer__col-title">Yasal</p>
             <div className="public-footer__links">
+              <Link href="/about">Hakkımızda</Link>
               <Link href="/privacy">Gizlilik Politikası</Link>
               <Link href="/terms">Kullanım Koşulları</Link>
               <Link href="/disclaimer">Sorumluluk Reddi</Link>
