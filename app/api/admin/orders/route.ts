@@ -3,6 +3,7 @@ import { createAdminSupabaseClient } from "@/lib/admin/client";
 import { verifyAdminApiAccess } from "@/lib/admin/guards";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { isMissingTableError } from "@/lib/api/db-errors";
+import { cronSecret } from "@/lib/config/env";
 import { listOrders } from "@/lib/orders/queries";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
@@ -65,6 +66,23 @@ export async function POST(request: Request) {
     targetType: "natal_order",
     targetId: id,
   });
+
+  // Marking an order paid is the whole trigger: the report writes and sends
+  // itself from here. Fired and abandoned after two seconds because generation
+  // takes a minute or more — on Netlify the route carries on as its own
+  // invocation once this request disconnects, and a scheduled sweep re-runs
+  // anything that never completed.
+  if (status === "paid") {
+    void fetch(new URL("/api/natal/fulfil", request.url), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-cron-secret": cronSecret,
+      },
+      body: JSON.stringify({ orderId: id }),
+      signal: AbortSignal.timeout(2000),
+    }).catch(() => {});
+  }
 
   return apiSuccess({ id, status });
 }
