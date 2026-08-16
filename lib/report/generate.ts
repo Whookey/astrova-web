@@ -2,7 +2,13 @@ import { planetNameTr } from "@/lib/astrology/natal";
 import type { PlanetKey } from "@/lib/astrology/ephemeris";
 import { aiConfigured, completeJson } from "@/lib/ai/complete";
 import { renderFactSheet, type ChartFacts } from "./facts";
-import { checkForbiddenContent, verifyAgainstChart, type Violation } from "./verify";
+import {
+  checkForbiddenContent,
+  verifyAgainstChart,
+  verifyLooseProse,
+  verifyPlanetSection,
+  type Violation,
+} from "./verify";
 
 // Report generation.
 //
@@ -17,7 +23,10 @@ import { checkForbiddenContent, verifyAgainstChart, type Violation } from "./ver
 // someone feel they overpaid.
 
 const MAX_ATTEMPTS = 3;
-const REQUEST_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 60_000;
+// Comfortably inside the route's maxDuration of 300s, leaving room for the
+// PDF and the email that still have to happen after this returns.
+const TOTAL_BUDGET_MS = 200_000;
 
 export type ReportPlanetSection = { planet: PlanetKey; text: string };
 export type ReportAspectSection = { a: PlanetKey; b: PlanetKey; text: string };
@@ -42,6 +51,15 @@ const SYSTEM_PROMPT = [
   "   yeniden hesaplama veya yenisini ekleme. Listede olmayan bir açıdan, burçtan ya da ev",
   "   yerleşiminden ASLA söz etme.",
   "2. Bir gezegenin burcunu veya evini yazarken listedekiyle birebir aynı olmalı.",
+  "2b. Açının ADINI yazma: 'kavuşum', 'karşıt', 'üçgen', 'kare', 'altmışlık' kelimelerini",
+  "   kullanma. Açının adı ve orbu rapor başlığında zaten otomatik olarak basılıyor. Senin",
+  "   işin o açının bu kişide nasıl çalıştığını anlatmak, adını tekrar etmek değil.",
+  "2c. Yalnızca sana verilen açı listesindeki gezegen çiftleri için yaz. Listede birlikte",
+  "   geçmeyen iki gezegeni birbirine bağlayan cümle kurma. Bir gezegenin bölümünde",
+  "   başka bir gezegenden söz edeceksen, ikisi ya açı listesinde birlikte geçmeli ya da",
+  "   aynı burçta/evde olmalı. Bu, açı adını yazmasan da geçerlidir ve açılış,",
+  "   denge ve kapanış metinleri için de aynen geçerlidir. İki gezegen arasında",
+  "   gerilim/destek/uyum anlatacaksan aralarında gerçekten açı olmalı.",
   "3. Gelecekte olacak somut olay, tarih, kişi ya da miktar söyleme. Astroloji eğilim anlatır,",
   "   olay bildirmez. 'Mart'ta terfi alacaksın' türü cümleler yasak.",
   "4. Tıbbi, psikiyatrik, hukuki veya finansal tavsiye verme. Teşhis koyma.",
@@ -60,7 +78,8 @@ const SYSTEM_PROMPT = [
   "YÖNTEM — raporu değerli kılan şey bu:",
   "Bir gezegeni tek başına anlatma. Burcunu, evini ve o gezegenin yaptığı açıları TEK BİR",
   "düşünce olarak birleştir. 'Merkür İkizler'de' ile 'Merkür 9. evde' iki ayrı cümle değil,",
-  "aynı cümlenin parçalarıdır. Açı varsa onu da aynı yere bağla. Bir astroloğun gerçekten",
+  "aynı cümlenin parçalarıdır. Açı varsa onu da aynı yere bağla — ama açının adını değil,",
+  "gerilimini ya da kolaylığını anlat. Bir astroloğun gerçekten",
   "yaptığı iş budur ve okuyucunun parasını verdiği şey de budur.",
 ].join("\n");
 
@@ -100,9 +119,19 @@ function buildUserPrompt(facts: ChartFacts, previousErrors: Violation[]): string
     parts.push('  "angles": null,');
   }
 
+  // The allowed pairs are spelled out with the exact keys the parser expects.
+  // Left to "a" and "b" alone the model answers with Turkish planet names, every
+  // section fails the pair check and the report silently arrives with no aspects.
+  const aspectPairList = facts.aspects
+    .slice(0, 8)
+    .map((a) => `{"a": "${a.a}", "b": "${a.b}"}`)
+    .join(", ");
+
   parts.push(
     '  "aspects": [ { "a": "...", "b": "...", "text": "..." } ] — listedeki EN SIKI 5-7 açı. ' +
-      "Her metin 1-2 cümle. Açının ne yaptığını somut olarak anlat, orb değerini yazma.",
+      "Her metin 1-2 cümle. Açının ne yaptığını somut olarak anlat, orb değerini yazma. " +
+      '"a" ve "b" MUTLAKA şu İngilizce anahtarlardan biri olacak, Türkçe ad yazma. ' +
+      `Seçebileceğin çiftler yalnızca şunlar: ${aspectPairList}.`,
   );
   parts.push(
     '  "balance": "Element ve nitelik dengesi. 3-4 cümle. Sayıları yorumla: baskın olan ne ' +
@@ -191,6 +220,13 @@ function shapeReport(
     aspects.push({ a, b, text });
   }
 
+  // Dropping invalid pairs one by one is right, but silently shipping a report
+  // with no aspect section at all is not: the chart has aspects, the buyer was
+  // shown an aspect section, and a generation that lost all of them is a failed
+  // generation rather than a shorter report.
+  const expectedAspects = Math.min(4, facts.aspects.length);
+  if (aspects.length < expectedAspects) return null;
+
   const closingRaw = Array.isArray(raw.closing) ? raw.closing : [];
   const closing = closingRaw
     .map((item) => String(item ?? "").trim())
@@ -233,11 +269,27 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
   let previousErrors: Violation[] = [];
   let lastReason = "bilinmeyen hata";
 
+  // Three attempts, each of which can walk a fallback chain twice, can in the
+  // worst case outlast the platform's function limit — and being killed mid-call
+  // leaves the order claimed with no report and no recorded reason. Stopping
+  // ourselves first turns that into a clean failure the sweep can retry.
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    if (attempt > 1 && Date.now() > deadline) {
+      lastReason = `${lastReason} (süre bütçesi doldu)`;
+      break;
+    }
+
     const completion = await completeJson({
       system: SYSTEM_PROMPT,
       user: buildUserPrompt(facts, previousErrors),
-      maxTokens: 4000,
+      // Generous on purpose. Current models spend part of the output budget
+      // reasoning before they write, and Turkish costs noticeably more tokens
+      // per word than English; at 4000 the answer was cut off mid-object and
+      // arrived as unparseable JSON. The report itself is nowhere near this
+      // long, so the ceiling costs nothing when it is not needed.
+      maxTokens: 16_000,
       temperature: 0.75,
       timeoutMs: REQUEST_TIMEOUT_MS,
     });
@@ -249,7 +301,18 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
 
     const raw = parseJson(completion.text);
     if (!raw) {
+      // Bounded excerpt of both ends: a report that fails to parse is almost
+      // always one that ran out of output budget mid-sentence, and the tail is
+      // what shows that. Without this the failure is indistinguishable from a
+      // model that answered in prose.
       lastReason = "yanıt JSON olarak okunamadı";
+      console.error("report json unparseable", {
+        scope: "lib_report_generate",
+        model: `${completion.provider}/${completion.model}`,
+        length: completion.text.length,
+        head: completion.text.slice(0, 160),
+        tail: completion.text.slice(-160),
+      });
       continue;
     }
 
@@ -261,7 +324,18 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
     }
 
     const prose = reportText(shaped);
-    const violations = [...verifyAgainstChart(prose, facts), ...checkForbiddenContent(prose)];
+    const violations = [
+      ...verifyAgainstChart(prose, facts),
+      ...checkForbiddenContent(prose),
+      // Per section, where the subject planet is known and a paraphrased
+      // relationship can therefore be checked exactly.
+      ...shaped.planets.flatMap((s) => verifyPlanetSection(s.text, s.planet, facts)),
+      // The subject-less prose, checked pairwise inside each sentence.
+      ...verifyLooseProse(
+        [shaped.opening, shaped.balance, ...shaped.closing].join("\n"),
+        facts,
+      ),
+    ];
 
     if (violations.length === 0) {
       return { ok: true, report: shaped };

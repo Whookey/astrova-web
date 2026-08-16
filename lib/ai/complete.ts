@@ -31,11 +31,52 @@ export type CompletionResult =
 
 // Fallback chains: a model id that no longer exists simply falls through to the
 // next rather than taking the whole provider down with it.
+//
+// This is not hypothetical. Both Google ids first shipped here (gemini-2.5-flash
+// and gemini-2.0-flash) were retired for new API keys within months, and a fresh
+// key could not call either — the report generator was dead on arrival for any
+// new account. Model ids rot, so each chain ends on a provider-maintained
+// "-latest" alias that keeps working after the pinned ids are withdrawn.
 const MODELS: Record<AiProvider, string[]> = {
   anthropic: ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
   openai: ["gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"],
-  google: ["gemini-2.5-flash", "gemini-2.0-flash"],
+  // No "-lite" model here. Tested against real charts it repeatedly placed
+  // planets in the wrong signs; the verifier caught every one, but a model that
+  // fails verification burns all three attempts and leaves a paid order marked
+  // failed. Waiting out a busy flash model beats generating something wrong.
+  google: ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"],
 };
+
+type CallResult = { ok: true; text: string } | { ok: false; reason: string };
+
+const RETRY_DELAY_MS = 4_000;
+
+/** Overload, rate limit or timeout — worth one more pass. 404 and 401 are not. */
+function isTransient(reason: string): boolean {
+  return /HTTP (429|500|502|503|504)|timed? ?out|timeout|aborted|fetch failed|ECONN/i.test(reason);
+}
+
+/** Turns a failed HTTP response into a reason a human can act on. */
+async function httpFailure(provider: AiProvider, model: string, response: Response): Promise<CallResult> {
+  const detail = (await response.text().catch(() => "")).slice(0, 300);
+  let message = detail;
+  try {
+    const parsed = JSON.parse(detail) as { error?: { message?: string } };
+    if (parsed.error?.message) message = parsed.error.message;
+  } catch {
+    // Not JSON — the raw body is the best detail available.
+  }
+
+  console.error("ai call failed", {
+    scope: "lib_ai_complete",
+    provider,
+    model,
+    status: response.status,
+    detail: message.slice(0, 200),
+  });
+
+  return { ok: false, reason: `${provider}/${model} HTTP ${response.status}: ${message.slice(0, 160)}` };
+}
 
 function availableProviders(): AiProvider[] {
   const present: AiProvider[] = [];
@@ -65,7 +106,7 @@ async function callAnthropic(
   model: string,
   req: CompletionRequest,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<CallResult> {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -89,26 +130,24 @@ async function callAnthropic(
     signal,
   });
 
-  if (!response.ok) {
-    console.error("anthropic call failed", {
-      scope: "lib_ai_complete",
-      model,
-      status: response.status,
-      detail: (await response.text().catch(() => "")).slice(0, 200),
-    });
-    return null;
-  }
+  if (!response.ok) return httpFailure("anthropic", model, response);
 
-  const data = (await response.json()) as { content?: Array<{ type?: string; text?: string }> };
+  const data = (await response.json()) as {
+    content?: Array<{ type?: string; text?: string }>;
+    stop_reason?: string;
+  };
   const text = data.content?.find((part) => part.type === "text")?.text;
-  return text ? `{${text}` : null;
+  if (!text) {
+    return { ok: false, reason: `anthropic/${model} metin döndürmedi (stop_reason=${data.stop_reason ?? "?"})` };
+  }
+  return { ok: true, text: `{${text}` };
 }
 
 async function callOpenAi(
   model: string,
   req: CompletionRequest,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<CallResult> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -128,27 +167,26 @@ async function callOpenAi(
     signal,
   });
 
-  if (!response.ok) {
-    console.error("openai call failed", {
-      scope: "lib_ai_complete",
-      model,
-      status: response.status,
-      detail: (await response.text().catch(() => "")).slice(0, 200),
-    });
-    return null;
-  }
+  if (!response.ok) return httpFailure("openai", model, response);
 
   const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
   };
-  return data.choices?.[0]?.message?.content ?? null;
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) {
+    return {
+      ok: false,
+      reason: `openai/${model} metin döndürmedi (finish_reason=${data.choices?.[0]?.finish_reason ?? "?"})`,
+    };
+  }
+  return { ok: true, text };
 }
 
 async function callGoogle(
   model: string,
   req: CompletionRequest,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<CallResult> {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -170,20 +208,24 @@ async function callGoogle(
     },
   );
 
-  if (!response.ok) {
-    console.error("google ai call failed", {
-      scope: "lib_ai_complete",
-      model,
-      status: response.status,
-      detail: (await response.text().catch(() => "")).slice(0, 200),
-    });
-    return null;
-  }
+  if (!response.ok) return httpFailure("google", model, response);
 
   const data = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+    promptFeedback?: { blockReason?: string };
   };
-  return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") || null;
+
+  const candidate = data.candidates?.[0];
+  const text = candidate?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+
+  if (!text.trim()) {
+    // MAX_TOKENS here means the budget went on reasoning before any answer was
+    // written — worth naming, because the fix is a bigger budget, not a retry.
+    const why = data.promptFeedback?.blockReason ?? candidate?.finishReason ?? "?";
+    return { ok: false, reason: `google/${model} metin döndürmedi (${why})` };
+  }
+
+  return { ok: true, text };
 }
 
 export async function completeJson(req: CompletionRequest): Promise<CompletionResult> {
@@ -197,25 +239,43 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
   }
 
   let lastReason = "bilinmeyen hata";
+  let sawTransient = false;
 
-  for (const provider of providers) {
-    for (const model of MODELS[provider]) {
-      const controller = AbortSignal.timeout(req.timeoutMs ?? 90_000);
-      try {
-        const text =
-          provider === "anthropic"
-            ? await callAnthropic(model, req, controller)
-            : provider === "openai"
-              ? await callOpenAi(model, req, controller)
-              : await callGoogle(model, req, controller);
+  // Two passes over the whole chain. Free-tier flash models answer 503 "high
+  // demand" often enough that a single pass regularly fails for a reason that
+  // has nothing to do with the request — and the customer has already paid.
+  // The second pass only happens if something looked temporary; a withdrawn
+  // model id or a bad key is not worth waiting on.
+  for (let pass = 0; pass < 2; pass += 1) {
+    if (pass > 0) {
+      if (!sawTransient) break;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
 
-        if (text && text.trim().length > 0) {
-          return { ok: true, text, provider, model };
+    for (const provider of providers) {
+      for (const model of MODELS[provider]) {
+        const controller = AbortSignal.timeout(req.timeoutMs ?? 90_000);
+        try {
+          const result =
+            provider === "anthropic"
+              ? await callAnthropic(model, req, controller)
+              : provider === "openai"
+                ? await callOpenAi(model, req, controller)
+                : await callGoogle(model, req, controller);
+
+          if (result.ok && result.text.trim().length > 0) {
+            return { ok: true, text: result.text, provider, model };
+          }
+          // Carries the provider's own words forward. The previous version
+          // reported every failure as "empty response", which described a 404
+          // for a withdrawn model as a model that had nothing to say.
+          lastReason = result.ok ? `${provider}/${model} boş yanıt döndü` : result.reason;
+          if (!result.ok && isTransient(result.reason)) sawTransient = true;
+        } catch (error) {
+          lastReason =
+            error instanceof Error ? `${provider}/${model}: ${error.message}` : "istek başarısız";
+          sawTransient = true;
         }
-        lastReason = `${provider}/${model} boş yanıt döndü`;
-      } catch (error) {
-        lastReason =
-          error instanceof Error ? `${provider}/${model}: ${error.message}` : "istek başarısız";
       }
     }
   }

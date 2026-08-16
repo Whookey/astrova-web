@@ -20,6 +20,19 @@ const SENTENCE_BREAK = /[.!?;\n]/;
 // How far after a planet name a claim can still be about that planet.
 const CLAIM_WINDOW = 45;
 const ASPECT_WINDOW = 70;
+// How far around a planet's name to look for an asserted dynamic between it and
+// the section's subject.
+const RELATION_WINDOW = 60;
+// How far after "yükselen" a sign has to sit to count as placing it there.
+const ANGLE_CLAIM_WINDOW = 30;
+const SIGN_NAMES = new RegExp(Object.values(signNameTr).join("|"), "iu");
+
+// Wording that asserts one planet acting on another. A paraphrased aspect can
+// avoid the aspect's name but not this — describing a relationship is the whole
+// point of mentioning the second planet. Kept to verbs and nouns of interaction
+// so that mere contrast ("Güneş'in iradesi, Ay'ın duyarlılığı") does not match.
+const DYNAMIC_RELATION =
+  /gerilim|zıtlaş|çatış|karşıtlık|sürtüşme|çeliş|bask[ıi]|zorla|destekle|güçlendir|kolaylaştır|besle|akış|uyum|ahenk|kavuş|birleşim|teması|bağ kur|açı(?:sı|sını|yla)?\b/iu;
 
 type TokenKind = "planet" | "sign" | "house" | "aspect";
 
@@ -218,10 +231,143 @@ export function verifyAgainstChart(text: string, facts: ChartFacts): Violation[]
   }
 
   if (!facts.hasBirthTime) {
-    if (/yükselen|tepe noktası|\bMC\b|\bAS\b/iu.test(text)) {
+    // Only an actual claim is a violation. Saying that the ascendant cannot be
+    // known without a birth time is the honest thing to write, and banning the
+    // word outright rejected reports for being candid — what must not appear is
+    // a sign attached to it.
+    const angleWord = /yükselen|tepe noktası|\bMC\b|\bAS\b/giu;
+    for (let m = angleWord.exec(text); m; m = angleWord.exec(text)) {
+      const around = text.slice(m.index, m.index + m[0].length + ANGLE_CLAIM_WINDOW);
+      if (SIGN_NAMES.test(around)) {
+        violations.push({
+          kind: "angles_without_time",
+          detail:
+            "Doğum saati bilinmiyorken yükselen veya MC bir burca yerleştirilmiş " +
+            `("${around.slice(0, 60).trim()}…")`,
+        });
+        break;
+      }
+    }
+  }
+
+  return violations;
+}
+
+/**
+ * Relational claims made without naming an aspect.
+ *
+ * The report is forbidden from naming aspect types, because the type is a fact
+ * we compute and print in the heading — asking the model for it only creates an
+ * opportunity to get it wrong. But that pushes the claim into paraphrase
+ * ("Uranüs ile yaşanan zıtlaşma"), and the aspect-word check above cannot see
+ * those at all. Without this the ban would have moved invention out of view
+ * rather than preventing it.
+ *
+ * Inside a planet section the subject is known, so the check is exact: every
+ * other planet named there must actually be connected to the subject. A shared
+ * sign or house counts as a real connection — planets in a stellium legitimately
+ * get discussed together without forming an aspect.
+ */
+export function verifyPlanetSection(
+  text: string,
+  subject: PlanetKey,
+  facts: ChartFacts,
+): Violation[] {
+  const related = new Set<PlanetKey>();
+  for (const a of facts.aspects) {
+    if (a.a === subject) related.add(a.b);
+    if (a.b === subject) related.add(a.a);
+  }
+
+  const self = facts.planets.find((p) => p.planet === subject);
+  if (self) {
+    for (const p of facts.planets) {
+      if (p.planet === subject) continue;
+      if (p.sign === self.sign) related.add(p.planet);
+      if (facts.hasBirthTime && p.house > 0 && p.house === self.house) related.add(p.planet);
+    }
+  }
+
+  const violations: Violation[] = [];
+  const seen = new Set<PlanetKey>();
+
+  for (const token of tokenize(text)) {
+    if (token.kind !== "planet" || !token.planet) continue;
+    if (token.planet === subject || seen.has(token.planet)) continue;
+    seen.add(token.planet);
+
+    // Naming another planet is not itself an aspect claim — contrasting the Sun
+    // with the Moon is ordinary synthesis, and rejecting it would fail honest
+    // reports. What must be backed by a real connection is an asserted dynamic
+    // between them, which is exactly what a paraphrased aspect looks like.
+    const around = text.slice(
+      Math.max(0, token.index - RELATION_WINDOW),
+      token.end + RELATION_WINDOW,
+    );
+    if (!DYNAMIC_RELATION.test(around)) continue;
+
+    if (!related.has(token.planet)) {
       violations.push({
-        kind: "angles_without_time",
-        detail: "Doğum saati bilinmiyorken yükselen veya MC'den söz edilmiş",
+        kind: "unrelated_planet",
+        detail:
+          `${planetNameTr[subject]} bölümünde ${planetNameTr[token.planet]} anlatılmış, ` +
+          `ama ikisi arasında açı yok ve aynı burç/evde değiller`,
+      });
+    }
+  }
+
+  return violations;
+}
+
+/**
+ * The same rule for prose with no single subject — the opening, the balance
+ * paragraph and the closing bullets.
+ *
+ * Those sections name several planets at once, so there is no subject to
+ * measure against. Instead each pair named inside one sentence is checked, and
+ * only when a dynamic is asserted between them. Without this the section check
+ * would guard ten paragraphs and leave the first one, the paragraph the buyer
+ * reads first, unguarded.
+ */
+export function verifyLooseProse(text: string, facts: ChartFacts): Violation[] {
+  const relatedPairs = new Set<string>();
+  for (const a of facts.aspects) {
+    relatedPairs.add(`${a.a}|${a.b}`);
+    relatedPairs.add(`${a.b}|${a.a}`);
+  }
+  for (const p of facts.planets) {
+    for (const q of facts.planets) {
+      if (p.planet === q.planet) continue;
+      const sameSign = p.sign === q.sign;
+      const sameHouse = facts.hasBirthTime && p.house > 0 && p.house === q.house;
+      if (sameSign || sameHouse) relatedPairs.add(`${p.planet}|${q.planet}`);
+    }
+  }
+
+  const violations: Violation[] = [];
+  const reported = new Set<string>();
+
+  for (const sentence of text.split(/(?<=[.!?\n])/)) {
+    const planets = tokenize(sentence).filter((t) => t.kind === "planet" && t.planet);
+
+    for (let i = 1; i < planets.length; i += 1) {
+      const a = planets[i - 1];
+      const b = planets[i];
+      if (!a.planet || !b.planet || a.planet === b.planet) continue;
+
+      const between = sentence.slice(a.end, b.index);
+      const after = sentence.slice(b.end, b.end + RELATION_WINDOW);
+      if (!DYNAMIC_RELATION.test(between) && !DYNAMIC_RELATION.test(after)) continue;
+
+      const key = `${a.planet}|${b.planet}`;
+      if (relatedPairs.has(key) || reported.has(key)) continue;
+      reported.add(key);
+
+      violations.push({
+        kind: "unrelated_planet",
+        detail:
+          `${planetNameTr[a.planet]} ile ${planetNameTr[b.planet]} arasında bir etki ` +
+          `anlatılmış, ama ikisi arasında açı yok ve aynı burç/evde değiller`,
       });
     }
   }
