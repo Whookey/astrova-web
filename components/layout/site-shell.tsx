@@ -45,25 +45,19 @@ export async function SiteShell({
               <span className="brand__title">Astrova</span>
             </span>
           </Link>
+          {/* Unclassed links: .shell__nav a styles them, the same rule the
+              public header uses. They carried .button--muted, which is sized
+              for standalone actions — five of them in a row read as a toolbar
+              and disagreed with the public header's bare-text nav. */}
           <nav className="shell__nav" aria-label="Ana gezinme">
-            <Link className="button--muted" href="/">
-              Ana Sayfa
-            </Link>
+            <Link href="/">Ana Sayfa</Link>
             {/* Tools first, community after. The community surface is the
                 least developed part of the product, so promoting it above the
                 things a visitor actually came for costs conversions. */}
-            <Link className="button--muted" href="/dogum-haritasi">
-              Doğum Haritası
-            </Link>
-            <Link className="button--muted" href="/horoscope">
-              Günlük Yorum
-            </Link>
-            <Link className="button--muted" href="/odalar">
-              Burç Odaları
-            </Link>
-            <Link className="button--muted" href="/analiz">
-              Detaylı Analiz
-            </Link>
+            <Link href="/dogum-haritasi">Doğum Haritası</Link>
+            <Link href="/horoscope">Günlük Yorum</Link>
+            <Link href="/odalar">Burç Odaları</Link>
+            <Link href="/analiz">Detaylı Analiz</Link>
           </nav>
           <div className="shell__actions">
             <SearchTrigger />

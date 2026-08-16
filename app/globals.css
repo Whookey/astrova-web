@@ -1923,16 +1923,8 @@ a.settings-item:hover {
 }
 
 @media (min-width: 768px) {
-  .shell__nav {
-    display: flex;
-  }
-
   .header-dropdown--wide {
     width: 360px;
-  }
-
-  .public-nav {
-    display: flex;
   }
 
   .public-footer__grid {
@@ -2041,11 +2033,6 @@ a.settings-item:hover {
 @media (min-width: 1024px) {
   .shell__content {
     padding-top: 34px;
-    padding-bottom: 48px;
-  }
-
-  .mobile-nav {
-    display: none;
   }
 
   .toast-viewport {
@@ -2610,10 +2597,6 @@ a.settings-item:hover {
 
 /* Responsive adjustments */
 @media (min-width: 768px) {
-  .pub-hamburger {
-    display: none;
-  }
-
   .sign-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -3420,16 +3403,32 @@ a.settings-item:hover {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-/* Navigation links */
-.shell__nav a {
-  transition: color 0.15s ease, background 0.15s ease;
-  border-radius: 8px;
-  padding: 6px 10px;
+/* Header navigation links.
+   One appearance for both shells: the public header and the app header are the
+   same site and used to look like two different ones — the public nav was bare
+   text while the app nav borrowed .button--muted, whose 48px action-button
+   height this rule then half-overrode. Deliberately lighter than a button:
+   five links sitting side by side are wayfinding, not calls to action. */
+.shell__nav a,
+.public-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.shell__nav a:hover {
-  background: rgba(255, 255, 255, 0.06);
+.shell__nav a:hover,
+.public-nav a:hover {
   color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--line);
 }
 
 /* Author links */
@@ -4267,12 +4266,6 @@ img[loading="lazy"] {
 }
 
 /* ── Desktop navigation visible breakpoint ─────────────── */
-
-@media (min-width: 900px) {
-  .shell__nav {
-    display: flex;
-  }
-}
 
 /* ── Responsive DM layout improvements ─────────────────── */
 
@@ -6417,18 +6410,34 @@ img[loading="lazy"] {
   font-weight: 700;
 }
 
+/* Checkbox option inside a .field.
+   Needs to out-specify two rules aimed at ordinary form controls: `.field label`
+   (0,1,1) would render this as a bold field title rather than an option, and
+   `.field input` (0,1,1) puts an 18px radius and 14px padding on the box —
+   Chrome discards most of that on a native checkbox, Firefox does not. */
+.field label.checkbox-row,
 .checkbox-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   margin-top: 10px;
   font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-.checkbox-row input {
-  width: auto;
+.checkbox-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
   margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  accent-color: var(--gold);
+  cursor: pointer;
 }
 
 /* ── Newsletter ──────────────────────────────────────────── */
@@ -6471,4 +6480,35 @@ img[loading="lazy"] {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: middle;
+}
+
+/* ── Desktop navigation handover ─────────────────────────
+   Both headers carry five links plus a brand and an action cluster, and
+   .shell__header-inner does not wrap — below this width the row overflows and
+   the page scrolls sideways. So the compact surfaces (the app's bottom bar and
+   the public hamburger) stay in charge right up to here, and the inline nav
+   takes over only once it provably fits.
+
+   These rules must share one breakpoint; splitting them is what previously
+   showed the app's top nav and its bottom bar simultaneously between 768px and
+   1024px. And the block lives at the end of the file on purpose: it only sets
+   `display`, so it has to come after the base declarations it overrides
+   (.pub-hamburger is defined ~4000 lines up) or it silently loses the cascade
+   at equal specificity. */
+@media (min-width: 1180px) {
+  .shell__nav,
+  .public-nav {
+    display: flex;
+  }
+
+  .mobile-nav,
+  .pub-hamburger {
+    display: none;
+  }
+
+  /* Only safe once the bottom bar is gone — the base 124px reserves room for
+     it, so this moves in lockstep with .mobile-nav above. */
+  .shell__content {
+    padding-bottom: 48px;
+  }
 }
