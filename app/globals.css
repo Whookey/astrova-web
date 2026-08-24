@@ -6911,3 +6911,80 @@ img[loading="lazy"] {
 .report-cta .eyebrow {
   color: #f1c96e;
 }
+
+/* ── Ücretsiz / ücretli karşılaştırması ────────────────────────────────────
+   Freemium bir ürünün en çok okunan bölümü burası: ziyaretçi parayı vermeden
+   önce neyi bedava aldığını, neyi satın aldığını yan yana görmek istiyor.
+   Tek sütuna düştüğünde ücretsiz kart üstte kalır — sıra kasıtlı, önce
+   verilen şey görünsün. */
+.split-cards {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+@media (min-width: 720px) {
+  .split-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.split-cards__item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.split-cards__item--paid {
+  border-color: rgba(241, 201, 110, 0.28);
+  background: linear-gradient(150deg, rgba(241, 201, 110, 0.08), rgba(132, 101, 255, 0.06));
+}
+
+.split-cards__title {
+  margin: 0;
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+/* ── Ödemeden sonraki adımlar ─────────────────────────────────────────────
+   Numaralar sayfanın kendi altın vurgusunu taşır; tarayıcının varsayılan
+   madde işareti gövde metniyle aynı ağırlıkta kalıyor ve adım hissi vermiyor. */
+.numbered-steps {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: adim;
+}
+
+.numbered-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  counter-increment: adim;
+}
+
+.numbered-steps li::before {
+  content: counter(adim);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 201, 110, 0.32);
+  background: rgba(241, 201, 110, 0.1);
+  color: #f1c96e;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.numbered-steps strong {
+  color: var(--text);
+}
