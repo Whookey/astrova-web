@@ -33,8 +33,15 @@ const seller = {
   name: sellerLegalName || MISSING,
   address: sellerAddress || MISSING,
   email: sellerEmail || MISSING,
-  phone: sellerPhone || MISSING,
 };
+
+// A phone number the seller has chosen not to publish is an absence, not a gap.
+//
+// Printing MISSING here would put "[EKSİK — …]" on the one page buyers read
+// before paying, and Google would index it — worse than the omission it
+// complains about. The Yönetmelik does ask for a telephone number, so this is a
+// deliberate shortfall rather than a solved problem: set SELLER_PHONE and the
+// line comes back on the next build. The three fields above stay required.
 
 // Tax registration is the one line that is genuinely optional.
 //
@@ -47,6 +54,8 @@ const seller = {
 // The line is therefore dropped entirely when unset. Everything above it stays
 // required: those are gaps, not absences.
 const sellerTaxLine = sellerTaxInfo ? [`Vergi dairesi / numarası: ${sellerTaxInfo}`] : [];
+
+const sellerPhoneSuffix = sellerPhone ? ` — Telefon: ${sellerPhone}` : "";
 
 const CURRENCY_LABEL: Record<string, string> = { TRY: "TL", USD: "USD", EUR: "EUR" };
 const priceLabel = `${natalReportPrice} ${CURRENCY_LABEL[natalReportCurrency] ?? natalReportCurrency}`;
@@ -146,7 +155,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "## 1. Taraflar",
         `SATICI: ${seller.name}`,
         `Adres: ${seller.address}`,
-        `E-posta: ${seller.email} — Telefon: ${seller.phone}`,
+        `E-posta: ${seller.email}${sellerPhoneSuffix}`,
         ...sellerTaxLine,
         "ALICI: Sipariş sırasında bildirdiği e-posta adresi ve doğum bilgileriyle tanımlanan gerçek kişi.",
 
