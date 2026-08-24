@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { glossaryTerms } from "@/lib/content/public-content";
+import { sellerIdentityComplete } from "@/lib/config/env";
 import { legalPageSlugs } from "@/lib/content/legal-pages";
 import { publicSiteUrl } from "@/lib/config/env";
 import { zodiacSigns } from "@/lib/domain/astrova";
@@ -24,7 +25,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/glossary`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
   );
 
+  // Satis sozlesmesi ve teslimat/iade sayfalari satici kimligi girilene kadar
+  // haritada yok: govdeleri o ana kadar "[EKSIK]" satirlari tasiyor.
+  const SATISA_BAGLI = new Set(["mesafeli-satis-sozlesmesi", "teslimat-ve-iade"]);
+
   for (const slug of legalPageSlugs) {
+    if (SATISA_BAGLI.has(slug) && !sellerIdentityComplete) continue;
     entries.push({
       url: `${base}/${slug}`,
       lastModified: now,
