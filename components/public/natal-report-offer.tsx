@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics/track";
 
 // The paid offer, shown under a chart the visitor has already seen.
 //
@@ -185,6 +186,16 @@ export function NatalReportOffer({ config, payload }: Props) {
 
     setBusy(true);
     setError(null);
+
+    // Odemeye gecis niyeti burada olusuyor: sozlesme onaylanmis, alan
+    // dogrulamalari gecilmis, siparis kaydi istenmek uzere. Dugmeye her
+    // basista degil, gercekten ilerleyende sayilmasi kasitli.
+    track("checkout_clicked", {
+      calculator: "natal",
+      value: Number(config.price.replace(/\./g, "").replace(",", ".")) || undefined,
+      currency: config.currency,
+      placement: "offer",
+    });
 
     try {
       const response = await fetch("/api/natal/order", {

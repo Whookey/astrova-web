@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { PurchaseSuccessBeacon } from "@/components/public/track-events";
 import { sellerEmail } from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -102,6 +103,7 @@ export default async function Page({
 
   return (
     <div className="page-stack">
+      <PurchaseSuccessBeacon />
       <PublicBreadcrumbs
         crumbs={[
           { label: "Ana Sayfa", href: "/" },

@@ -6988,3 +6988,11 @@ img[loading="lazy"] {
 .numbered-steps strong {
   color: var(--text);
 }
+
+/* Zorunlu olmayan alan etiketi. Ziyaretcinin adres birakmadan da devam
+   edebilecegini alanin kendi basliginda soyluyor; ipucu metnine inip okuyan
+   az oluyor. */
+.field-optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}

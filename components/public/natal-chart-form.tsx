@@ -14,6 +14,7 @@ import {
 import { signNameTr, signSymbol } from "@/lib/content/astro-basics";
 import { buildNatalReading } from "@/lib/content/natal-interpretation";
 import { NatalWheel } from "./natal-wheel";
+import { track } from "@/lib/analytics/track";
 import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
@@ -44,11 +45,22 @@ export function NatalChartForm({ paidReport }: Props) {
   const [delivery, setDelivery] = useState<DeliveryState>("idle");
 
   const resultRef = useRef<HTMLDivElement | null>(null);
+  // Baslama bir kez sayilir: her tus vurusu ayri bir olay olsaydi tamamlanma
+  // orani anlamsizlasirdi.
+  const startedRef = useRef(false);
 
-  const canSubmit =
-    birthDate.length === 10 &&
-    (timeUnknown || birthTime.length >= 4) &&
-    EMAIL_PATTERN.test(email.trim());
+  function markStarted() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("calculator_started", { calculator: "natal" });
+  }
+
+  // E-posta hesaplamanin onunde durmuyor. Harita tarayicida hesaplaniyor;
+  // adres yalnizca bir kopyasini gondermek icin. Zorunlu tutuldugunda
+  // ziyaretcinin ucretsiz sonucu gormesi adres birakmasina bagli oluyordu --
+  // huninin en genis yerinde konulmus bir kapi, ve sayfanin kendi SSS'inde
+  // "engel degildir" yazdigi icin ayni zamanda yanlis beyandi.
+  const canSubmit = birthDate.length === 10 && (timeUnknown || birthTime.length >= 4);
 
   const deliverByEmail = useCallback(
     async (payload: {
@@ -91,9 +103,11 @@ export function NatalChartForm({ paidReport }: Props) {
     event.preventDefault();
     setError(null);
 
+    // Yazilmis ama bozuk bir adres sessizce yutulmasin: kopya bekleyen kisi
+    // beklemeye devam eder. Bos birakilmissa sorun degil, harita yine cikar.
     const trimmedEmail = email.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      setError("Haritanı gönderebilmemiz için geçerli bir e-posta adresi gir.");
+    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
+      setError("E-posta adresi geçerli görünmüyor. Boş bırakabilir ya da düzeltebilirsin.");
       return;
     }
 
@@ -124,10 +138,15 @@ export function NatalChartForm({ paidReport }: Props) {
     }
 
     setChart(computed);
+    markStarted();
+    track("calculator_completed", { calculator: "natal", has_birth_time: !timeUnknown });
+    // Sonuc ekrana geldigi an: hesaplama basarili olup da kullanicinin sonucu
+    // hic gormedigi durum (hata, yonlendirme) ayirt edilebilsin diye ayri.
+    track("chart_viewed", { calculator: "natal", has_birth_time: !timeUnknown });
 
     // Fire and forget. The chart is already rendering; whether the mail lands is
     // reported separately and never blocks it.
-    void deliverByEmail({
+    if (trimmedEmail) void deliverByEmail({
       email: trimmedEmail,
       birthDate,
       birthTime: timeUnknown ? "" : birthTime,
@@ -157,7 +176,10 @@ export function NatalChartForm({ paidReport }: Props) {
               min="1900-01-01"
               max={new Date().toISOString().slice(0, 10)}
               value={birthDate}
-              onChange={(event) => setBirthDate(event.target.value)}
+              onChange={(event) => {
+              markStarted();
+              setBirthDate(event.target.value);
+            }}
               required
             />
           </div>
@@ -207,7 +229,9 @@ export function NatalChartForm({ paidReport }: Props) {
         </div>
 
         <div className="field">
-          <label htmlFor="natal-email">E-posta adresin</label>
+          <label htmlFor="natal-email">
+            E-posta adresin <span className="field-optional">(isteğe bağlı)</span>
+          </label>
           <input
             id="natal-email"
             type="email"
@@ -216,11 +240,10 @@ export function NatalChartForm({ paidReport }: Props) {
             placeholder="ornek@eposta.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            required
           />
           <p className="field-hint">
-            Haritan ekranda anında görünür; bir kopyasını da e-postana göndeririz — sayfayı
-            kapattığında kaybolmasın diye.
+            Haritan adres vermeden de ekranda çıkar. Adresini yazarsan bir kopyasını
+            göndeririz — sayfayı kapattığında kaybolmasın diye.
           </p>
         </div>
 

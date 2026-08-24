@@ -3,6 +3,7 @@ import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { NatalChartForm } from "@/components/public/natal-chart-form";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { PremiumCtaLink } from "@/components/public/track-events";
 import {
   natalReportCurrency,
   natalReportEnabled,
@@ -122,9 +123,9 @@ export default function DogumHaritasiPage() {
           <a className="button" href="#harita-formu">
             Haritamı ücretsiz hesapla
           </a>
-          <a className="button button--ghost" href="#detayli-rapor">
+          <PremiumCtaLink className="button button--ghost" href="#detayli-rapor" placement="hero">
             Detaylı raporda ne var?
-          </a>
+          </PremiumCtaLink>
         </div>
       </header>
 
