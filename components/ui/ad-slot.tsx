@@ -59,7 +59,10 @@ export function AdSlot({
     }
   }, [consented]);
 
-  if (!publicEnableAds || !publicAdsenseClientId || !consented) return null;
+  // An empty slot id means no AdSense unit has been created for this placement
+  // yet. Rendering the <ins> anyway reserves a box that can never fill, which
+  // looks exactly like ads that are broken — so nothing is rendered instead.
+  if (!publicEnableAds || !publicAdsenseClientId || !slot || !consented) return null;
 
   return (
     <aside className={`ad-slot${className ? ` ${className}` : ""}`} aria-label={label}>
