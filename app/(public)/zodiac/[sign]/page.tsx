@@ -6,6 +6,7 @@ import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { getZodiacProfile } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
+import { ReportCta } from "@/components/public/report-cta";
 
 type PageProps = { params: Promise<{ sign: string }> };
 
@@ -95,6 +96,8 @@ export default async function ZodiacSignPage({ params }: PageProps) {
           <p className="topic-card__body">{profile.traitSummary.tr}</p>
         </div>
       </div>
+
+      <ReportCta signName={profile.names.tr} />
 
       <section className="card page-stack">
         <h2 className="section-title">Bu Burç İçin Rehberler</h2>

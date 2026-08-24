@@ -49,3 +49,6 @@ next-env.d.ts
 # e2e test artifacts (may contain test credentials)
 .e2e-users.json
 e2e-results.json
+
+# Supabase CLI gecici dosyalari
+supabase/.temp/

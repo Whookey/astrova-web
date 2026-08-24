@@ -6,6 +6,11 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    // Node runs scripts/*.mts directly by stripping types, and Node's own ESM
+    // resolver needs the real file name — so those imports carry a `.ts`
+    // extension that TypeScript would otherwise reject. Safe here because
+    // nothing is emitted; the app itself imports through the `@/` alias.
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

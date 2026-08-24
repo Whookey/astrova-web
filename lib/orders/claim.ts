@@ -1,0 +1,239 @@
+import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { isMissingColumnError, isMissingTableError } from "@/lib/api/db-errors";
+import { cronSecret } from "@/lib/config/env";
+
+// Turning a payment notification into a paid order, once, whatever door it
+// came through.
+//
+// Shopier has three of those doors — hosted-checkout callback, App Store
+// webhook, and the Otomatik Sipariş Bildirimi (OSB) — and which ones a seller
+// has depends on their account, not on their code. What happens after the
+// signature checks out is identical in all three, so it lives here rather than
+// being written once per route and drifting apart. The routes differ only in
+// how they verify who is calling and what they must answer.
+
+export type ClaimOutcome = "delivered" | "already" | "unmatched" | "unavailable";
+
+type Matched = { id: string; status: string };
+
+const SELECTION = "id,status,reference_code,email";
+
+/**
+ * Finds the order a payment belongs to.
+ *
+ * Two tiers, and the second one is not optional. The reference code is exact —
+ * it was minted when the birth data was stored and travels through checkout —
+ * but a buyer who reached the Shopier product page from anywhere else carries
+ * no code at all, and their payment would otherwise sit unmatched forever. So
+ * the email is the fallback, matched against the newest order still waiting for
+ * payment.
+ *
+ * The fallback is a guess, and it is worth naming what it can get wrong: two
+ * people sharing an inbox, or one person ordering twice without paying the
+ * first time, and the older chart is the one that stays pending. That is the
+ * price of selling through a plain product link, and it is why the reference
+ * code is shown to the buyer at checkout.
+ */
+async function findOrder(
+  db: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
+  referenceCode: string | null,
+  email: string,
+): Promise<{ order: Matched | null; tableMissing: boolean }> {
+  if (referenceCode) {
+    const { data, error } = await db
+      .from("natal_orders")
+      .select(SELECTION)
+      .eq("reference_code", referenceCode)
+      .maybeSingle();
+
+    if (error && isMissingTableError(error)) return { order: null, tableMissing: true };
+    if (data) return { order: data as Matched, tableMissing: false };
+  }
+
+  if (email) {
+    const { data, error } = await db
+      .from("natal_orders")
+      .select(SELECTION)
+      .eq("email", email)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error && isMissingTableError(error)) return { order: null, tableMissing: true };
+    if (data) return { order: data as Matched, tableMissing: false };
+  }
+
+  return { order: null, tableMissing: false };
+}
+
+/**
+ * True when this exact payment has already been turned into an order.
+ *
+ * Without this, a redelivered notification looks like a payment for a chart we
+ * cannot find. The first notification moves the row from `pending` to `paid`,
+ * and the email fallback only ever searches `pending` rows — so the retry
+ * matches nothing and is logged as the one error that means "a human must sort
+ * this out". Shopier retries are routine, so that alarm would fire constantly
+ * and the seller would learn to ignore the only message worth reading.
+ *
+ * Matching on the provider's own id answers it exactly. The column is indexed
+ * and unique; before its migration is applied the same value is still readable
+ * from `note`, which is why the fallback exists rather than the check being
+ * skipped on older databases.
+ */
+async function alreadyHandled(
+  db: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
+  paymentRef: string,
+): Promise<boolean> {
+  if (!paymentRef) return false;
+
+  const { data, error } = await db
+    .from("natal_orders")
+    .select("id")
+    .eq("provider_payment_id", paymentRef)
+    .limit(1)
+    .maybeSingle();
+
+  if (!error) return Boolean(data);
+
+  // Column before table: both are "missing schema", and the column case is the
+  // specific one. Asking the broader question first is how this check came to
+  // be silently skipped once already.
+  if (isMissingColumnError(error)) {
+    const legacy = await db
+      .from("natal_orders")
+      .select("id")
+      .eq("note", `Shopier: ${paymentRef}`)
+      .limit(1)
+      .maybeSingle();
+    return Boolean(legacy.data);
+  }
+
+  if (isMissingTableError(error)) return false;
+
+  // Any other read failure: say no. A false "already" would silently drop a
+  // real payment, while a false "not yet" costs at worst a duplicate log line —
+  // the pending-only claim below still prevents a second delivery.
+  return false;
+}
+
+export type ClaimInput = {
+  /** Our own AST-XXXXXX code, when the notification carried one. */
+  referenceCode: string | null;
+  /** Buyer's address at the provider — the fallback join key. */
+  email: string;
+  /** The provider's own order or payment id, for reconciliation. */
+  paymentRef: string;
+  /** Any absolute URL on this deployment; used to reach the fulfil route. */
+  requestUrl: string;
+  /** Which door this came through, for log lines that can be told apart. */
+  scope: string;
+};
+
+/**
+ * Marks the matching order paid and starts report generation.
+ *
+ * Safe to call twice for the same payment: the update only claims a row that is
+ * still `pending`, so a provider retry — or two doors reporting the same sale —
+ * finds nothing to claim the second time and returns "already" instead of
+ * billing a second model call.
+ */
+export async function claimPaidOrder({
+  referenceCode,
+  email,
+  paymentRef,
+  requestUrl,
+  scope,
+}: ClaimInput): Promise<ClaimOutcome> {
+  const db = createAdminSupabaseClient();
+  if (!db) {
+    console.error("payment notification could not reach the database", { scope });
+    return "unavailable";
+  }
+
+  // Asked before searching, because the search cannot tell a redelivery apart
+  // from a payment with no matching chart.
+  if (await alreadyHandled(db, paymentRef)) {
+    console.info("payment notification already handled", { scope, paymentRef });
+    return "already";
+  }
+
+  const { order, tableMissing } = await findOrder(db, referenceCode, email);
+  if (tableMissing) {
+    console.error("payment notification: natal_orders table missing", {
+      scope,
+      hint: "20260817_natal_orders.sql migration'ı çalıştırılmalı",
+    });
+    return "unavailable";
+  }
+
+  if (!order) {
+    // The money arrived and we cannot say whose chart it bought. Loud on
+    // purpose: this is the one failure that needs a human, and the details are
+    // all recoverable from the Shopier dashboard.
+    console.error("payment notification matched no order", {
+      scope,
+      referenceCode,
+      paymentRef,
+    });
+    return "unmatched";
+  }
+
+  // Already handled — a retry, or the buyer refreshing the return page.
+  if (order.status !== "pending") return "already";
+
+  // Shopier's own id goes in its own column as well as the note. The note is
+  // for a human reading the admin panel; the column is what makes reconciling a
+  // payout against orders a query rather than a text search.
+  const claim = {
+    status: "paid",
+    note: paymentRef ? `Shopier: ${paymentRef}` : null,
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error } = await db
+    .from("natal_orders")
+    .update({ ...claim, provider_payment_id: paymentRef || null })
+    .eq("id", order.id)
+    // Only claim a row still pending, so two concurrent notifications for the
+    // same order cannot both trigger fulfilment.
+    .eq("status", "pending");
+
+  // Code deployed ahead of 20260822_natal_order_buyer.sql. A real payment must
+  // never be dropped over a column that has not been added yet, so the claim is
+  // retried without it — the note still carries the id, just unindexed.
+  if (error && isMissingColumnError(error)) {
+    console.warn("payment notification: provider_payment_id column missing", {
+      scope,
+      hint: "20260822_natal_order_buyer.sql migration'ı çalıştırılmalı",
+    });
+    ({ error } = await db
+      .from("natal_orders")
+      .update(claim)
+      .eq("id", order.id)
+      .eq("status", "pending"));
+  }
+
+  if (error) {
+    console.error("payment notification could not mark order paid", {
+      scope,
+      error: error.message,
+    });
+    return "unavailable";
+  }
+
+  // Fire and abandon: writing a report takes a minute or more, while a
+  // notification must be answered in seconds and a buyer may be sitting in
+  // front of a redirect. The route carries on as its own invocation once this
+  // request disconnects, and the sweep in netlify/functions/deliver-reports.mts
+  // re-runs anything that never finished.
+  void fetch(new URL("/api/natal/fulfil", requestUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-cron-secret": cronSecret },
+    body: JSON.stringify({ orderId: order.id }),
+    signal: AbortSignal.timeout(2000),
+  }).catch(() => {});
+
+  return "delivered";
+}

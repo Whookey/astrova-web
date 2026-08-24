@@ -7,6 +7,7 @@ import {
   natalReportCurrency,
   natalReportEnabled,
   natalReportPrice,
+  shopierPaymentApiEnabled,
 } from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -80,6 +81,7 @@ export default function DogumHaritasiPage() {
           enabled: natalReportEnabled,
           price: natalReportPrice,
           currency: natalReportCurrency,
+          requiresBuyerDetails: shopierPaymentApiEnabled,
         }}
       />
 

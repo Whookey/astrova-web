@@ -34,6 +34,18 @@ export const publicAdsenseClientId =
 export const publicAdsTxt =
   process.env.NEXT_PUBLIC_ADS_TXT?.trim() ?? "";
 
+// AdSense unit ids, per placement.
+//
+// These are not interchangeable and they are not optional decoration: a slot id
+// that does not exist in the AdSense account never fills, so a hardcoded
+// placeholder is indistinguishable from broken ads. Empty means "no unit yet",
+// and AdSlot renders nothing rather than an empty reserved box.
+export const publicAdSlotArticle =
+  process.env.NEXT_PUBLIC_AD_SLOT_ARTICLE?.trim() ?? "";
+
+export const publicAdSlotFooter =
+  process.env.NEXT_PUBLIC_AD_SLOT_FOOTER?.trim() ?? "";
+
 export const publicEnableAffiliate =
   process.env.NEXT_PUBLIC_ENABLE_AFFILIATE?.trim().toLowerCase() === "true";
 
@@ -103,12 +115,198 @@ export const emailVerificationEnabled = resendApiKey.length > 0;
 export const natalReportCheckoutUrl =
   process.env.NATAL_REPORT_CHECKOUT_URL?.trim() ?? "";
 
-export const natalReportPrice = process.env.NATAL_REPORT_PRICE?.trim() || "149";
+// The price has to be two things at once and they are not the same string.
+//
+// Stored on the order row it must be a number, and `Number("249,99")` is NaN —
+// which `|| null` would quietly turn into an order with no amount, so every
+// sale would look free in the admin panel. Shown to a Turkish buyer it must
+// read "249,99", because "249.99" is a different number to that reader.
+//
+// So the environment holds whichever the seller typed — comma or dot, matching
+// the provider's product page — and it is parsed once here, then formatted back
+// for display. Getting this wrong is silent in both directions, which is why it
+// is not left to each call site.
+const rawNatalReportPrice = process.env.NATAL_REPORT_PRICE?.trim() || "249";
+
+/** Numeric value, for the amount column. NaN can never reach the database. */
+export const natalReportPriceAmount = (() => {
+  const parsed = Number(rawNatalReportPrice.replace(",", "."));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+})();
+
+/** Turkish-formatted for display: 249 → "249", 249.99 → "249,99". */
+export const natalReportPrice =
+  natalReportPriceAmount === null
+    ? rawNatalReportPrice
+    : new Intl.NumberFormat("tr-TR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(natalReportPriceAmount);
 
 export const natalReportCurrency =
   process.env.NATAL_REPORT_CURRENCY?.trim() || "TRY";
 
-export const natalReportEnabled = natalReportCheckoutUrl.length > 0;
+
+// ---------------------------------------------------------------------------
+// Shopier callback
+//
+// Only the secret is needed here. Shopier signs its payment notification with
+// the API secret, and that signature is the only thing separating a real
+// payment from anyone who guesses the callback URL — so with no secret set the
+// callback refuses every request rather than trusting the body.
+//
+// Setting this does not change how checkout starts; the buyer still leaves for
+// the hosted product page. It changes what happens when they come back: the
+// order marks itself paid and the report writes itself, with no one watching.
+// ---------------------------------------------------------------------------
+
+export const shopierApiSecret = process.env.SHOPIER_API_SECRET?.trim() ?? "";
+
+// Shopier has two integrations that both end in "tell the seller it was paid",
+// and which one a seller has depends on how they set their shop up:
+//
+//   - Hosted checkout callback — the buyer's browser posts a form back, signed
+//     with the API secret above.
+//   - App Store webhook — server to server, JSON, signed with an app's own
+//     webhook token, shown once when the app is created.
+//
+// They are unrelated credentials, so both are read and either is enough. Set
+// neither and the callback refuses everything, which is the safe default: an
+// unverified payment notification is just a stranger claiming they paid.
+export const shopierWebhookToken = process.env.SHOPIER_WEBHOOK_TOKEN?.trim() ?? "";
+
+export const shopierCallbackEnabled =
+  shopierApiSecret.length > 0 || shopierWebhookToken.length > 0;
+
+// ---------------------------------------------------------------------------
+// Shopier Payment API
+//
+// The difference between this and the checkout URL above is not convenience,
+// it is whether an order can be matched to a payment at all.
+//
+// A product link is the same URL for every buyer, so the notification that
+// comes back can only be tied to a chart by guessing — newest pending order for
+// that email address. One person buying twice, or two people sharing an inbox,
+// and the wrong chart gets written and sent.
+//
+// With an API key and secret the checkout is a signed form we post, carrying
+// our own reference code as `platform_order_id`. Shopier echoes it back
+// verbatim, and matching stops being a guess.
+//
+// Both are kept. The key pair lives behind a seller-panel toggle that not every
+// account has on day one, and until it does the product link still sells.
+// ---------------------------------------------------------------------------
+
+export const shopierApiKey = process.env.SHOPIER_API_KEY?.trim() ?? "";
+
+/** Which of the seller's sites the order belongs to. One site → 1. */
+export const shopierWebsiteIndex = process.env.SHOPIER_WEBSITE_INDEX?.trim() || "1";
+
+/**
+ * Where Shopier returns the buyer after payment.
+ *
+ * Derived from the site URL rather than configured, because there is exactly
+ * one right answer and it is already known here. Shopier's panel has the same
+ * setting; sending it with the form too means a panel that was never filled in
+ * — or filled in with a stale domain — cannot silently strand paying customers.
+ * Overridable for the rare case of testing against a tunnel.
+ */
+export const shopierCallbackUrl =
+  process.env.SHOPIER_CALLBACK_URL?.trim() ||
+  `${publicSiteUrl.replace(/\/+$/, "")}/api/natal/callback`;
+
+/**
+ * True when checkout can be started through the API rather than a bare link.
+ *
+ * The price has to be known too: `total_order_value` is part of the signed
+ * string, and signing NaN produces a form Shopier rejects with an error the
+ * buyer sees instead of a payment page.
+ */
+export const shopierPaymentApiEnabled =
+  shopierApiKey.length > 0 &&
+  shopierApiSecret.length > 0 &&
+  natalReportPriceAmount !== null;
+
+// On sale if the buyer can be sent somewhere to pay — either route qualifies.
+export const natalReportEnabled =
+  natalReportCheckoutUrl.length > 0 || shopierPaymentApiEnabled;
+
+// ---------------------------------------------------------------------------
+// Shopier Otomatik Sipariş Bildirimi (OSB)
+//
+// The delivery half of selling through the plain product link, and the only
+// one of Shopier's three notification mechanisms that needs no credential from
+// Shopier at all: the username and password below are chosen by the seller in
+// the panel and pasted here, and that shared secret is what signs the notice.
+//
+// This matters because it is not an alternative in practice. The payment API
+// key pair is absent from most new seller panels, and the webhook token is
+// shown exactly once when an app is created and cannot be recovered — so on a
+// fresh account OSB is frequently the only door that can actually be opened.
+//
+// It is also the sturdiest: the notification is server to server, so a buyer
+// who closes the tab the moment they pay still gets their report.
+//
+// Panel: Ek Özellikler → Sipariş Bildirimi
+//        (https://www.shopier.com/m/notificationaccess.php)
+// Address to register there: <site>/api/natal/bildirim
+// ---------------------------------------------------------------------------
+
+export const shopierOsbUsername = process.env.SHOPIER_OSB_KULLANICI?.trim() ?? "";
+export const shopierOsbPassword = process.env.SHOPIER_OSB_SIFRE?.trim() ?? "";
+
+/**
+ * Only honour notifications for this product.
+ *
+ * Empty means every order on the account delivers a natal report, which is
+ * correct for a shop that sells one thing and wrong the moment a second
+ * product is listed. It is left empty by default because Shopier's own product
+ * id is only knowable after the first real notification shows it in the log.
+ */
+export const shopierProductId = process.env.SHOPIER_URUN_ID?.trim() ?? "";
+
+export const shopierOsbEnabled =
+  shopierOsbUsername.length > 0 && shopierOsbPassword.length > 0;
+
+/**
+ * True when a completed payment can reach us on its own, by any route.
+ *
+ * With none of these set the site can still take an order and send the buyer
+ * to Shopier, but nothing will ever mark it paid: reports would wait for
+ * someone to press a button in the admin panel.
+ */
+export const paymentNotificationsEnabled =
+  shopierOsbEnabled || shopierApiSecret.length > 0 || shopierWebhookToken.length > 0;
+
+// ---------------------------------------------------------------------------
+// Seller identity
+//
+// Turkish distance-selling rules require the seller to be identifiable on the
+// contract itself — a name, a postal address and a way to reach a human. These
+// live in the environment rather than in the source because the value is a home
+// address for a sole trader, and a public repository is the wrong place for it.
+//
+// The contract page states plainly which parts are missing rather than
+// rendering a contract with blanks in it, because a contract with blanks is
+// worse than an obviously unfinished one.
+// ---------------------------------------------------------------------------
+
+export const sellerLegalName = process.env.SELLER_LEGAL_NAME?.trim() ?? "";
+export const sellerAddress = process.env.SELLER_ADDRESS?.trim() ?? "";
+export const sellerEmail = process.env.SELLER_EMAIL?.trim() ?? "";
+export const sellerPhone = process.env.SELLER_PHONE?.trim() ?? "";
+/**
+ * Vergi dairesi + vergi no, or MERSİS for a company.
+ *
+ * Optional, and the only seller field that is. Someone selling under their own
+ * name has no tax registration to state, so the contract drops the line rather
+ * than printing a gap they cannot fill. The fields above are not optional:
+ * blank ones are rendered as visible gaps.
+ */
+export const sellerTaxInfo = process.env.SELLER_TAX_INFO?.trim() ?? "";
+
+export const sellerIdentityComplete =
+  sellerLegalName.length > 0 && sellerAddress.length > 0 && sellerEmail.length > 0;
 
 // Where new orders are announced. Without a webhook from the provider this is
 // how the seller learns a report is waiting to be written, so it is the one

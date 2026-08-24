@@ -25,6 +25,7 @@ import {
 } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
+import { ReportCta } from "@/components/public/report-cta";
 
 type PageProps = { params: Promise<{ sign: string; period: string }> };
 
@@ -147,6 +148,8 @@ export default async function GuidePage({ params }: PageProps) {
         title={`${name} burcunun günlük analizini kaçırma`}
         description="Astrova hesabınla her sabah burcuna özel analiz al, burç odalarında toplulukla buluş."
       />
+
+      <ReportCta signName={name} />
 
       <section className="pub-section">
         <h2 className="section-title">{name} burcu için diğer dönemler</h2>

@@ -234,3 +234,89 @@ export function renderOrderNotificationEmail(args: {
     text,
   };
 }
+
+// The reminder for an order that started checkout and never finished.
+//
+// A 'pending' row two hours old is someone who wanted the report, entered their
+// birth data, clicked buy — and then hit a full card, a phone call, or second
+// thoughts about a payment page they had never seen before. They are the
+// warmest audience the site has, and without this they are never contacted
+// again, because the free chart already went out and nothing else is scheduled.
+//
+// Sent once per order and never again: a second reminder converts almost
+// nothing and turns a nudge into a complaint. The tone assumes the interruption
+// was accidental, because it usually was — and it offers the way out first,
+// since a reminder that cannot be dismissed is what gets marked as spam.
+export function renderAbandonedOrderEmail(args: {
+  referenceCode: string;
+  birthLabel: string;
+  cityName: string;
+  sunSign: string;
+  moonSign: string;
+  risingSign: string | null;
+  checkoutUrl: string;
+  priceLabel: string;
+}) {
+  const placements = [
+    `Güneş ${args.sunSign}`,
+    `Ay ${args.moonSign}`,
+    args.risingSign ? `Yükselen ${args.risingSign}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const text = [
+    "Detaylı raporun için başlattığın sipariş yarım kaldı.",
+    "",
+    `Harita: ${args.birthLabel} · ${args.cityName}`,
+    `Yerleşimler: ${placements}`,
+    `Referans kodun: ${args.referenceCode}`,
+    "",
+    `Kaldığın yerden devam etmek istersen (${args.priceLabel}):`,
+    args.checkoutUrl,
+    "",
+    "Fikrini değiştirdiysen bu e-postayı yok sayabilirsin — bir daha hatırlatmayacağız.",
+    "Hesapladığın ücretsiz haritan zaten sende kalıyor.",
+    "Astrova",
+  ].join("\n");
+
+  const contentHtml = `
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#cfc9e6;">
+        Detaylı raporun için başlattığın sipariş tamamlanmamış görünüyor.
+        Haritan bizde duruyor, bilgilerini tekrar girmene gerek yok.
+      </p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;">
+        <tr>
+          <td style="${CELL}color:#aea8c8;width:110px;">Harita</td>
+          <td style="${CELL}color:#f5f2ff;">${escapeHtml(args.birthLabel)} · ${escapeHtml(args.cityName)}</td>
+        </tr>
+        <tr>
+          <td style="${CELL}color:#aea8c8;">Yerleşimler</td>
+          <td style="${CELL}color:#f5f2ff;">${escapeHtml(placements)}</td>
+        </tr>
+        <tr>
+          <td style="${CELL}color:#aea8c8;">Referans</td>
+          <td style="${CELL}color:#f5f2ff;">${escapeHtml(args.referenceCode)}</td>
+        </tr>
+      </table>
+      <p style="margin:0 0 24px;">
+        <a href="${escapeHtml(args.checkoutUrl)}"
+           style="display:inline-block;padding:13px 24px;border-radius:999px;background:#8465ff;color:#ffffff;font-weight:600;font-size:15px;text-decoration:none;">
+          Siparişimi tamamla — ${escapeHtml(args.priceLabel)}
+        </a>
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#8b86a6;">
+        Fikrini değiştirdiysen hiçbir şey yapmana gerek yok; bu konuda seni bir daha
+        rahatsız etmeyeceğiz. Ücretsiz hesapladığın haritan her hâlükârda sende kalıyor.
+      </p>`;
+
+  return {
+    html: renderEmailDocument({
+      heading: "Siparişin yarım kalmış",
+      previewText: `${placements} — raporun seni bekliyor.`,
+      contentHtml,
+      footnote: "Bu e-postayı, astro-va.com üzerinden rapor siparişi başlattığın için aldın.",
+    }),
+    text,
+  };
+}

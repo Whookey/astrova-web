@@ -12,6 +12,12 @@ export function withPublicMetadata(args: {
   description: string;
   imagePath?: string;
   ogType?: "website" | "article";
+  /**
+   * Keeps the page out of search results. For pages that exist only as a step
+   * in a flow — an order outcome, a receipt — where an indexed copy would rank
+   * for nothing and leak the flow's shape into search.
+   */
+  noindex?: boolean;
 }): Metadata {
   const imagePath = args.imagePath ?? `/opengraph-image`;
   const ogType = args.ogType ?? "article";
@@ -22,6 +28,7 @@ export function withPublicMetadata(args: {
     alternates: {
       canonical: args.pathname,
     },
+    ...(args.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: args.title,
       description: args.description,

@@ -6502,6 +6502,61 @@ img[loading="lazy"] {
   line-height: 1.6;
 }
 
+/* The Shopier hand-off, shown in place of the buy controls once an order
+   exists. It carries a visible submit button because auto-submission can fail
+   quietly, and a buyer who has agreed to pay must never be left on a page that
+   has stopped explaining itself. */
+.offer-card__handoff {
+  display: grid;
+  gap: 14px;
+}
+
+/* Buyer details, shown only when checkout goes through Shopier's Payment API.
+   Two columns on a desktop because the pair reads as one step; stacked below
+   520px, where side-by-side inputs are narrower than the text they hold. */
+.offer-card__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 520px) {
+  .offer-card__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The pre-purchase contract acknowledgement.
+   Deliberately not styled down into fine print: it gates the buy button, so a
+   buyer who cannot see it reads the disabled button as a broken page. The
+   checkbox keeps its own baseline via `align-items: start` because the label
+   wraps to three lines on a phone. */
+.offer-card__consent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(132, 101, 255, 0.06);
+  cursor: pointer;
+}
+
+.offer-card__consent input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: #8465ff;
+  cursor: pointer;
+  flex: none;
+}
+
+.offer-card__consent a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* On a narrow screen the price stops being a right-aligned accent and becomes
    part of the reading order, directly under the title it prices. */
 @media (max-width: 480px) {
@@ -6838,4 +6893,21 @@ img[loading="lazy"] {
   .shell__content {
     padding-bottom: 48px;
   }
+}
+
+/* Funnel card dropped into the middle of content pages.
+   Given a warm border and a lift so it reads as an offer rather than as one
+   more section of the article it interrupts — a card that looks identical to
+   its neighbours gets scrolled past as body copy. */
+.report-cta {
+  display: grid;
+  gap: 12px;
+  border-color: rgba(241, 201, 110, 0.32);
+  background:
+    linear-gradient(140deg, rgba(132, 101, 255, 0.1), rgba(241, 201, 110, 0.06)),
+    var(--surface);
+}
+
+.report-cta .eyebrow {
+  color: #f1c96e;
 }

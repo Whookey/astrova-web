@@ -1,6 +1,6 @@
 # Astrova Web
 
-`astrova-web`, Astrova'nın Next.js tabanlı web istemcisidir. Flutter mobil uygulamasından bağımsız çalışır ama aynı Supabase projesini, veritabanı tablolarını, auth kullanıcılarını ve storage bucket'larını paylaşır.
+`astrova-web`, Astrova'nın Next.js tabanlı web istemcisidir. `astrova-mobile` (Expo / React Native) uygulamasından bağımsız çalışır ama aynı Supabase projesini, veritabanı tablolarını, auth kullanıcılarını ve storage bucket'larını paylaşır.
 
 Stack: Next.js 16 (App Router) · React 19 · TypeScript (strict) · Supabase (SSR auth, Postgres, Storage, Realtime) · Netlify.
 
@@ -60,7 +60,7 @@ Zorunlu: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBL
 Sunucu tarafı (asla `NEXT_PUBLIC_` öneki almaz):
 
 - `SUPABASE_SERVICE_ROLE_KEY` — admin paneli, giriş sırasında kullanıcı adı çözümleme ve analiz yazma için gerekli.
-- `OPENAI_API_KEY` — `/api/analiz/sign` üzerinden talep anında analiz üretimi.
+- `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GOOGLE_AI_API_KEY` — analiz ve ücretli rapor metnini yazan model. **Herhangi biri yeterli**; `lib/ai/complete.ts` sağlayıcıdan bağımsızdır ve birden fazla anahtar varsa biri düşünce diğerine geçer. `AI_PROVIDER` (`anthropic` | `openai` | `google`) hangisinin önce deneneceğini seçer.
 - `CRON_SECRET` — `/api/analiz/generate` uç noktasını korur. **Tanımlı değilse bu endpoint her zaman 401 döner ve günlük yorumlar hiç üretilmez.**
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — opsiyonel e-posta doğrulama akışı. Boşsa doğrulama arayüzü hiç görünmez.
 
@@ -181,6 +181,14 @@ Cron uç noktaları `CRON_SECRET` ile korunur (`x-cron-secret` başlığı). Zam
 | `daily-jobs.mts` | `0 0 * * *` | 03:00 | `/api/analiz/generate`, `/api/social/plan`, `/api/seo/ping` |
 | `publish-social.mts` | `*/15 * * * *` | her 15 dk | `/api/social/publish` |
 | `seed-community.mts` | `0 * * * *` | her saat | `/api/seed/community` |
+| `deliver-reports.mts` | `*/10 * * * *` | her 10 dk | `/api/natal/fulfil` |
+| `remind-orders.mts` | `17 * * * *` | her saat :17 | `/api/natal/remind` |
+
+`deliver-reports.mts` ödeme akışının emniyet ağıdır. Callback, siparişi `paid` yapar yapmaz
+teslimatı tetikler ve cevabını beklemez; o çağrı herhangi bir nedenle düşerse (dağıtım sırasında
+gelen bir ödeme, model sağlayıcısının geçici hatası) sipariş `paid` ama teslim edilmemiş kalır.
+Süpürge on dakikada bir tam olarak bu satırları arar. Ödemesi alınmış bir müşterinin bekleme
+süresi, bu iş olmadan "sonsuza kadar"dır.
 
 Günlük işler paralel tetiklenir; sosyal planlayıcı metnini `lib/content/` içindeki deterministik üreticilerden aldığı için AI adımının bitmesini beklemesi gerekmez.
 
@@ -190,8 +198,87 @@ Netlify cron ifadeleri **her zaman UTC**'dir ve zamanlanmış fonksiyonlar yaln�
 
 ## Gelir
 
-- **AdSense** — `components/ui/ad-slot.tsx`. Yalnızca public içerik sayfalarında, yalnızca çerez onayı verildikten sonra ve yalnızca `NEXT_PUBLIC_ENABLE_ADS=true` iken render edilir. Uygulama içi (giriş yapılmış) yüzeyde reklam yoktur.
+Gelirin asıl kaynağı ücretli rapordur; reklam onun yanında yuvarlama hatasıdır. Aynı trafikte rapor satışı reklamdan çok daha fazla kazandırdığı için huninin tamamı `/dogum-haritasi` sayfasına akacak şekilde kurulmuştur.
+
+### Ücretli rapor — uçtan uca akış
+
+Satışın üç kapısı var ve hangisinin açılabildiği koda değil, Shopier hesabına bağlı. Kod üçünü
+de tanır; kurulu olan hangisiyse odur.
+
+**Kullanılan yol: Otomatik Sipariş Bildirimi (OSB).** Tek anahtar istemeyen mekanizma bu.
+Ödeme API anahtarı çoğu yeni satıcı panelinde hiç görünmez, webhook token'ı ise yalnızca
+uygulama oluşturulurken bir kez gösterilir ve geri alınamaz — OSB'de kullanıcı adı ve şifreyi
+satıcı kendi belirlediği için her hesapta açılabilir.
+
+```
+/dogum-haritasi              ziyaretçi doğum verisini girer
+  → ücretsiz harita           ekranda eksiksiz gösterilir + e-postayla gönderilir
+  → NatalReportOffer          sözleşme onayı + "Detaylı raporu al"
+  → POST /api/natal/order     sipariş 'pending' yazılır, AST-XXXXXX kodu üretilir
+  → LinkHandoff               kod ekranda gösterilir, alıcı Shopier'e geçer
+  → Shopier ürün sayfası      alıcı öder
+  → POST /api/natal/bildirim  imza doğrulanır → 'paid'      (sunucudan sunucuya)
+  → POST /api/natal/fulfil    AI raporu yazar → verify → PDF → e-posta → 'delivered'
+```
+
+OSB'nin diğer ikisine üstünlüğü, alıcının tarayıcısına hiç bağlı olmaması: ödemeyi yapıp sekmeyi
+kapatan, interneti kopan, siteye hiç dönmeyen müşteri de raporunu alır.
+
+İmza:
+
+```
+hash = HMAC-SHA256( res + kullanıcı_adı, şifre )      res = base64( sipariş JSON )
+```
+
+Shopier'in PHP örneği bunu onaltılık, Node örnekleri base64 yazar ve belge hangisinin kesin
+olduğunu söylemez. Bu yüzden dört makul biçim de denenir ve tutan biçim log'a düşer. Güvenliği
+zayıflatmaz — her aday yine aynı şifreyle hesaplanır — yalnızca panelin biçimini ilk denemede
+doğru bilmek zorunda bırakmaz. *(Gerçek panel testinde gelen biçim: `hex res+kullanici`.)*
+
+`npm run verify:osb` ucu ayakta sınar: imza formülünü ikinci kez, elle üretip gerçek HTTP
+isteğiyle gönderir ve hem geçerli imzanın kabul edildiğini hem sahtesinin reddedildiğini
+kanıtlar. İkisinden biri tutmazsa ya ödeme alınıp rapor gitmez, ya uç bedava rapor kuponuna
+döner.
+
+- **Satış `NATAL_REPORT_CHECKOUT_URL` ile açılır**, teslimat `SHOPIER_OSB_KULLANICI` +
+  `SHOPIER_OSB_SIFRE` ile. İkisi de boşsa sipariş alınır ama hiçbir şey onu `paid` yapmaz;
+  raporlar admin panelinden elle işaretlenmeyi bekler.
+- **Sipariş eşleştirmesi iki kademelidir:** önce sipariş notundaki referans kodu (birebir),
+  bulunamazsa alıcının e-postasıyla en yeni `pending` sipariş (tahmin). Kod bu yüzden ödeme
+  sayfasına geçmeden önce ayrı bir ekranda, kopyalama düğmesiyle gösterilir — okunmayan bir
+  satır olarak butonun altına yazılmaz.
+- **`SHOPIER_URUN_ID` boşsa hesaptaki her sipariş rapor doğurur.** Mağazada ikinci bir ürün
+  varsa doldurulmalı. Shopier'in gerçek ürün kimliği ilk bildirimin log satırında görünür.
+- **Panelin "test bildirimi" düğmesi** uca kadar gelir, `success` alır ve mail atmaz —
+  `istest=1` taşıyan bildirim sipariş eşleştirmesine hiç girmez.
+- **Tekrar gönderilen bildirim ikinci rapor üretmez.** Sipariş yalnızca `pending` iken claim
+  edilir; ikinci bildirim `already` görür ve model çağrısı yapılmaz.
+
+**Diğer iki kapı da duruyor** (`/api/natal/callback`): Ödeme API'si (`api_pay4.php`) ve App
+Store webhook'u. Anahtarları girildiği anda çalışırlar; Ödeme API'sinde referans kodu
+`platform_order_id` olarak gider ve eşleştirme tahmin olmaktan çıkıp eşitliğe döner. O yolun
+iki imzası **birbirinden farklıdır** — birini diğerinin yerine koymak ya her ödemeyi reddeder
+ya hiçbirini doğrulamaz:
+
+```
+giden form : base64( HMAC-SHA256( random_nr + platform_order_id
+                                  + total_order_value + currency, secret ) )
+gelen POST : base64( HMAC-SHA256( random_nr + platform_order_id, secret ) )
+```
+
+- **Terk edilen sepetler** saatlik olarak taranır (`netlify/functions/remind-orders.mts` → `/api/natal/remind`). 2–72 saat arası `pending` kalan siparişe **bir kez** hatırlatma gider; satır gönderimden önce claim edildiği için aynı kişiye ikinci kez mail atılamaz.
+- Sipariş satırı ödemeden **önce** yazılır. `paid` olmayan `pending` satırlar terk edilmiş sepettir ve bu sayı, "kimse istemiyor" ile "ödeme akışı bozuk" arasındaki farktır.
+
+### Yasal zorunluluklar
+
+`/mesafeli-satis-sozlesmesi` ve `/teslimat-ve-iade` sayfaları satışın önkoşuludur; footer'da her sayfadan erişilebilir ve satın alma butonu, sözleşme onay kutusu işaretlenmeden aktif olmaz. Satıcı kimliği `SELLER_*` ortam değişkenlerinden gelir — **boş bırakılırsa sözleşme sayfası boşlukları `[EKSİK]` olarak gösterir, sessizce atlamaz.** Boşlukları gizlenmiş bir sözleşme tamamlanmış görünür ama yönetmeliğin şartını karşılamaz.
+
+### AdSense
+
+- `components/ui/ad-slot.tsx`. Yalnızca public içerik sayfalarında, yalnızca çerez onayı verildikten sonra ve yalnızca `NEXT_PUBLIC_ENABLE_ADS=true` iken render edilir. Uygulama içi (giriş yapılmış) yüzeyde reklam yoktur.
 - Reklam script'i onay öncesinde hiç yüklenmez; bu KVKK/GDPR açısından gereklidir.
+- Slot ID'leri `NEXT_PUBLIC_AD_SLOT_*` değişkenlerinden gelir. **Boş slot hiç render edilmez** — hesapta karşılığı olmayan bir ID hiçbir zaman dolmaz ve dolmayan boş kutu, bozuk reklamdan ayırt edilemez.
+- Satış hunisindeki sayfalara (`/dogum-haritasi`, `/siparis-tamam`) reklam konmaz.
 
 ## Veritabanı
 
@@ -200,8 +287,9 @@ Netlify cron ifadeleri **her zaman UTC**'dir ve zamanlanmış fonksiyonlar yaln�
 ## Komutlar
 
 ```bash
-npm run dev        # geliştirme sunucusu
-npm run lint       # eslint (--max-warnings=0)
-npm run typecheck  # next typegen && tsc --noEmit
-npm run build      # production build
+npm run dev             # geliştirme sunucusu
+npm run lint            # eslint (--max-warnings=0)
+npm run typecheck       # next typegen && tsc --noEmit
+npm run build           # production build
+npm run verify:shopier  # Shopier imza formülleri PHP referansıyla tutuyor mu
 ```

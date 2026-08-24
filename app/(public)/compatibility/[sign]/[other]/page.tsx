@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
+import { publicAdSlotArticle } from "@/lib/config/env";
 import { AppCta } from "@/components/public/app-cta";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/content/compatibility-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
+import { ReportCta } from "@/components/public/report-cta";
 
 type PageProps = { params: Promise<{ sign: string; other: string }> };
 
@@ -119,7 +121,9 @@ export default async function CompatibilityPairPage({ params }: PageProps) {
         <p className="page-copy">{report.advice}</p>
       </section>
 
-      <AdSlot slot="1234567890" className="ad-slot--inline" />
+      <ReportCta />
+
+      <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
 
       <AppCta
         title="İki burcun günlük enerjisini birlikte takip et"

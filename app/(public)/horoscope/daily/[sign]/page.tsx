@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
+import { publicAdSlotArticle } from "@/lib/config/env";
 import { AppCta } from "@/components/public/app-cta";
 import { NewsletterSignup } from "@/components/public/newsletter-signup";
 import { FaqBlock } from "@/components/public/faq-block";
@@ -22,6 +23,7 @@ import { getPublicDailyHoroscope } from "@/lib/queries/astrology";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 import { getDateKey } from "@/lib/time/date-key";
+import { ReportCta } from "@/components/public/report-cta";
 
 type PageProps = { params: Promise<{ sign: string }> };
 
@@ -140,7 +142,9 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
         <p className="page-copy">{content.advice}</p>
       </section>
 
-      <AdSlot slot="1234567890" className="ad-slot--inline" />
+      <ReportCta signName={name} />
+
+      <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
 
       <NewsletterSignup source="daily" zodiacSign={sign} />
 

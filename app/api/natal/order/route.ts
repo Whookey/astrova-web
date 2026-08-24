@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { describeDbError } from "@/lib/api/db-errors";
+import { describeDbError, isMissingColumnError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createAdminSupabaseClient } from "@/lib/admin/client";
 import { buildNatalChart } from "@/lib/astrology/natal";
@@ -9,12 +9,18 @@ import {
   natalReportCheckoutUrl,
   natalReportCurrency,
   natalReportEnabled,
-  natalReportPrice,
+  natalReportPriceAmount,
   orderNotifyEmail,
+  shopierApiKey,
+  shopierApiSecret,
+  shopierCallbackUrl,
+  shopierPaymentApiEnabled,
+  shopierWebsiteIndex,
 } from "@/lib/config/env";
 import { signNameTr } from "@/lib/content/astro-basics";
 import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
 import { sendEmail } from "@/lib/email/resend";
+import { buildShopierCheckout, splitFullName } from "@/lib/payments/shopier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 // Records an intent to buy the detailed report and hands back a reference code.
@@ -72,6 +78,37 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.value;
+
+  // An unrecognised city silently becomes İstanbul — the right call for the
+  // free chart, where a 400 on a <select> the visitor cannot mistype would be
+  // worse than an approximate answer. On a paid order it is not free: the
+  // coordinates decide the ascendant, so the buyer would be sold a report for
+  // someone else's sky and nothing would say so.
+  //
+  // The submitted name is still trusted, because refusing the sale over it
+  // would turn a stale cached page into lost revenue. But the mismatch is
+  // recorded, so a city list that drifts out of step with a deployed client
+  // shows up as a log line instead of as quiet refunds.
+  const submittedCity = String((body as { cityName?: unknown }).cityName ?? "").trim();
+  if (submittedCity && submittedCity !== input.city.name) {
+    console.warn("natal order: city name did not resolve", {
+      scope: "api_natal_order",
+      submitted: submittedCity,
+      usedInstead: input.city.name,
+    });
+  }
+
+  // Shopier rejects a payment form with no buyer name, so this is required
+  // whenever checkout goes through the API. It is not busywork: the report is
+  // written about this person and reads wrong when it never says who.
+  const rawBody = body as Record<string, unknown>;
+  const buyerName = String(rawBody.buyerName ?? "").trim().slice(0, 80);
+  const buyerPhone = String(rawBody.buyerPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+
+  if (shopierPaymentApiEnabled && buyerName.length < 2) {
+    return apiFailure("INVALID_INPUT", "Adını ve soyadını gir.", 400);
+  }
+
   const chart = buildNatalChart({
     year: input.year,
     month: input.month,
@@ -90,8 +127,10 @@ export async function POST(request: Request) {
   // Retry on the unique constraint rather than trusting 30^6 to never collide.
   let referenceCode = "";
   let inserted = false;
+  // Dropped when the buyer columns turn out not to exist yet — see below.
+  let withBuyerColumns = true;
 
-  for (let attempt = 0; attempt < 5 && !inserted; attempt += 1) {
+  for (let attempt = 0; attempt < 6 && !inserted; attempt += 1) {
     referenceCode = generateReferenceCode();
     const { error } = await admin.from("natal_orders").insert({
       reference_code: referenceCode,
@@ -103,13 +142,28 @@ export async function POST(request: Request) {
       sun_sign: sunSign,
       moon_sign: moonSign,
       rising_sign: risingSign,
-      amount: Number(natalReportPrice) || null,
+      amount: natalReportPriceAmount,
       currency: natalReportCurrency,
+      ...(withBuyerColumns
+        ? { buyer_name: buyerName || null, buyer_phone: buyerPhone || null }
+        : {}),
     });
 
     if (!error) {
       inserted = true;
       break;
+    }
+
+    // Code deployed ahead of 20260822_natal_order_buyer.sql. Losing the buyer's
+    // name is worth strictly less than losing the sale, so the row is written
+    // without it and the deploy is not a checkout outage.
+    if (withBuyerColumns && isMissingColumnError(error)) {
+      console.warn("natal order: buyer columns missing, inserting without them", {
+        scope: "api_natal_order",
+        hint: "20260822_natal_order_buyer.sql migration'ı çalıştırılmalı",
+      });
+      withBuyerColumns = false;
+      continue;
     }
 
     // 23505 = unique violation on reference_code; anything else is fatal.
@@ -147,6 +201,38 @@ export async function POST(request: Request) {
     }).catch(() => {});
   }
 
+  // ── Where the buyer goes next ───────────────────────────────────────────
+  //
+  // Preferred: a signed Shopier form carrying our reference code as
+  // `platform_order_id`. Shopier returns that code untouched in the payment
+  // notification, so the order is found by equality and the right chart is
+  // written every time.
+  //
+  // The form is built here and posted by the browser rather than being followed
+  // as a redirect, because the fields are signed as a set — a GET could not
+  // carry them without putting the signature in a URL, where it would end up in
+  // history, logs and referrer headers.
+  if (shopierPaymentApiEnabled && natalReportPriceAmount !== null) {
+    const { name, surname } = splitFullName(buyerName);
+    const checkout = buildShopierCheckout({
+      apiKey: shopierApiKey,
+      apiSecret: shopierApiSecret,
+      websiteIndex: shopierWebsiteIndex,
+      platformOrderId: referenceCode,
+      productName: "Astrova — Detaylı Doğum Haritası Raporu (PDF)",
+      amount: natalReportPriceAmount,
+      currency: natalReportCurrency,
+      buyerName: name,
+      buyerSurname: surname,
+      buyerEmail: input.email,
+      buyerPhone: buyerPhone,
+      callbackUrl: shopierCallbackUrl,
+    });
+
+    return apiSuccess({ referenceCode, checkout });
+  }
+
+  // Fallback: the plain product link, used until the API key pair is issued.
   // The code travels as a query parameter so providers that echo custom fields
   // back (Gumroad, Lemon Squeezy) match it automatically; the UI also shows it
   // for providers that do not, where the buyer pastes it into the order note.

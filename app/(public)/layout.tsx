@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicMobileMenu } from "@/components/public/public-mobile-menu";
-import { publicSiteUrl } from "@/lib/config/env";
+import { natalReportEnabled, publicSiteUrl } from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -101,6 +101,20 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <Link href="/about">Hakkımızda</Link>
               <Link href="/privacy">Gizlilik Politikası</Link>
               <Link href="/terms">Kullanım Koşulları</Link>
+              {/* Required on every page of a site that sells, not just at
+                  checkout — a buyer has to be able to find the contract before
+                  they are asked to agree to it. Hidden while nothing is on
+                  sale: the contract is filled from SELLER_*, and before those
+                  are set it renders its gaps as "[EKSİK]" on purpose. That
+                  marker is a message to the operator, not to a reader, and a
+                  site that is not selling yet should not be linking a half
+                  written contract from every page. */}
+              {natalReportEnabled ? (
+                <>
+                  <Link href="/mesafeli-satis-sozlesmesi">Mesafeli Satış Sözleşmesi</Link>
+                  <Link href="/teslimat-ve-iade">Teslimat ve İade</Link>
+                </>
+              ) : null}
               <Link href="/disclaimer">Sorumluluk Reddi</Link>
               <Link href="/cookie-policy">Çerez Politikası</Link>
               <Link href="/contact">İletişim</Link>
