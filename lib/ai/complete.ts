@@ -47,6 +47,9 @@ export type CompletionResult =
 // key could not call either — the report generator was dead on arrival for any
 // new account. Model ids rot, so each chain ends on a provider-maintained
 // "-latest" alias that keeps working after the pinned ids are withdrawn.
+// gemini-2.5-pro bilerek listede yok: yeni hesaplara 404 donuyor
+// ("no longer available to new users"), yani zincirde bir tur bosa
+// harcanan denemeden ibaret olurdu.
 // Reasoning-first chain, used when tier is "quality". Each ends on the same
 // flash id the fast chain starts with: if every pro model is busy or withheld
 // (they are not served on Google's free tier at all — the call comes back 429),
@@ -54,7 +57,7 @@ export type CompletionResult =
 const QUALITY_MODELS: Record<AiProvider, string[]> = {
   anthropic: ["claude-opus-5", "claude-sonnet-5"],
   openai: ["gpt-4.1", "gpt-4.1-mini"],
-  google: ["gemini-3.1-pro-preview", "gemini-2.5-pro", "gemini-pro-latest", "gemini-flash-latest"],
+  google: ["gemini-3.1-pro-preview", "gemini-pro-latest", "gemini-flash-latest"],
 };
 
 const MODELS: Record<AiProvider, string[]> = {
