@@ -113,7 +113,7 @@ export default async function CompatibilitySignPage({ params }: PageProps) {
         </div>
       </section>
 
-      <ReportCta signName={name} />
+      <ReportCta signName={name} context="compatibility" />
 
       <section className="pub-section">
         <h2 className="section-title">Diğer burçların uyum tabloları</h2>

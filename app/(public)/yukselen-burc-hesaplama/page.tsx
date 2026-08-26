@@ -102,7 +102,7 @@ export default function RisingSignCalculatorPage() {
         </div>
       </section>
 
-      <ReportCta />
+      <ReportCta context="rising" />
 
       <FaqBlock faqs={faqs} />
 

@@ -127,7 +127,7 @@ export default function CompatibilityHubPage() {
         </div>
       </section>
 
-      <ReportCta />
+      <ReportCta context="compatibility" />
 
       <FaqBlock faqs={faqs} />
 

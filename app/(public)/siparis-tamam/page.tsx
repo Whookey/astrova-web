@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderStatusWatcher } from "@/components/public/order-status-watcher";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { PurchaseSuccessBeacon } from "@/components/public/track-events";
 import { sellerEmail } from "@/lib/config/env";
@@ -96,10 +97,15 @@ const TONE_CLASS: Record<Outcome["tone"], string> = {
 
 export default async function Page({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ durum?: string }> }>) {
-  const { durum } = await searchParams;
+}: Readonly<{ searchParams: Promise<{ durum?: string; kod?: string }> }>) {
+  const { durum, kod } = await searchParams;
   const outcome = (durum && OUTCOMES[durum]) || DEFAULT_OUTCOME;
-  const contact = sellerEmail || "destek@astro-va.com";
+  const contact = sellerEmail || "iletisim@emoftware.com";
+  // Numara odeme donusunde geliyor; yoksa sayfa eskisi gibi sabit metni gosterir.
+  const referenceCode =
+    typeof kod === "string" && /^AST-[A-Z0-9]{6}$/.test(kod.toUpperCase())
+      ? kod.toUpperCase()
+      : null;
 
   return (
     <div className="page-stack">
@@ -124,11 +130,19 @@ export default async function Page({
           </p>
         ))}
 
+        {referenceCode ? <OrderStatusWatcher referenceCode={referenceCode} /> : null}
+
         <p className="tiny-copy">
           Sorun olursa: <a href={`mailto:${contact}`}>{contact}</a>
         </p>
 
         <div className="inline-actions">
+          <Link
+            className="button--ghost"
+            href={referenceCode ? `/raporumu-bul?kod=${referenceCode}` : "/raporumu-bul"}
+          >
+            Raporumu bul
+          </Link>
           <Link className="button--ghost" href="/dogum-haritasi">
             Doğum haritası sayfası
           </Link>

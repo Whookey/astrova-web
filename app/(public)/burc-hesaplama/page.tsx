@@ -124,7 +124,7 @@ export default function SunSignCalculatorPage() {
         </div>
       </section>
 
-      <ReportCta />
+      <ReportCta context="sun" />
 
       <FaqBlock faqs={faqs} />
 

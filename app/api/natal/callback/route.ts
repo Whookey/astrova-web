@@ -129,7 +129,14 @@ export async function POST(request: Request) {
         ? "beklemede"
         : "tamam";
 
-  return redirectTo(`/siparis-tamam?durum=${durum}`);
+  // Siparis numarasi alicinin URL'sine yaziliyor ki tesekkur sayfasi bekleyisi
+  // canli gosterebilsin. Numara tek basina raporu acmaz -- durum ucu yalnizca
+  // durum dondurur, rapor baglantisi dogum tarihini de isteyen /raporumu-bul'da.
+  const kod = /^AST-[A-Z0-9]{6}$/.test(callback.platformOrderId ?? "")
+    ? `&kod=${encodeURIComponent(callback.platformOrderId)}`
+    : "";
+
+  return redirectTo(`/siparis-tamam?durum=${durum}${kod}`);
 }
 
 // Shopier sends the buyer back with a GET in some configurations. There is no

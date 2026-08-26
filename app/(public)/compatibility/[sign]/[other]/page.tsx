@@ -120,7 +120,7 @@ export default async function CompatibilityPairPage({ params }: PageProps) {
         <p className="page-copy">{report.advice}</p>
       </section>
 
-      <ReportCta />
+      <ReportCta context="compatibility" />
 
       <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
 

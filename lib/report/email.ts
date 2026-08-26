@@ -1,4 +1,5 @@
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
+import { publicSiteUrl } from "@/lib/config/env";
 import { escapeHtml, renderEmailDocument } from "@/lib/email/resend";
 import type { ChartFacts } from "./facts";
 import type { GeneratedReport } from "./generate";
@@ -13,6 +14,9 @@ import type { GeneratedReport } from "./generate";
 const H2 = "margin:26px 0 8px;font-size:16px;color:#f5f2ff;font-weight:600;";
 const P = "margin:0 0 12px;font-size:14.5px;line-height:1.75;color:#cfc9e6;";
 const LABEL = "font-size:11px;letter-spacing:0.07em;text-transform:uppercase;color:#aea8c8;";
+
+// E-posta tek teslim kanaliydi; ikinci kapiyi postanin kendisi de gostersin.
+const SITE_ROOT = publicSiteUrl.replace(/\/$/, "");
 
 function planetHeading(facts: ChartFacts, planet: string) {
   const fact = facts.planets.find((p) => p.planet === planet);
@@ -124,6 +128,9 @@ export function renderReportEmail(args: {
       <p style="margin:10px 0 0;font-size:12px;line-height:1.6;color:#8b86a6;">
         Bu bağlantı yalnızca sana özel. Sayfayı açıp yazdır menüsünden
         &ldquo;PDF olarak kaydet&rdquo; diyerek dosya olarak saklayabilirsin.
+        Bu postayı kaybedersen sipariş numaran ve doğum tarihinle
+        <a href="${escapeHtml(SITE_ROOT)}/raporumu-bul" style="color:#b8a6ff;">raporumu bul</a>
+        sayfasından yeniden ulaşabilirsin.
       </p>`);
   }
 
@@ -157,6 +164,7 @@ export function renderReportEmail(args: {
     ...report.closing.map((item) => `- ${item}`),
     "",
     ...(args.reportUrl ? [`Raporun web sürümü: ${args.reportUrl}`] : []),
+    `Bu postayı kaybedersen: ${SITE_ROOT}/raporumu-bul (sipariş numaran + doğum tarihin)`,
     "Astrova",
   ].join("\n");
 

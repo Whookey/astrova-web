@@ -272,6 +272,12 @@ export function NatalReportOffer({ config, payload }: Props) {
         şablon değildir.
       </p>
 
+      {/* Metni görmeden ödeme yapılan bir üründü: örnek rapor, fiyatın hemen yanında. */}
+      <p className="tiny-copy">
+        Nasıl bir metin olduğunu önce görmek istersen{" "}
+        <a href="/ornek-rapor">tam bir örnek raporu</a> yayınladık — kısaltılmamış, kilitsiz.
+      </p>
+
       <ul className="offer-card__list">
         {INCLUDED.map((item) => (
           <li key={item}>{item}</li>
