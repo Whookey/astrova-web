@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
 import { factsForOrder } from "@/lib/report/fulfil";
@@ -34,13 +33,49 @@ type OrderRow = {
   delivered_at: string | null;
 };
 
+/** Raporun yerine gecen aciklama.
+ *
+ * notFound() burada yanlis cevap: bu sayfaya gelen kisi parasini odemis ve
+ * elindeki baglantiyi kullaniyor. "Sayfa bulunamadi" ona ne yapacagini
+ * soylemez; bir de kimi durumda rapor gercekten yok degil, henuz uretilmemis
+ * oluyor. Iki durumu ayirip ikisinde de ne yapilacagini yaziyoruz.
+ */
+function BaglantiSorunu({ baslik, aciklama }: { baslik: string; aciklama: string }) {
+  return (
+    <main className="report-page">
+      <header className="report-head">
+        <div>
+          <p className="report-eyebrow">Astrova · Doğum Haritası Raporu</p>
+          <h1 className="report-title">{baslik}</h1>
+        </div>
+      </header>
+      <p className="report-lead">{aciklama}</p>
+      <p>
+        Siparişiniz duruyor, kaybolmadı. Sipariş numaranızla birlikte{" "}
+        <a href="mailto:iletisim@emoftware.com">iletisim@emoftware.com</a> adresine
+        yazın; raporunuzun bağlantısını yeniden gönderelim.
+      </p>
+    </main>
+  );
+}
+
 export default async function ReportPage({ params }: Props) {
   const { token } = await params;
 
-  if (!/^[a-f0-9]{32,64}$/.test(token)) notFound();
+  const gecersiz = (
+    <BaglantiSorunu
+      baslik="Bu bağlantı çalışmıyor"
+      aciklama={
+        "Bağlantı eksik kopyalanmış ya da e-posta programı tarafından bölünmüş olabilir. " +
+        "Adresin tamamının yapıştırıldığından emin olun."
+      }
+    />
+  );
+
+  if (!/^[a-f0-9]{32,64}$/.test(token)) return gecersiz;
 
   const db = createAdminSupabaseClient();
-  if (!db) notFound();
+  if (!db) return gecersiz;
 
   const { data, error } = await db
     .from("natal_orders")
@@ -50,11 +85,23 @@ export default async function ReportPage({ params }: Props) {
     .eq("access_token", token)
     .maybeSingle();
 
-  if (error || !data) notFound();
+  if (error || !data) return gecersiz;
 
   const order = data as OrderRow;
   const report = order.report_json;
-  if (!report) notFound();
+  if (!report) {
+    // Baglanti dogru, siparis de duruyor: rapor henuz uretilmemis. Uretim
+    // suprusu her 10 dakikada bir doner, yani bu genellikle bekleme durumudur.
+    return (
+      <BaglantiSorunu
+        baslik="Raporunuz hazırlanıyor"
+        aciklama={
+          "Doğum haritanız hesaplandı, yorumu yazılıyor. Hazır olduğunda bağlantı " +
+          "e-postanıza gelecek — bu sayfayı birkaç dakika sonra yenileyebilirsiniz."
+        }
+      />
+    );
+  }
 
   const facts = factsForOrder(order);
 
