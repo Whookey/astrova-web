@@ -296,12 +296,22 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
       maxTokens: 16_000,
       temperature: 0.75,
       timeoutMs: REQUEST_TIMEOUT_MS,
-      // The buyer paid for this one. At roughly half a percent of the sale
-      // price the stronger model is not a cost decision, and the verifier
-      // below only has three attempts before the order is marked failed --
-      // a model that places planets correctly the first time is cheaper than
-      // one that needs a retry, never mind a refund.
-      tier: "quality",
+      // Deliberately NOT tier: "quality", and the reason is timing rather than
+      // money. Measured against this exact prompt, gemini-3.1-pro takes 36-51s
+      // (most of it thinking tokens) where flash answers in ~15s, and this
+      // route runs inside a Netlify function whose budget sits between the
+      // two. The pro attempts did not fail loudly -- they were killed
+      // mid-flight, so the order kept its incremented attempt count with no
+      // error written and no report, which is the worst of both.
+      //
+      // Capping thinkingBudget does not rescue it: at 512 the call still took
+      // 32s and the report came back less than half as long.
+      //
+      // The quality chain stays in lib/ai/complete.ts because the fix is
+      // architectural, not a model choice -- generation belongs in a Netlify
+      // background function (15 min budget) the way the news pipeline already
+      // does it. Until it lives there, a report that reliably arrives beats a
+      // better one that never does.
     });
 
     if (!completion.ok) {
