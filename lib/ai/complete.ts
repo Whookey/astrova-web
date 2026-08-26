@@ -67,7 +67,13 @@ const MODELS: Record<AiProvider, string[]> = {
   // planets in the wrong signs; the verifier caught every one, but a model that
   // fails verification burns all three attempts and leaves a paid order marked
   // failed. Waiting out a busy flash model beats generating something wrong.
-  google: ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"],
+  // Olculdu ( Agustos 2026, bu hesabin anahtariyla): 3.5-flash ~28s icinde
+  // yaniti veriyor; 3.7-flash 60s asili kalip 503 donuyor, flash-latest
+  // 153s. Once denenen model cevap vermiyor ama zaman harciyor, ve
+  // calisan modele sira gelmeden islev butcesi bitiyordu -- siparis
+  // deneme hakkini yakip hatasiz oluyordu. Calisan model basa alindi;
+  // digerleri yedek olarak arkada duruyor.
+  google: ["gemini-3.5-flash", "gemini-3.7-flash", "gemini-flash-latest"],
 };
 
 type CallResult = { ok: true; text: string } | { ok: false; reason: string };
@@ -279,7 +285,7 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
 
     for (const provider of providers) {
       for (const model of chain[provider]) {
-        const controller = AbortSignal.timeout(req.timeoutMs ?? 90_000);
+        const controller = AbortSignal.timeout(req.timeoutMs ?? 45_000);
         try {
           const result =
             provider === "anthropic"

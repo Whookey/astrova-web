@@ -23,7 +23,11 @@ import {
 // someone feel they overpaid.
 
 const MAX_ATTEMPTS = 3;
-const REQUEST_TIMEOUT_MS = 60_000;
+// Bir model 60 saniye asili kalip 503 dondugu icin, sira calisan
+// modele gelmeden islev butcesi bitiyordu. 40s, calisan modelin
+// olculen 28 saniyesine rahat yetiyor ve cevap vermeyenin
+// harcayabilecegi sureyi sinirliyor.
+const REQUEST_TIMEOUT_MS = 40_000;
 // Comfortably inside the route's maxDuration of 300s, leaving room for the
 // PDF and the email that still have to happen after this returns.
 const TOTAL_BUDGET_MS = 200_000;
