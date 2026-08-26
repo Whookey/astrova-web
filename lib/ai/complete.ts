@@ -241,6 +241,18 @@ async function callGoogle(
           temperature: req.temperature ?? 0.75,
           maxOutputTokens: req.maxTokens ?? 4000,
           responseMimeType: "application/json",
+          // Latency here is a delivery problem, not a comfort one.
+          //
+          // On the paid tier these models started spending more time thinking
+          // than writing: measured on this prompt, gemini-3.5-flash went from
+          // ~15s to 28s with 1,540 thinking tokens, which no longer fits the
+          // ~30s the platform gives the request. Capped at 256 the same call
+          // came back in 19.8s and still produced a 4,828-character report --
+          // the thinking was buying latency, not length.
+          //
+          // Budget 0 is rejected by the reasoning models ("Budget 0 is
+          // invalid"), so this is the floor that works everywhere.
+          thinkingConfig: { thinkingBudget: 256 },
         },
       }),
       signal,
