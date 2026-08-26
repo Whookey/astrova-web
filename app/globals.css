@@ -6996,3 +6996,39 @@ img[loading="lazy"] {
   font-weight: 400;
   color: var(--text-muted);
 }
+
+/* Ana sayfa hero — form ilk ekranda durdugu icin baslik ve madde
+   listesi dar tutuluyor; goz forma insin diye. */
+.home-hero__title {
+  max-width: 16ch;
+}
+
+.home-hero__lede {
+  max-width: 58ch;
+}
+
+.home-hero__points {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-hero__points li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.home-hero__points li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: 0.62em;
+  border-radius: 999px;
+  background: #f1c96e;
+}
