@@ -296,6 +296,12 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
       maxTokens: 16_000,
       temperature: 0.75,
       timeoutMs: REQUEST_TIMEOUT_MS,
+      // The buyer paid for this one. At roughly half a percent of the sale
+      // price the stronger model is not a cost decision, and the verifier
+      // below only has three attempts before the order is marked failed --
+      // a model that places planets correctly the first time is cheaper than
+      // one that needs a retry, never mind a refund.
+      tier: "quality",
     });
 
     if (!completion.ok) {

@@ -13,9 +13,17 @@
 
 const TRIGGER_TIMEOUT_MS = 8000;
 
+// Gunluk burc yorumlari bir modele degil, tarihe ve burca gore tohumlanmis
+// deterministik bir uretece dayaniyor (buildDailyHoroscope): her istekte
+// uretilip veritabaninda onbellege aliniyor, her gun degisiyor ve hicbir
+// saglayiciya bagli degil. Buradaki "gunluk-analiz" isi bunun yerine bir
+// Supabase edge function cagiriyordu; o function depoda yok ve tablodaki son
+// kayit 19 Mayis 2026 -- yani is uc aydir sessizce basarisiz oluyor, sayfalar
+// uretece dusuyor ve kimse bir sey kaybetmiyordu. Model butcesi, birinin para
+// odedigi rapora gidiyor; ucretsiz sayfalar zaten calisan yerde kaliyor.
+//
+// "sosyal-plan" da kaldirildi: yayin mimarisiyle birlikte o uc de silindi.
 const JOBS = [
-  { job: "gunluk-analiz", path: "/api/analiz/generate" },
-  { job: "sosyal-plan", path: "/api/social/plan" },
   { job: "indexnow-ping", path: "/api/seo/ping" },
 ];
 

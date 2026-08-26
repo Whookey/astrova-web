@@ -23,6 +23,16 @@ export type CompletionRequest = {
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /**
+   * Which chain to walk. "quality" reaches for the reasoning models first.
+   *
+   * Only worth asking for when someone paid: the report is the one output a
+   * customer holds against the price, a wrong placement there is a refund, and
+   * the model bill is a fraction of a percent of the sale. Free pages stay on
+   * "fast" — there are thousands of those a year and nobody is owed anything
+   * for them.
+   */
+  tier?: "fast" | "quality";
 };
 
 export type CompletionResult =
@@ -37,6 +47,16 @@ export type CompletionResult =
 // key could not call either — the report generator was dead on arrival for any
 // new account. Model ids rot, so each chain ends on a provider-maintained
 // "-latest" alias that keeps working after the pinned ids are withdrawn.
+// Reasoning-first chain, used when tier is "quality". Each ends on the same
+// flash id the fast chain starts with: if every pro model is busy or withheld
+// (they are not served on Google's free tier at all — the call comes back 429),
+// the report still gets written rather than failing outright.
+const QUALITY_MODELS: Record<AiProvider, string[]> = {
+  anthropic: ["claude-opus-5", "claude-sonnet-5"],
+  openai: ["gpt-4.1", "gpt-4.1-mini"],
+  google: ["gemini-3.1-pro-preview", "gemini-2.5-pro", "gemini-pro-latest", "gemini-flash-latest"],
+};
+
 const MODELS: Record<AiProvider, string[]> = {
   anthropic: ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
   openai: ["gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"],
@@ -252,8 +272,10 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
     }
 
+    const chain = req.tier === "quality" ? QUALITY_MODELS : MODELS;
+
     for (const provider of providers) {
-      for (const model of MODELS[provider]) {
+      for (const model of chain[provider]) {
         const controller = AbortSignal.timeout(req.timeoutMs ?? 90_000);
         try {
           const result =
