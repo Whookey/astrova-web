@@ -57,6 +57,11 @@ const sellerTaxLine = sellerTaxInfo ? [`Vergi dairesi / numarası: ${sellerTaxIn
 
 const sellerPhoneSuffix = sellerPhone ? ` — Telefon: ${sellerPhone}` : "";
 
+// Astrova ve GTAViceNews birer Emoftware urunu, o yuzden destek adresi site
+// basina degil sirket kutusuna gider. Eski hello@astro-va.com adresi calismiyordu:
+// astro-va.com'da MX kaydi yok, oraya yazilan her mail gonderene geri donuyordu.
+const supportEmail = sellerEmail || "iletisim@emoftware.com";
+
 const CURRENCY_LABEL: Record<string, string> = { TRY: "TL", USD: "USD", EUR: "EUR" };
 const priceLabel = `${natalReportPrice} ${CURRENCY_LABEL[natalReportCurrency] ?? natalReportCurrency}`;
 
@@ -86,11 +91,11 @@ const legalPages: Record<LegalSlug, LegalPage> = {
     body: {
       tr: [
         "İçerik, iş birliği veya teknik konular için bizimle e-posta üzerinden iletişime geçebilirsin.",
-        "E-posta: hello@astro-va.com",
+        `E-posta: ${supportEmail}`,
       ],
       en: [
         "For content, partnership, or technical topics, you can reach us by email.",
-        "Email: hello@astro-va.com",
+        `Email: ${supportEmail}`,
       ],
     },
   },
