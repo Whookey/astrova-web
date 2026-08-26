@@ -1,4 +1,4 @@
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isMissingTableError } from "@/lib/api/db-errors";
 import { ORDER_STATUSES, type NatalOrder, type OrderStatus } from "./types";
 

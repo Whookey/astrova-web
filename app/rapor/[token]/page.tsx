@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
 import { factsForOrder } from "@/lib/report/fulfil";
 import type { GeneratedReport } from "@/lib/report/generate";

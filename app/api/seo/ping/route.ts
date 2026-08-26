@@ -1,7 +1,7 @@
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { zodiacSigns } from "@/lib/domain/astrova";
 import { indexNowEnabled, submitUrlsToIndexNow } from "@/lib/seo/indexnow";
-import { isAuthorizedCronRequest } from "@/lib/social/cron-auth";
+import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
 
 // POST /api/seo/ping — tells IndexNow that today's pages changed.
 //

@@ -1,7 +1,6 @@
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isMissingTableError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
-import { verifyAdminApiAccess } from "@/lib/admin/guards";
 import {
   natalReportCheckoutUrl,
   natalReportCurrency,
@@ -10,7 +9,7 @@ import {
 } from "@/lib/config/env";
 import { renderAbandonedOrderEmail } from "@/lib/email/natal-report";
 import { sendEmail } from "@/lib/email/resend";
-import { isAuthorizedCronRequest } from "@/lib/social/cron-auth";
+import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
 
 // Recovers abandoned checkouts.
 //
@@ -58,9 +57,8 @@ function birthLabelOf(row: PendingRow) {
 }
 
 export async function POST(request: Request) {
-  const isCron = isAuthorizedCronRequest(request);
-  const admin = isCron ? null : await verifyAdminApiAccess("admin");
-  if (!isCron && !admin) {
+  // Yonetim paneli kaldirildi; bu ucu tetikleyen tek sey zamanlanmis is.
+  if (!isAuthorizedCronRequest(request)) {
     return apiFailure("UNAUTHORIZED", "Yetkisiz erişim.", 401);
   }
 

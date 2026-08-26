@@ -1,7 +1,7 @@
+import { ReportCta } from "@/components/public/report-cta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppCta } from "@/components/public/app-cta";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -113,10 +113,7 @@ export default async function CompatibilitySignPage({ params }: PageProps) {
         </div>
       </section>
 
-      <AppCta
-        title={`${name} burcundan insanlarla tanış`}
-        description="Astrova'da her burcun kendi odası var. Kendi burcunun odasına katıl, günlük analizini takip et."
-      />
+      <ReportCta signName={name} />
 
       <section className="pub-section">
         <h2 className="section-title">Diğer burçların uyum tabloları</h2>

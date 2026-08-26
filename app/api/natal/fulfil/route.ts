@@ -1,7 +1,6 @@
-import { verifyAdminApiAccess } from "@/lib/admin/guards";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { fulfilOrder, listOrdersAwaitingReport } from "@/lib/report/fulfil";
-import { isAuthorizedCronRequest } from "@/lib/social/cron-auth";
+import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
 
 // Writes and delivers the report for a paid order.
 //
@@ -18,10 +17,8 @@ import { isAuthorizedCronRequest } from "@/lib/social/cron-auth";
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  const isCron = isAuthorizedCronRequest(request);
-  const admin = isCron ? null : await verifyAdminApiAccess("admin");
-
-  if (!isCron && !admin) {
+  // Yonetim paneli kaldirildi; bu ucu tetikleyen tek sey zamanlanmis is.
+  if (!isAuthorizedCronRequest(request)) {
     return apiFailure("UNAUTHORIZED", "Yetkisiz erişim.", 401);
   }
 

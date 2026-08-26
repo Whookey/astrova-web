@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { findCity } from "@/lib/astrology/cities";
 import { buildNatalChart } from "@/lib/astrology/natal";
 import { publicSiteUrl } from "@/lib/config/env";

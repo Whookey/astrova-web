@@ -1,6 +1,6 @@
+import { ReportCta } from "@/components/public/report-cta";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppCta } from "@/components/public/app-cta";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -127,7 +127,7 @@ export default function CompatibilityHubPage() {
         </div>
       </section>
 
-      <AppCta />
+      <ReportCta />
 
       <FaqBlock faqs={faqs} />
 

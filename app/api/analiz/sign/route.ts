@@ -3,7 +3,7 @@ import { openaiApiKey } from "@/lib/config/env";
 import type { ZodiacDailyAnalysis, ZodiacSign } from "@/lib/domain/astrova";
 import { zodiacSigns } from "@/lib/domain/astrova";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getDateKey } from "@/lib/time/date-key";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 

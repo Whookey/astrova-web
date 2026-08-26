@@ -47,11 +47,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </nav>
 
           <div className="inline-actions inline-actions--tight">
-            <Link className="button--ghost" href="/kayit-ol">Uygulamaya Geç</Link>
+            <Link className="button--ghost" href="/dogum-haritasi">Haritamı Hesapla</Link>
             <PublicMobileMenu
               navItems={navItems}
-              appHref="/kayit-ol"
-              appLabel="Uygulamaya Geç"
+              appHref="/dogum-haritasi"
+              appLabel="Haritamı Hesapla"
             />
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <Link href="/dogum-haritasi">Doğum Haritası Hesaplama</Link>
               <Link href="/burc-hesaplama">Burç Hesaplama</Link>
               <Link href="/yukselen-burc-hesaplama">Yükselen Burç Hesaplama</Link>
-              <Link href="/kayit-ol">Ücretsiz Katıl</Link>
+              <Link href="/compatibility">Burç Uyumu</Link>
             </div>
           </div>
 

@@ -10,22 +10,10 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/"],
-        disallow: [
-          "/api/",
-          "/admin",
-          "/admin-error",
-          "/analiz",
-          "/gunluk-burcum",
-          "/bildirimler",
-          "/profil",
-          "/u/",
-          "/p/",
-          "/giris",
-          "/kayit-ol",
-          "/odalar",
-          "/burclar",
-          "/mesajlar",
-        ],
+        // Yalnizca hala var olan seyler. Uyelik ve topluluk mimarisi
+        // kaldirildi; olmayan bir yolu yasaklamak, tarayiciya o yolun var
+        // oldugunu soyleyen olu bir satirdan ibaret.
+        disallow: ["/api/", "/rapor/"],
       },
     ],
     sitemap: `${publicSiteUrl.replace(/\/$/, "")}/sitemap.xml`,

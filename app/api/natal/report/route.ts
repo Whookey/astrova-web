@@ -1,6 +1,6 @@
 import { describeDbError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { buildNatalChart } from "@/lib/astrology/natal";
 import { parseNatalRequest } from "@/lib/astrology/natal-request";
 import { emailVerificationEnabled, publicSiteUrl } from "@/lib/config/env";

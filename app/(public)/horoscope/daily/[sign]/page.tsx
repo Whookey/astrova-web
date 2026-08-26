@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { publicAdSlotArticle } from "@/lib/config/env";
-import { AppCta } from "@/components/public/app-cta";
 import { NewsletterSignup } from "@/components/public/newsletter-signup";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
@@ -148,10 +147,7 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
 
       <NewsletterSignup source="daily" zodiacSign={sign} />
 
-      <AppCta
-        title={`${name} burcunun detaylı analizini aç`}
-        description="Astrova hesabınla her sabah kendi burcuna özel derinlemesine analiz, burç odaları ve topluluk seni bekliyor."
-      />
+      
 
       <section className="pub-section">
         <h2 className="section-title">Diğer burçların bugünkü yorumu</h2>

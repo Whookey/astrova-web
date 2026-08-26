@@ -1,4 +1,4 @@
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isMissingColumnError, isMissingTableError } from "@/lib/api/db-errors";
 import { cronSecret } from "@/lib/config/env";
 

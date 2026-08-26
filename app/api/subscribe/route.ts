@@ -1,6 +1,6 @@
 import { describeDbError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
-import { createAdminSupabaseClient } from "@/lib/admin/client";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { emailVerificationEnabled } from "@/lib/config/env";
 import { renderWelcomeEmail, sendEmail } from "@/lib/email/resend";
 import { enforceRateLimit } from "@/lib/security/rate-limit";

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { publicAdSlotArticle } from "@/lib/config/env";
-import { AppCta } from "@/components/public/app-cta";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -125,10 +124,7 @@ export default async function CompatibilityPairPage({ params }: PageProps) {
 
       <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
 
-      <AppCta
-        title="İki burcun günlük enerjisini birlikte takip et"
-        description="Astrova'da kendi burcunun günlük analizini gör, burç odalarında aynı burçtan insanlarla tanış."
-      />
+      
 
       <section className="pub-section">
         <h2 className="section-title">{nameA} burcunun en uyumlu olduğu burçlar</h2>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppCta } from "@/components/public/app-cta";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -144,10 +143,7 @@ export default async function GuidePage({ params }: PageProps) {
         <p className="page-copy">{profile.moneySummary.tr}</p>
       </section>
 
-      <AppCta
-        title={`${name} burcunun günlük analizini kaçırma`}
-        description="Astrova hesabınla her sabah burcuna özel analiz al, burç odalarında toplulukla buluş."
-      />
+      
 
       <ReportCta signName={name} />
 

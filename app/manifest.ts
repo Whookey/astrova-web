@@ -25,23 +25,23 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
     ],
-    categories: ["social", "lifestyle", "entertainment"],
+    categories: ["lifestyle", "entertainment"],
     lang: "tr",
     shortcuts: [
       {
-        name: "Ana Sayfa",
-        url: "/",
-        description: "Topluluk akışına dön",
+        name: "Doğum Haritası",
+        url: "/dogum-haritasi",
+        description: "Haritanı ücretsiz hesapla",
       },
       {
-        name: "Günlük Burcum",
-        url: "/gunluk-burcum",
-        description: "Günlük burç yorumunu gör",
+        name: "Günlük Yorum",
+        url: "/horoscope",
+        description: "Burcunun günlük yorumunu gör",
       },
       {
-        name: "Mesajlar",
-        url: "/mesajlar",
-        description: "Doğrudan mesajlar",
+        name: "Burç Uyumu",
+        url: "/compatibility",
+        description: "İki burcun uyumuna bak",
       },
     ],
   };
