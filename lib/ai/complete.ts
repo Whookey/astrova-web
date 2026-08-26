@@ -33,6 +33,16 @@ export type CompletionRequest = {
    * for them.
    */
   tier?: "fast" | "quality";
+  /**
+   * Absolute epoch-ms after which no new model call may start.
+   *
+   * The caller usually knows something this module cannot: how much of the
+   * surrounding request budget is left. Without it a chain that walks three
+   * models twice will happily start a call it has no time to finish, and the
+   * platform kills the process mid-flight -- no result, no reason recorded,
+   * and from the outside an attempt that simply vanished.
+   */
+  deadline?: number;
 };
 
 export type CompletionResult =
@@ -285,6 +295,11 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
 
     for (const provider of providers) {
       for (const model of chain[provider]) {
+        // Refuse to start what cannot finish: a killed process records
+        // nothing, while a refusal here is a reason the caller can store.
+        if (req.deadline && Date.now() >= req.deadline) {
+          return { ok: false, reason: `${lastReason} (sure butcesi doldu)` };
+        }
         const controller = AbortSignal.timeout(req.timeoutMs ?? 45_000);
         try {
           const result =

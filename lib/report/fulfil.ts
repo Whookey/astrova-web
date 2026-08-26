@@ -15,7 +15,12 @@ import { renderReportPdf } from "./pdf";
 // report_generated_at before doing the expensive work, so the immediate trigger
 // and the periodic sweep cannot both bill a model call for the same customer.
 
-const MAX_ATTEMPTS = 3;
+// Yeniden deneme artik islevin icinde degil sipurgenin elinde: sipurge on
+// dakikada bir calisiyor, yani 12 hak yaklasik iki saatlik bir pencere
+// demek. Modelin gecici olarak 503 "overloaded" dondugu bir aralik bu
+// pencerede rahat kapaniyor; uc hak, ayni araliga denk gelirse siparisi
+// kalici failed birakiyordu.
+const MAX_ATTEMPTS = 12;
 
 const MONTHS_TR = [
   "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",

@@ -22,15 +22,24 @@ import {
 // about this chart, not by being long — padding is the fastest way to make
 // someone feel they overpaid.
 
-const MAX_ATTEMPTS = 3;
+// Tek deneme: 24 saniyede ikincisine yer yok. Dogrulayici bir hata
+// bulursa bu calisma basarisiz sayilir ve on dakika sonraki sipurge
+// bastan dener -- ayni yeniden deneme, sadece islevin icinde degil
+// disinda. Boylece hicbir deneme yarida oldurulmuyor.
+const MAX_ATTEMPTS = 1;
 // Bir model 60 saniye asili kalip 503 dondugu icin, sira calisan
 // modele gelmeden islev butcesi bitiyordu. 40s, calisan modelin
 // olculen 28 saniyesine rahat yetiyor ve cevap vermeyenin
 // harcayabilecegi sureyi sinirliyor.
-const REQUEST_TIMEOUT_MS = 40_000;
+const REQUEST_TIMEOUT_MS = 22_000;
 // Comfortably inside the route's maxDuration of 300s, leaving room for the
 // PDF and the email that still have to happen after this returns.
-const TOTAL_BUDGET_MS = 200_000;
+// Netlify'in senkron islev butcesi olculdu: /api/natal/fulfil dogrudan
+// cagrildiginda 31. saniyede 504 donuyor. Kod 200 saniyelik bir butce
+// varsayiyordu -- route'taki maxDuration = 300 bu platformda gecerli degil.
+// 24 saniye, saglikli bir flash cagrisinin (olculen 14-20s) sigdigi ve
+// islev oldurulmeden once sonucu yazabildigi araliktir.
+const TOTAL_BUDGET_MS = 24_000;
 
 export type ReportPlanetSection = { planet: PlanetKey; text: string };
 export type ReportAspectSection = { a: PlanetKey; b: PlanetKey; text: string };
@@ -300,6 +309,7 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
       maxTokens: 16_000,
       temperature: 0.75,
       timeoutMs: REQUEST_TIMEOUT_MS,
+      deadline,
       // Deliberately NOT tier: "quality", and the reason is timing rather than
       // money. Measured against this exact prompt, gemini-3.1-pro takes 36-51s
       // (most of it thinking tokens) where flash answers in ~15s, and this
