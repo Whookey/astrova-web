@@ -253,9 +253,9 @@ export function NatalReportOffer({ config, payload }: Props) {
         return;
       }
 
-      // Shown before leaving so the code survives the navigation: on the plain
-      // product link the buyer pastes it into the order note, and on either
-      // route it is what they quote if they need to ask about the order.
+      // Shown before leaving so the code survives the navigation: it is what
+      // opens /raporumu-bul if the mail never lands, and what the buyer quotes
+      // if they need to ask about the order.
       setReference(data.data?.referenceCode ?? null);
 
       if (nextCheckout?.action && nextCheckout.fields) {

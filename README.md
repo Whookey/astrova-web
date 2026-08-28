@@ -114,8 +114,12 @@ kanıtlar.
 - **Satış `NATAL_REPORT_CHECKOUT_URL` ile açılır**, teslimat `SHOPIER_OSB_KULLANICI` +
   `SHOPIER_OSB_SIFRE` ile. İkisi de boşsa sipariş alınır ama hiçbir şey onu `paid` yapmaz.
 - **Sipariş eşleştirmesi iki kademelidir:** önce sipariş notundaki referans kodu (birebir),
-  bulunamazsa alıcının e-postasıyla en yeni `pending` sipariş (tahmin). Kod bu yüzden ödeme
-  sayfasına geçmeden önce ayrı bir ekranda, kopyalama düğmesiyle gösterilir.
+  bulunamazsa alıcının e-postasıyla en yeni `pending` sipariş (tahmin). **Shopier ürün
+  sayfasında sipariş notu alanı yok** (28.08.2026), yani düz link yolunda pratikte ikinci
+  kademe çalışıyor: teslimat ekranı bu yüzden alıcıya kodu değil, hangi e-posta adresiyle
+  ödeme yapması gerektiğini söylüyor. Kod yine üretiliyor ve gösteriliyor — `/raporumu-bul`
+  onunla açılıyor ve destekte alıcı onu söylüyor. Ödeme API'si açıldığında kod
+  `platform_order_id` olarak gider ve birinci kademe gerçekten devreye girer.
 - **`SHOPIER_URUN_ID` boşsa hesaptaki her sipariş rapor doğurur.** Mağazada ikinci bir ürün
   varsa doldurulmalı.
 - **Panelin "test bildirimi" düğmesi** uca kadar gelir, `success` alır ve mail atmaz.
