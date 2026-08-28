@@ -6,9 +6,10 @@ import {
 } from "@/lib/payments/shopier-osb";
 import { claimPaidOrder } from "@/lib/orders/claim";
 import {
+  productForShopierIds,
+  shopierKnownProductIds,
   shopierOsbPassword,
   shopierOsbUsername,
-  shopierProductId,
 } from "@/lib/config/env";
 
 // Shopier Otomatik Sipariş Bildirimi (OSB).
@@ -113,9 +114,11 @@ export async function POST(request: Request) {
     return reply("sipariş numarası okunamadı", 400);
   }
 
-  // A shop that lists more than one product would otherwise deliver a natal
-  // report to whoever bought anything at all.
-  if (shopierProductId && !order.productIds.includes(shopierProductId)) {
+  // A shop that lists more than one product would otherwise deliver a report to
+  // whoever bought anything at all. Artık iki ürün var, yani filtre bir listeye
+  // karşı çalışıyor ve aynı okuma hangi ürünün satıldığını da söylüyor.
+  const product = productForShopierIds(order.productIds);
+  if (shopierKnownProductIds.length > 0 && product === null) {
     console.info("OSB different product, skipped", {
       scope: SCOPE,
       orderId: order.orderId,
@@ -128,6 +131,7 @@ export async function POST(request: Request) {
     referenceCode: order.referenceCode,
     email: order.email,
     paymentRef: order.orderId,
+    product,
     requestUrl: request.url,
     scope: SCOPE,
   });

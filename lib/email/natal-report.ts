@@ -195,9 +195,12 @@ export function renderOrderNotificationEmail(args: {
   sunSign: string;
   moonSign: string;
   risingSign: string | null;
+  /** İlişki raporu siparişlerinde ikinci kişi; doğum haritasında yok. */
+  partner?: { name: string; birthLabel: string; cityName: string } | null;
 }) {
   const rows: Array<[string, string]> = [
     ["Referans", args.referenceCode],
+    ["Ürün", args.partner ? "İLİŞKİ RAPORU" : "Doğum haritası"],
     ["E-posta", args.email],
     ["Doğum", `${args.birthLabel} · ${args.cityName}`],
     ["Saat", args.hasBirthTime ? "biliniyor" : "BİLİNMİYOR — yükselen ve evler yok"],
@@ -205,6 +208,13 @@ export function renderOrderNotificationEmail(args: {
     ["Ay", args.moonSign],
     ["Yükselen", args.risingSign ?? "—"],
   ];
+
+  if (args.partner) {
+    rows.push([
+      "İkinci kişi",
+      `${args.partner.name} — ${args.partner.birthLabel} · ${args.partner.cityName}`,
+    ]);
+  }
 
   const contentHtml = `
       <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#cfc9e6;">

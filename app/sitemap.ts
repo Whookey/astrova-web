@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/compatibility`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/zodiac`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/dogum-haritasi`, lastModified: now, changeFrequency: "monthly", priority: 0.95 },
+    { url: `${base}/iliski-raporu`, lastModified: now, changeFrequency: "monthly", priority: 0.95 },
     { url: `${base}/ornek-rapor`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${base}/burc-hesaplama`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
     { url: `${base}/yukselen-burc-hesaplama`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },

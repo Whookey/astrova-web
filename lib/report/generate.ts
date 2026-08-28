@@ -1,6 +1,7 @@
 import { planetNameTr } from "@/lib/astrology/natal";
 import type { PlanetKey } from "@/lib/astrology/ephemeris";
 import { aiConfigured, completeJson, isTransient } from "@/lib/ai/complete";
+import { parseJsonObject } from "@/lib/ai/json";
 import { renderFactSheet, type ChartFacts } from "./facts";
 import {
   checkForbiddenContent,
@@ -171,24 +172,6 @@ function buildUserPrompt(facts: ChartFacts, previousErrors: Violation[]): string
   return parts.join("\n");
 }
 
-function parseJson(text: string): Record<string, unknown> | null {
-  const clean = text
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-  try {
-    return JSON.parse(clean) as Record<string, unknown>;
-  } catch {
-    const match = clean.match(/\{[\s\S]*\}/);
-    if (!match) return null;
-    try {
-      return JSON.parse(match[0]) as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-  }
-}
-
 function shapeReport(
   raw: Record<string, unknown>,
   facts: ChartFacts,
@@ -337,7 +320,7 @@ export async function generateReport(facts: ChartFacts): Promise<GenerateResult>
     // so the failure is ours to own rather than something to retry later.
     reachedModel = true;
 
-    const raw = parseJson(completion.text);
+    const raw = parseJsonObject(completion.text);
     if (!raw) {
       // Bounded excerpt of both ends: a report that fails to parse is almost
       // always one that ran out of output budget mid-sentence, and the tail is

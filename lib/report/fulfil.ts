@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { isMissingColumnError } from "@/lib/api/db-errors";
 import { findCity } from "@/lib/astrology/cities";
 import { buildNatalChart } from "@/lib/astrology/natal";
 import { publicSiteUrl } from "@/lib/config/env";
@@ -8,12 +9,20 @@ import { buildChartFacts, type ChartFacts } from "./facts";
 import { renderReportEmail } from "./email";
 import { generateReport, type GeneratedReport } from "./generate";
 import { renderReportPdf } from "./pdf";
+import { buildSynastryFacts, type SynastryFacts } from "./synastry-facts";
+import { renderSynastryEmail } from "./synastry-email";
+import { generateSynastryReport, type SynastryReport } from "./synastry-generate";
+import { renderSynastryPdf } from "./synastry-pdf";
 
 // Turns a paid order into a delivered report, unattended.
 //
 // Safe to call more than once for the same order: it claims the row by writing
 // report_generated_at before doing the expensive work, so the immediate trigger
 // and the periodic sweep cannot both bill a model call for the same customer.
+//
+// Iki urun var ve ikisi de bu hattan geciyor. Farkli olan tek sey hangi olgu
+// sayfasinin hazirlandigi ve hangi sablonun cizildigi; odendi mi, kac kez
+// denendi mi, e-postasi gitti mi sorulari ikisinde de ayni sutunlarda duruyor.
 
 // Yeniden deneme artik islevin icinde degil sipurgenin elinde: sipurge bes
 // dakikada bir calisiyor, yani 12 hak yaklasik bir saatlik bir pencere
@@ -27,57 +36,257 @@ const MONTHS_TR = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
-type OrderRow = {
-  id: string;
-  reference_code: string;
-  email: string;
+const BASE_COLUMNS =
+  "id,reference_code,email,birth_date,birth_time,birth_city,has_birth_time,status,report_generated_at,report_attempts,access_token";
+
+// 20260828_synastry_orders.sql ile gelenler. Ayri tutuluyorlar cunku migration
+// calismadan once bu sutunlari isteyen bir select tum sorguyu hataya
+// dusuruyor -- yani yeni kod, eski veritabaninda calisan doğum haritasi
+// teslimatini da durduruyor. Eksik sutun bir teslimat kesintisi degil, yalnizca
+// ikinci urunun henuz olmamasi demek.
+const PRODUCT_COLUMNS =
+  "product,buyer_name,partner_name,partner_birth_date,partner_birth_time,partner_birth_city,partner_has_birth_time";
+
+type BirthFields = {
   birth_date: string;
   birth_time: string | null;
   birth_city: string;
   has_birth_time: boolean;
+};
+
+type OrderRow = BirthFields & {
+  id: string;
+  reference_code: string;
+  email: string;
   status: string;
   report_generated_at: string | null;
   report_attempts: number;
   access_token: string | null;
+  product?: string | null;
+  buyer_name?: string | null;
+  partner_name?: string | null;
+  partner_birth_date?: string | null;
+  partner_birth_time?: string | null;
+  partner_birth_city?: string | null;
+  partner_has_birth_time?: boolean | null;
 };
 
 export type FulfilResult =
   | { ok: true; orderId: string; skipped?: "already_delivered" | "not_paid" }
   | { ok: false; orderId: string; reason: string };
 
-function birthLabelOf(row: OrderRow) {
+type Db = NonNullable<ReturnType<typeof createAdminSupabaseClient>>;
+
+function birthLabelOf(row: BirthFields) {
   const [year, month, day] = row.birth_date.split("-").map(Number);
   const time = row.has_birth_time && row.birth_time ? `, ${row.birth_time.slice(0, 5)}` : "";
   return `${day} ${MONTHS_TR[month - 1]} ${year}${time}`;
 }
 
-export function factsForOrder(row: {
-  birth_date: string;
-  birth_time: string | null;
-  birth_city: string;
-  has_birth_time: boolean;
-}): ChartFacts {
+function chartOf(row: BirthFields) {
   const [year, month, day] = row.birth_date.split("-").map(Number);
   const [hour, minute] =
-    row.has_birth_time && row.birth_time
-      ? row.birth_time.split(":").map(Number)
-      : [12, 0];
+    row.has_birth_time && row.birth_time ? row.birth_time.split(":").map(Number) : [12, 0];
   const city = findCity(row.birth_city);
 
-  const chart = buildNatalChart({
-    year,
-    month,
-    day,
-    hour: hour ?? 12,
-    minute: minute ?? 0,
-    latitude: city.latitude,
-    longitude: city.longitude,
-    hasBirthTime: row.has_birth_time,
+  return {
+    city,
+    chart: buildNatalChart({
+      year,
+      month,
+      day,
+      hour: hour ?? 12,
+      minute: minute ?? 0,
+      latitude: city.latitude,
+      longitude: city.longitude,
+      hasBirthTime: row.has_birth_time,
+    }),
+  };
+}
+
+export function factsForOrder(row: BirthFields): ChartFacts {
+  const { chart, city } = chartOf(row);
+  return buildChartFacts(chart, { birthLabel: birthLabelOf(row), cityName: city.name });
+}
+
+/** True when the row carries a second person and can be read as a relationship order. */
+function isSynastryOrder(row: OrderRow): boolean {
+  return (
+    row.product === "synastry" &&
+    Boolean(row.partner_birth_date) &&
+    Boolean(row.partner_birth_city)
+  );
+}
+
+export function synastryFactsForOrder(row: OrderRow): SynastryFacts {
+  const partner: BirthFields = {
+    birth_date: row.partner_birth_date ?? row.birth_date,
+    birth_time: row.partner_birth_time ?? null,
+    birth_city: row.partner_birth_city ?? row.birth_city,
+    has_birth_time: row.partner_has_birth_time ?? false,
+  };
+
+  const first = chartOf(row);
+  const second = chartOf(partner);
+
+  return buildSynastryFacts({
+    a: {
+      // Siparis formunda ad zorunlu; yine de bos gelirse rapor "Birinci kisi"
+      // demeyi tercih ediyor -- ismi uydurmak, ismi soylememekten kotu.
+      name: (row.buyer_name ?? "").trim() || "Birinci kişi",
+      chart: first.chart,
+      birthLabel: birthLabelOf(row),
+      cityName: first.city.name,
+    },
+    b: {
+      name: (row.partner_name ?? "").trim() || "İkinci kişi",
+      chart: second.chart,
+      birthLabel: birthLabelOf(partner),
+      cityName: second.city.name,
+    },
+  });
+}
+
+/** Reads one order, falling back to the pre-synastry column list on an old database. */
+async function loadOrder(
+  db: Db,
+  orderId: string,
+  extra = "",
+): Promise<{ row: OrderRow | null; reason?: string }> {
+  const withProduct = await db
+    .from("natal_orders")
+    .select(`${BASE_COLUMNS},${PRODUCT_COLUMNS}${extra}`)
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!withProduct.error) {
+    return { row: (withProduct.data as OrderRow | null) ?? null };
+  }
+
+  if (!isMissingColumnError(withProduct.error)) {
+    return { row: null, reason: withProduct.error.message };
+  }
+
+  console.warn("fulfil: synastry columns missing, reading legacy shape", {
+    scope: "lib_report_fulfil",
+    hint: "20260828_synastry_orders.sql migration'ı çalıştırılmalı",
   });
 
-  return buildChartFacts(chart, {
-    birthLabel: birthLabelOf(row as OrderRow),
-    cityName: city.name,
+  const legacy = await db
+    .from("natal_orders")
+    .select(`${BASE_COLUMNS}${extra}`)
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (legacy.error) return { row: null, reason: legacy.error.message };
+  return { row: (legacy.data as OrderRow | null) ?? null };
+}
+
+/** Writes the failed attempt back and decides whether the order is finished for good. */
+async function recordFailure(
+  db: Db,
+  order: OrderRow,
+  failure: { reason: string; transient?: boolean },
+): Promise<FulfilResult> {
+  // A quota ceiling or an overloaded model is not a bad order, and it clears
+  // by itself — the free tier resets daily. Counting it against the attempts
+  // would let one busy afternoon mark a paid order 'failed' for good, so the
+  // claim is handed back and the sweep tries again later. Anything the model
+  // actually answered still costs an attempt.
+  const attempts = failure.transient ? order.report_attempts : order.report_attempts + 1;
+
+  await db
+    .from("natal_orders")
+    .update({
+      report_attempts: attempts,
+      report_error: failure.reason.slice(0, 400),
+      status: attempts >= MAX_ATTEMPTS ? "failed" : "paid",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  console.error("report generation failed", {
+    scope: "lib_report_fulfil",
+    orderId: order.id,
+    product: order.product ?? "natal",
+    attempts,
+    reason: failure.reason,
+  });
+  return { ok: false, orderId: order.id, reason: failure.reason };
+}
+
+type Rendered = {
+  subject: string;
+  html: string;
+  text: string;
+  filename: string;
+  pdf: () => Promise<Buffer>;
+};
+
+function renderNatal(
+  order: OrderRow,
+  report: GeneratedReport,
+  facts: ChartFacts,
+  reportUrl: string,
+): Rendered {
+  const { html, text } = renderReportEmail({
+    report,
+    facts,
+    reportUrl,
+    referenceCode: order.reference_code,
+  });
+  return {
+    subject: `Doğum haritası raporun — ${order.reference_code}`,
+    html,
+    text,
+    filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`,
+    pdf: () => renderReportPdf({ report, facts, referenceCode: order.reference_code }),
+  };
+}
+
+function renderSynastry(
+  order: OrderRow,
+  report: SynastryReport,
+  facts: SynastryFacts,
+  reportUrl: string,
+): Rendered {
+  const { html, text } = renderSynastryEmail({
+    report,
+    facts,
+    reportUrl,
+    referenceCode: order.reference_code,
+  });
+  return {
+    subject: `İlişki raporunuz — ${order.reference_code}`,
+    html,
+    text,
+    filename: `astrova-iliski-raporu-${order.reference_code}.pdf`,
+    pdf: () => renderSynastryPdf({ report, facts, referenceCode: order.reference_code }),
+  };
+}
+
+/** Draws the PDF, sends the mail. A PDF that fails to draw never stops the delivery. */
+async function send(order: OrderRow, rendered: Rendered) {
+  // The PDF is what was sold, but it is an attachment, not the delivery: the
+  // full report is in the message body too. If drawing the file fails the mail
+  // still goes out complete rather than not at all.
+  let pdf: Buffer | null = null;
+  try {
+    pdf = await rendered.pdf();
+  } catch (error) {
+    console.error("report pdf failed", {
+      scope: "lib_report_fulfil",
+      orderId: order.id,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+  }
+
+  return sendEmail({
+    to: order.email,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    attachments: pdf ? [{ filename: rendered.filename, content: pdf }] : undefined,
   });
 }
 
@@ -85,19 +294,10 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
   const db = createAdminSupabaseClient();
   if (!db) return { ok: false, orderId, reason: "supabase yapılandırılmamış" };
 
-  const { data, error } = await db
-    .from("natal_orders")
-    .select(
-      "id,reference_code,email,birth_date,birth_time,birth_city,has_birth_time,status,report_generated_at,report_attempts,access_token",
-    )
-    .eq("id", orderId)
-    .maybeSingle();
+  const { row, reason } = await loadOrder(db, orderId);
+  if (!row) return { ok: false, orderId, reason: reason ?? "sipariş bulunamadı" };
 
-  if (error || !data) {
-    return { ok: false, orderId, reason: error?.message ?? "sipariş bulunamadı" };
-  }
-
-  const order = data as OrderRow;
+  const order = row;
 
   if (order.status === "delivered" || order.report_generated_at) {
     return { ok: true, orderId, skipped: "already_delivered" };
@@ -121,73 +321,27 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
     return { ok: true, orderId, skipped: "already_delivered" };
   }
 
-  const facts = factsForOrder(order);
-  const generated = await generateReport(facts);
-
-  if (!generated.ok) {
-    // A quota ceiling or an overloaded model is not a bad order, and it clears
-    // by itself — the free tier resets daily. Counting it against the three
-    // attempts would let one busy afternoon mark a paid order 'failed' for
-    // good, so the claim is handed back and the sweep tries again later.
-    // Anything the model actually answered still costs an attempt.
-    const attempts = generated.transient ? order.report_attempts : order.report_attempts + 1;
-
-    await db
-      .from("natal_orders")
-      .update({
-        report_attempts: attempts,
-        report_error: generated.reason.slice(0, 400),
-        status: attempts >= MAX_ATTEMPTS ? "failed" : "paid",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", order.id);
-
-    console.error("report generation failed", {
-      scope: "lib_report_fulfil",
-      orderId: order.id,
-      attempts,
-      reason: generated.reason,
-    });
-    return { ok: false, orderId, reason: generated.reason };
-  }
-
   const accessToken = order.access_token ?? randomBytes(24).toString("hex");
   const reportUrl = `${publicSiteUrl.replace(/\/$/, "")}/rapor/${accessToken}`;
 
-  const { html, text } = renderReportEmail({
-    report: generated.report,
-    facts,
-    reportUrl,
-    referenceCode: order.reference_code,
-  });
+  let rendered: Rendered;
+  let stored: GeneratedReport | SynastryReport;
 
-  // The PDF is what was sold, but it is an attachment, not the delivery: the
-  // full report is in the message body too. If drawing the file fails the mail
-  // still goes out complete rather than not at all.
-  let pdf: Buffer | null = null;
-  try {
-    pdf = await renderReportPdf({
-      report: generated.report,
-      facts,
-      referenceCode: order.reference_code,
-    });
-  } catch (error) {
-    console.error("report pdf failed", {
-      scope: "lib_report_fulfil",
-      orderId: order.id,
-      error: error instanceof Error ? error.message : "unknown_error",
-    });
+  if (isSynastryOrder(order)) {
+    const facts = synastryFactsForOrder(order);
+    const generated = await generateSynastryReport(facts);
+    if (!generated.ok) return recordFailure(db, order, generated);
+    stored = generated.report;
+    rendered = renderSynastry(order, generated.report, facts, reportUrl);
+  } else {
+    const facts = factsForOrder(order);
+    const generated = await generateReport(facts);
+    if (!generated.ok) return recordFailure(db, order, generated);
+    stored = generated.report;
+    rendered = renderNatal(order, generated.report, facts, reportUrl);
   }
 
-  const sent = await sendEmail({
-    to: order.email,
-    subject: `Doğum haritası raporun — ${order.reference_code}`,
-    html,
-    text,
-    attachments: pdf
-      ? [{ filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`, content: pdf }]
-      : undefined,
-  });
+  const sent = await send(order, rendered);
 
   // The report is stored whether or not the mail lands. It cost a model call and
   // the customer can still reach it by link; losing it to a transient SMTP
@@ -195,8 +349,8 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
   const update = await db
     .from("natal_orders")
     .update({
-      report_json: generated.report as unknown as Record<string, unknown>,
-      report_model: generated.report.model,
+      report_json: stored as unknown as Record<string, unknown>,
+      report_model: stored.model,
       report_generated_at: new Date().toISOString(),
       report_error: sent.ok ? null : `rapor üretildi ama e-posta gönderilemedi (${sent.reason})`,
       access_token: accessToken,
@@ -241,20 +395,11 @@ export async function redeliverOrder(orderId: string): Promise<FulfilResult> {
   const db = createAdminSupabaseClient();
   if (!db) return { ok: false, orderId, reason: "supabase yapılandırılmamış" };
 
-  const { data, error } = await db
-    .from("natal_orders")
-    .select(
-      "id,reference_code,email,birth_date,birth_time,birth_city,has_birth_time,status,report_json,report_attempts,access_token,delivered_at",
-    )
-    .eq("id", orderId)
-    .maybeSingle();
+  const { row, reason } = await loadOrder(db, orderId, ",report_json,delivered_at");
+  if (!row) return { ok: false, orderId, reason: reason ?? "sipariş bulunamadı" };
 
-  if (error || !data) {
-    return { ok: false, orderId, reason: error?.message ?? "sipariş bulunamadı" };
-  }
-
-  const order = data as OrderRow & {
-    report_json: GeneratedReport | null;
+  const order = row as OrderRow & {
+    report_json: GeneratedReport | SynastryReport | null;
     delivered_at: string | null;
   };
 
@@ -279,38 +424,19 @@ export async function redeliverOrder(orderId: string): Promise<FulfilResult> {
     return { ok: true, orderId, skipped: "already_delivered" };
   }
 
-  const facts = factsForOrder(order);
-  const report = order.report_json;
   const accessToken = order.access_token ?? randomBytes(24).toString("hex");
   const reportUrl = `${publicSiteUrl.replace(/\/$/, "")}/rapor/${accessToken}`;
 
-  const { html, text } = renderReportEmail({
-    report,
-    facts,
-    reportUrl,
-    referenceCode: order.reference_code,
-  });
+  const rendered = isSynastryOrder(order)
+    ? renderSynastry(
+        order,
+        order.report_json as SynastryReport,
+        synastryFactsForOrder(order),
+        reportUrl,
+      )
+    : renderNatal(order, order.report_json as GeneratedReport, factsForOrder(order), reportUrl);
 
-  let pdf: Buffer | null = null;
-  try {
-    pdf = await renderReportPdf({ report, facts, referenceCode: order.reference_code });
-  } catch (pdfError) {
-    console.error("report pdf failed on redelivery", {
-      scope: "lib_report_fulfil",
-      orderId: order.id,
-      error: pdfError instanceof Error ? pdfError.message : "unknown_error",
-    });
-  }
-
-  const sent = await sendEmail({
-    to: order.email,
-    subject: `Doğum haritası raporun — ${order.reference_code}`,
-    html,
-    text,
-    attachments: pdf
-      ? [{ filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`, content: pdf }]
-      : undefined,
-  });
+  const sent = await send(order, rendered);
 
   await db
     .from("natal_orders")

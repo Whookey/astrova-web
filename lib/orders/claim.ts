@@ -21,15 +21,22 @@ const SELECTION = "id,status,reference_code,email";
 /**
  * Finds the order a payment belongs to.
  *
- * Two tiers, and the second one is not optional. The reference code is exact —
- * it was minted when the birth data was stored and travels through checkout —
- * but a buyer who reached the Shopier product page from anywhere else carries
- * no code at all, and their payment would otherwise sit unmatched forever. So
- * the email is the fallback, matched against the newest order still waiting for
- * payment.
+ * Three tiers now, and only the first is exact. The reference code was minted
+ * when the birth data was stored and travels through checkout — but a buyer who
+ * reached the Shopier product page from anywhere else carries no code at all,
+ * and their payment would otherwise sit unmatched forever. So the email is the
+ * fallback, matched against the newest order still waiting for payment.
  *
- * The fallback is a guess, and it is worth naming what it can get wrong: two
- * people sharing an inbox, or one person ordering twice without paying the
+ * İkinci ürün bu fallback'i tek başına yetersiz bıraktı: aynı adresin hem doğum
+ * haritası hem ilişki raporu için bekleyen siparişi olabilir ve "en yenisi"
+ * yanlış olanı seçebilir. Ödeme bildirimi Shopier'in ürün numarasını taşıyorsa
+ * hangi ürünün satıldığı biliniyor demektir, o yüzden önce ürünü eşleşen
+ * bekleyen sipariş aranıyor. Ürün bilinmiyorsa ya da o üründe bekleyen sipariş
+ * yoksa eski davranışa dönülüyor — gerçek bir ödemeyi eşleştirmemektense
+ * tahmin etmek yeğdir.
+ *
+ * The fallback is still a guess, and it is worth naming what it can get wrong:
+ * two people sharing an inbox, or one person ordering twice without paying the
  * first time, and the older chart is the one that stays pending. That is the
  * price of selling through a plain product link, and it is why the reference
  * code is shown to the buyer at checkout.
@@ -38,6 +45,7 @@ async function findOrder(
   db: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
   referenceCode: string | null,
   email: string,
+  product: "natal" | "synastry" | null,
 ): Promise<{ order: Matched | null; tableMissing: boolean }> {
   if (referenceCode) {
     const { data, error } = await db
@@ -50,19 +58,41 @@ async function findOrder(
     if (data) return { order: data as Matched, tableMissing: false };
   }
 
-  if (email) {
+  if (!email) return { order: null, tableMissing: false };
+
+  if (product) {
     const { data, error } = await db
       .from("natal_orders")
       .select(SELECTION)
       .eq("email", email)
       .eq("status", "pending")
+      .eq("product", product)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (error && isMissingTableError(error)) return { order: null, tableMissing: true };
+    // Sütun henüz yoksa (migration çalışmadan önce) tek ürün var demektir ve
+    // aşağıdaki ürünsüz sorgu zaten doğru cevabı verir.
+    if (error && !isMissingColumnError(error)) {
+      console.warn("payment notification: product-scoped lookup failed", {
+        error: error.message,
+      });
+    }
     if (data) return { order: data as Matched, tableMissing: false };
   }
+
+  const { data, error } = await db
+    .from("natal_orders")
+    .select(SELECTION)
+    .eq("email", email)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error && isMissingTableError(error)) return { order: null, tableMissing: true };
+  if (data) return { order: data as Matched, tableMissing: false };
 
   return { order: null, tableMissing: false };
 }
@@ -125,6 +155,8 @@ export type ClaimInput = {
   email: string;
   /** The provider's own order or payment id, for reconciliation. */
   paymentRef: string;
+  /** Hangi ürün satıldı — Shopier'in ürün numarasından çözülebildiyse. */
+  product?: "natal" | "synastry" | null;
   /** Any absolute URL on this deployment; used to reach the fulfil route. */
   requestUrl: string;
   /** Which door this came through, for log lines that can be told apart. */
@@ -143,6 +175,7 @@ export async function claimPaidOrder({
   referenceCode,
   email,
   paymentRef,
+  product = null,
   requestUrl,
   scope,
 }: ClaimInput): Promise<ClaimOutcome> {
@@ -159,7 +192,7 @@ export async function claimPaidOrder({
     return "already";
   }
 
-  const { order, tableMissing } = await findOrder(db, referenceCode, email);
+  const { order, tableMissing } = await findOrder(db, referenceCode, email, product);
   if (tableMissing) {
     console.error("payment notification: natal_orders table missing", {
       scope,

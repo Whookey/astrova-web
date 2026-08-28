@@ -20,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // genuinely differentiated tool, so it leads.
 const navItems = [
   { href: "/dogum-haritasi", label: "Doğum Haritası" },
+  { href: "/iliski-raporu", label: "İlişki Raporu" },
   { href: "/horoscope", label: "Günlük Yorum" },
   { href: "/compatibility", label: "Burç Uyumu" },
   { href: "/yukselen-burc-hesaplama", label: "Yükselen Burç" },
@@ -91,6 +92,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <p className="public-footer__col-title">Araçlar</p>
             <div className="public-footer__links">
               <Link href="/dogum-haritasi">Doğum Haritası Hesaplama</Link>
+              <Link href="/iliski-raporu">Burç Uyumu Hesaplama</Link>
               <Link href="/burc-hesaplama">Burç Hesaplama</Link>
               <Link href="/yukselen-burc-hesaplama">Yükselen Burç Hesaplama</Link>
               <Link href="/ornek-rapor">Örnek Rapor</Link>

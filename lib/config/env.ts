@@ -232,6 +232,38 @@ export const natalReportEnabled =
   natalReportCheckoutUrl.length > 0 || shopierPaymentApiEnabled;
 
 // ---------------------------------------------------------------------------
+// Paid relationship (synastry) report
+//
+// İkinci ürün, aynı ödeme modeli. Tek dikkat edilecek yer fiyatın kendi
+// bağlantısına bağlı olması: doğum haritası bağlantısına düşülseydi alıcı
+// ilişki raporu için doğum haritası fiyatını öderdi ve bunu hiçbir yer
+// söylemezdi. Bu yüzden geri düşüş yok — kendi ürün bağlantısı yoksa ürün
+// satışta değil, ücretsiz hesaplayıcı yine de çalışıyor.
+// ---------------------------------------------------------------------------
+
+export const synastryReportCheckoutUrl =
+  process.env.SYNASTRY_REPORT_CHECKOUT_URL?.trim() ?? "";
+
+const rawSynastryReportPrice = process.env.SYNASTRY_REPORT_PRICE?.trim() || "349";
+
+export const synastryReportPriceAmount = (() => {
+  const parsed = Number(rawSynastryReportPrice.replace(",", "."));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+})();
+
+export const synastryReportPrice =
+  synastryReportPriceAmount === null
+    ? rawSynastryReportPrice
+    : new Intl.NumberFormat("tr-TR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(synastryReportPriceAmount);
+
+export const synastryReportEnabled =
+  synastryReportCheckoutUrl.length > 0 ||
+  (shopierPaymentApiEnabled && synastryReportPriceAmount !== null);
+
+// ---------------------------------------------------------------------------
 // Shopier Otomatik Sipariş Bildirimi (OSB)
 //
 // The delivery half of selling through the plain product link, and the only
@@ -264,6 +296,33 @@ export const shopierOsbPassword = process.env.SHOPIER_OSB_SIFRE?.trim() ?? "";
  * id is only knowable after the first real notification shows it in the log.
  */
 export const shopierProductId = process.env.SHOPIER_URUN_ID?.trim() ?? "";
+
+/** Aynı şeyin ilişki raporu karşılığı. */
+export const shopierSynastryProductId =
+  process.env.SHOPIER_SINASTRI_URUN_ID?.trim() ?? "";
+
+/**
+ * Bildirimdeki ürün numarasından hangi ürünün satıldığını çıkarır.
+ *
+ * İki ürün olduğu anda ürün numarası yalnızca bir filtre değil, bir eşleştirme
+ * anahtarı: sipariş numarası taşımayan bir ödeme e-postayla eşleşiyor ve aynı
+ * adresin iki farklı üründe bekleyen siparişi olabilir. Numara biliniyorsa
+ * hangi siparişin ödendiği tahmin edilmiyor, okunuyor.
+ *
+ * Numara tanınmıyorsa null döner ve çağıran taraf eski davranışa — en yeni
+ * bekleyen sipariş — geri düşer; tanımadığı bir numara yüzünden gerçek bir
+ * ödemeyi düşürmek, yanlış raporu göndermekten de kötüdür.
+ */
+export function productForShopierIds(ids: readonly string[]): "natal" | "synastry" | null {
+  if (shopierSynastryProductId && ids.includes(shopierSynastryProductId)) return "synastry";
+  if (shopierProductId && ids.includes(shopierProductId)) return "natal";
+  return null;
+}
+
+/** Bu hesapta tanınan tüm ürün numaraları. Boşsa filtre uygulanmaz. */
+export const shopierKnownProductIds = [shopierProductId, shopierSynastryProductId].filter(
+  (id) => id.length > 0,
+);
 
 export const shopierOsbEnabled =
   shopierOsbUsername.length > 0 && shopierOsbPassword.length > 0;

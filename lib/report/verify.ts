@@ -57,10 +57,20 @@ type Token = {
  * Matches a Turkish proper noun plus whatever case suffix follows it —
  * "İkizler", "İkizler'de", "İkizlerde", "Boğa'nın" all resolve to the base name.
  * Trailing letters are capped so the pattern cannot swallow the next word.
+ *
+ * Kesme işaretsiz kuyruk üç harfle sınırlı, kesmeliyse altı. Sebebi ölçüldü:
+ * altı harfe kadar serbest bırakıldığında "Ay" kalıbı "Ayrıca" ve "Ayşe" gibi
+ * kelimelerin içinde eşleşiyor ve doğrulayıcı olmayan bir gezegen iddiası
+ * uyduruyor — sonucu, kusursuz bir raporun reddedilip parasını ödemiş
+ * müşterinin bir süpürge daha beklemesi. Gerçek bir ek zaten kesmeyle
+ * yazılıyor ("Ay'ın", "Ay'ı"), o dal geniş kaldı.
  */
-function properNounPattern(name: string) {
+export function properNounPattern(name: string) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![\\p{L}])${escaped}(?:['’]?\\p{L}{0,6})?(?![\\p{L}])`, "gu");
+  return new RegExp(
+    `(?<![\\p{L}])${escaped}(?:['’]\\p{L}{0,6}|\\p{L}{0,3})?(?![\\p{L}])`,
+    "gu",
+  );
 }
 
 const PLANET_KEYS: PlanetKey[] = [

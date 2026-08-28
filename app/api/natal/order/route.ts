@@ -3,7 +3,11 @@ import { describeDbError, isMissingColumnError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { buildNatalChart } from "@/lib/astrology/natal";
-import { parseNatalRequest } from "@/lib/astrology/natal-request";
+import {
+  parseNatalRequest,
+  parsePartnerRequest,
+  type ParsedBirth,
+} from "@/lib/astrology/natal-request";
 import {
   emailVerificationEnabled,
   natalReportCheckoutUrl,
@@ -16,6 +20,9 @@ import {
   shopierCallbackUrl,
   shopierPaymentApiEnabled,
   shopierWebsiteIndex,
+  synastryReportCheckoutUrl,
+  synastryReportEnabled,
+  synastryReportPriceAmount,
 } from "@/lib/config/env";
 import { signNameTr } from "@/lib/content/astro-basics";
 import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
@@ -23,7 +30,7 @@ import { sendEmail } from "@/lib/email/resend";
 import { buildShopierCheckout, splitFullName } from "@/lib/payments/shopier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 
-// Records an intent to buy the detailed report and hands back a reference code.
+// Records an intent to buy a paid report and hands back a reference code.
 //
 // Checkout itself happens on the provider's site. What the provider cannot tell
 // us is whose chart was bought — its notification carries an amount and an
@@ -33,6 +40,11 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 // The row is written before payment deliberately: pending rows that never
 // become paid are abandoned checkouts, and that number is the difference
 // between "nobody wants this" and "the checkout is broken".
+//
+// İki ürün var: doğum haritası raporu ve ilişki raporu. Ayrı bir uç nokta
+// açılmadı çünkü hız sınırı, referans kodu üretimi, satıcı bildirimi ve ödeme
+// formunun imzalanması ikisinde de birebir aynı; ayrılan tek şey kaç kişinin
+// doğum verisinin doğrulandığı ve hangi fiyatın yazıldığı.
 
 // No 0/O/1/I/5/S: the code gets read aloud and retyped.
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRTUVWXYZ2346789";
@@ -43,6 +55,22 @@ function generateReferenceCode() {
     body += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   }
   return `AST-${body}`;
+}
+
+/**
+ * İki ad birbirinden ayırt edilebiliyor mu.
+ *
+ * Rapor her cümlede kimin gezegeninden söz ettiğini yazmak zorunda ve
+ * doğrulayıcı da bunu isimden okuyor. İki kişi aynı adı taşıyorsa — ya da biri
+ * diğerinin içinde geçiyorsa ("Ali" / "Ali Can") — hiçbir cümlenin sahibi
+ * çözülemez ve denetim sessizce kapanır. Satıştan önce sormak, teslim edilmiş
+ * bir raporu denetimsiz bırakmaktan iyidir.
+ */
+function namesAreDistinct(a: string, b: string) {
+  const left = a.trim().toLocaleLowerCase("tr");
+  const right = b.trim().toLocaleLowerCase("tr");
+  if (left.length < 2 || right.length < 2) return false;
+  return left !== right && !left.includes(right) && !right.includes(left);
 }
 
 export async function POST(request: Request) {
@@ -56,10 +84,6 @@ export async function POST(request: Request) {
     return apiFailure("RATE_LIMITED", "Çok fazla deneme yaptın. Birazdan tekrar dene.", 429);
   }
 
-  if (!natalReportEnabled) {
-    return apiFailure("NOT_FOR_SALE", "Detaylı rapor şu anda satışta değil.", 503);
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -67,17 +91,65 @@ export async function POST(request: Request) {
     return apiFailure("INVALID_BODY", "İstek okunamadı.", 400);
   }
 
+  const rawBody = body as Record<string, unknown>;
+  const product = String(rawBody.product ?? "natal") === "synastry" ? "synastry" : "natal";
+  const isSynastry = product === "synastry";
+
+  if (isSynastry ? !synastryReportEnabled : !natalReportEnabled) {
+    return apiFailure(
+      "NOT_FOR_SALE",
+      isSynastry ? "İlişki raporu şu anda satışta değil." : "Detaylı rapor şu anda satışta değil.",
+      503,
+    );
+  }
+
   const parsed = parseNatalRequest(body);
   if (!parsed.ok) {
     return apiFailure("INVALID_INPUT", parsed.message, 400);
+  }
+
+  const input = parsed.value;
+
+  // Shopier rejects a payment form with no buyer name, so this is required
+  // whenever checkout goes through the API. It is not busywork: the report is
+  // written about this person and reads wrong when it never says who.
+  //
+  // İlişki raporunda ad her koşulda zorunlu, ödeme yolu ne olursa olsun: rapor
+  // iki kişiyi birbirinden ancak isimle ayırabiliyor.
+  const buyerName = String(rawBody.buyerName ?? "").trim().slice(0, 80);
+  const buyerPhone = String(rawBody.buyerPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+
+  if ((shopierPaymentApiEnabled || isSynastry) && buyerName.length < 2) {
+    return apiFailure("INVALID_INPUT", "Adını ve soyadını gir.", 400);
+  }
+
+  let partner: ParsedBirth | null = null;
+  let partnerName = "";
+
+  if (isSynastry) {
+    const parsedPartner = parsePartnerRequest(body);
+    if (!parsedPartner.ok) {
+      return apiFailure("INVALID_INPUT", parsedPartner.message, 400);
+    }
+    partner = parsedPartner.value;
+
+    partnerName = String(rawBody.partnerName ?? "").trim().slice(0, 80);
+    if (partnerName.length < 2) {
+      return apiFailure("INVALID_INPUT", "İkinci kişinin adını gir.", 400);
+    }
+    if (!namesAreDistinct(buyerName, partnerName)) {
+      return apiFailure(
+        "INVALID_INPUT",
+        "İki kişiye birbirinden farklı isim gir; rapor kimin ne olduğunu ayırt edebilmeli.",
+        400,
+      );
+    }
   }
 
   const admin = createAdminSupabaseClient();
   if (!admin) {
     return apiFailure("SERVICE_UNAVAILABLE", "Servis şu anda kullanılamıyor.", 503);
   }
-
-  const input = parsed.value;
 
   // An unrecognised city silently becomes İstanbul — the right call for the
   // free chart, where a 400 on a <select> the visitor cannot mistype would be
@@ -89,24 +161,13 @@ export async function POST(request: Request) {
   // would turn a stale cached page into lost revenue. But the mismatch is
   // recorded, so a city list that drifts out of step with a deployed client
   // shows up as a log line instead of as quiet refunds.
-  const submittedCity = String((body as { cityName?: unknown }).cityName ?? "").trim();
+  const submittedCity = String(rawBody.cityName ?? "").trim();
   if (submittedCity && submittedCity !== input.city.name) {
     console.warn("natal order: city name did not resolve", {
       scope: "api_natal_order",
       submitted: submittedCity,
       usedInstead: input.city.name,
     });
-  }
-
-  // Shopier rejects a payment form with no buyer name, so this is required
-  // whenever checkout goes through the API. It is not busywork: the report is
-  // written about this person and reads wrong when it never says who.
-  const rawBody = body as Record<string, unknown>;
-  const buyerName = String(rawBody.buyerName ?? "").trim().slice(0, 80);
-  const buyerPhone = String(rawBody.buyerPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20);
-
-  if (shopierPaymentApiEnabled && buyerName.length < 2) {
-    return apiFailure("INVALID_INPUT", "Adını ve soyadını gir.", 400);
   }
 
   const chart = buildNatalChart({
@@ -123,6 +184,8 @@ export async function POST(request: Request) {
   const sunSign = signNameTr[chart.planets[0].sign];
   const moonSign = signNameTr[chart.planets[1].sign];
   const risingSign = input.hasBirthTime ? signNameTr[chart.ascendant.sign] : null;
+
+  const priceAmount = isSynastry ? synastryReportPriceAmount : natalReportPriceAmount;
 
   // Retry on the unique constraint rather than trusting 30^6 to never collide.
   let referenceCode = "";
@@ -142,8 +205,21 @@ export async function POST(request: Request) {
       sun_sign: sunSign,
       moon_sign: moonSign,
       rising_sign: risingSign,
-      amount: natalReportPriceAmount,
+      amount: priceAmount,
       currency: natalReportCurrency,
+      // Doğum haritasında hiç gönderilmiyor: sütun yoksa varsayılan 'natal'
+      // zaten doğru cevap ve migration'ı çalışmamış bir veritabanında sipariş
+      // almaya devam ediliyor.
+      ...(isSynastry
+        ? {
+            product: "synastry",
+            partner_name: partnerName,
+            partner_birth_date: partner!.birthDate,
+            partner_birth_time: partner!.birthTime,
+            partner_birth_city: partner!.city.name,
+            partner_has_birth_time: partner!.hasBirthTime,
+          }
+        : {}),
       ...(withBuyerColumns
         ? { buyer_name: buyerName || null, buyer_phone: buyerPhone || null }
         : {}),
@@ -154,22 +230,37 @@ export async function POST(request: Request) {
       break;
     }
 
-    // Code deployed ahead of 20260822_natal_order_buyer.sql. Losing the buyer's
-    // name is worth strictly less than losing the sale, so the row is written
-    // without it and the deploy is not a checkout outage.
-    if (withBuyerColumns && isMissingColumnError(error)) {
-      console.warn("natal order: buyer columns missing, inserting without them", {
-        scope: "api_natal_order",
-        hint: "20260822_natal_order_buyer.sql migration'ı çalıştırılmalı",
-      });
-      withBuyerColumns = false;
-      continue;
+    if (isMissingColumnError(error)) {
+      // İlişki raporunda kolon eksikse ikinci kişinin verisi hiçbir yere
+      // yazılamaz demektir — ve o veri olmadan rapor yazılamaz. Siparişi yine
+      // de almak, alıcıdan asla teslim edilemeyecek bir şeyin parasını almak
+      // olurdu; bu yüzden burada satış durur.
+      if (isSynastry) {
+        console.error("synastry order: partner columns missing", {
+          scope: "api_natal_order",
+          hint: "20260828_synastry_orders.sql migration'ı çalıştırılmalı",
+        });
+        return apiFailure("NOT_FOR_SALE", "İlişki raporu şu anda satışta değil.", 503);
+      }
+
+      // Code deployed ahead of 20260822_natal_order_buyer.sql. Losing the
+      // buyer's name is worth strictly less than losing the sale, so the row is
+      // written without it and the deploy is not a checkout outage.
+      if (withBuyerColumns) {
+        console.warn("natal order: buyer columns missing, inserting without them", {
+          scope: "api_natal_order",
+          hint: "20260822_natal_order_buyer.sql migration'ı çalıştırılmalı",
+        });
+        withBuyerColumns = false;
+        continue;
+      }
     }
 
     // 23505 = unique violation on reference_code; anything else is fatal.
     if (error.code !== "23505") {
       console.error("natal order insert failed", {
         scope: "api_natal_order",
+        product,
         error: describeDbError(error, "20260817_natal_orders.sql"),
       });
       return apiFailure("ORDER_FAILED", "Sipariş kaydı oluşturulamadı. Birazdan tekrar dene.", 503);
@@ -192,10 +283,17 @@ export async function POST(request: Request) {
       sunSign,
       moonSign,
       risingSign,
+      partner: partner
+        ? {
+            name: partnerName,
+            birthLabel: partner.birthLabel,
+            cityName: partner.city.name,
+          }
+        : null,
     });
     void sendEmail({
       to: orderNotifyEmail,
-      subject: `Yeni rapor siparişi — ${referenceCode}`,
+      subject: `${isSynastry ? "Yeni ilişki raporu siparişi" : "Yeni rapor siparişi"} — ${referenceCode}`,
       html,
       text,
     }).catch(() => {});
@@ -212,15 +310,17 @@ export async function POST(request: Request) {
   // as a redirect, because the fields are signed as a set — a GET could not
   // carry them without putting the signature in a URL, where it would end up in
   // history, logs and referrer headers.
-  if (shopierPaymentApiEnabled && natalReportPriceAmount !== null) {
+  if (shopierPaymentApiEnabled && priceAmount !== null) {
     const { name, surname } = splitFullName(buyerName);
     const checkout = buildShopierCheckout({
       apiKey: shopierApiKey,
       apiSecret: shopierApiSecret,
       websiteIndex: shopierWebsiteIndex,
       platformOrderId: referenceCode,
-      productName: "Astrova — Detaylı Doğum Haritası Raporu (PDF)",
-      amount: natalReportPriceAmount,
+      productName: isSynastry
+        ? "Astrova — İlişki Raporu (PDF)"
+        : "Astrova — Detaylı Doğum Haritası Raporu (PDF)",
+      amount: priceAmount,
       currency: natalReportCurrency,
       buyerName: name,
       buyerSurname: surname,
@@ -242,7 +342,7 @@ export async function POST(request: Request) {
   // handoff screen tells them which address to pay with rather than asking them
   // to carry a code they have nowhere to put. The code is still minted and
   // shown: it is the key to /raporumu-bul and the thing they quote in support.
-  const checkout = new URL(natalReportCheckoutUrl);
+  const checkout = new URL(isSynastry ? synastryReportCheckoutUrl : natalReportCheckoutUrl);
   checkout.searchParams.set("ref", referenceCode);
 
   return apiSuccess({
