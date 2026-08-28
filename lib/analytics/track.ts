@@ -23,7 +23,11 @@ type EventName =
   | "chart_viewed"
   | "premium_cta_clicked"
   | "checkout_clicked"
-  | "purchase_success";
+  | "purchase_success"
+  // E-posta listesi sitenin Google'a ve Shopier'e bagli olmayan tek varligi;
+  // hangi sayfanin abone getirdigi olculemedigi surece nereye yatirim
+  // yapilacagi da bilinemiyor.
+  | "newsletter_signup";
 
 /** Yalnizca kategorik/sayisal alanlar — serbest metin bilerek yok. */
 type EventParams = {

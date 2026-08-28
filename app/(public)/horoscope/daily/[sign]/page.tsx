@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { publicAdSlotArticle } from "@/lib/config/env";
 import { NewsletterSignup } from "@/components/public/newsletter-signup";
+import { ToolLinks } from "@/components/public/tool-links";
 import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -201,6 +202,8 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
           publisher: { "@type": "Organization", name: "Astrova" },
         }}
       />
+      <ToolLinks />
+
     </div>
   );
 }

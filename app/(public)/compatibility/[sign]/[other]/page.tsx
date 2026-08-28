@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { publicAdSlotArticle } from "@/lib/config/env";
 import { FaqBlock } from "@/components/public/faq-block";
+import { ToolLinks } from "@/components/public/tool-links";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import {
@@ -182,6 +183,8 @@ export default async function CompatibilityPairPage({ params }: PageProps) {
           publisher: { "@type": "Organization", name: "Astrova" },
         }}
       />
+      <ToolLinks />
+
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqBlock } from "@/components/public/faq-block";
+import { NewsletterSignup } from "@/components/public/newsletter-signup";
+import { ToolLinks } from "@/components/public/tool-links";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import {
@@ -192,6 +194,10 @@ export default async function GuidePage({ params }: PageProps) {
           publisher: { "@type": "Organization", name: "Astrova" },
         }}
       />
+      <NewsletterSignup source="guides" />
+
+      <ToolLinks />
+
     </div>
   );
 }

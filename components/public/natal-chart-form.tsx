@@ -16,6 +16,7 @@ import { buildNatalReading } from "@/lib/content/natal-interpretation";
 import { NatalWheel } from "./natal-wheel";
 import { track } from "@/lib/analytics/track";
 import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
+import { SaveChartCard } from "./save-chart-card";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
 // pure arithmetic, so a round trip would only add latency: the result appears
@@ -395,6 +396,27 @@ export function NatalChartForm({ paidReport }: Props) {
                 2. ev olacak şekilde ilerler.
               </p>
             </section>
+          ) : null}
+
+          {/* Adres formda istendi ama orada henüz hiçbir şey olmamıştı: ziyaretçi
+              haritasını görmemişti. Aynı soru sonucun altında somut bir şeyin
+              karşılığı oluyor — ekrandaki bu harita, bu adrese. Adresini zaten
+              yazmış olana tekrar sorulmuyor. */}
+          {delivery === "idle" ? (
+            <SaveChartCard
+              source="natal"
+              zodiacSign={chart.planets[0].sign}
+              onSend={async (address) => {
+                setEmail(address);
+                await deliverByEmail({
+                  email: address,
+                  birthDate,
+                  birthTime: timeUnknown ? "" : birthTime,
+                  cityName: findCity(cityName).name,
+                  hasBirthTime: !timeUnknown,
+                });
+              }}
+            />
           ) : null}
 
           <NatalReportOffer

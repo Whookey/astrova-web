@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/public/json-ld";
+import { NewsletterSignup } from "@/components/public/newsletter-signup";
+import { ToolLinks } from "@/components/public/tool-links";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { getZodiacProfile } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
@@ -135,6 +137,10 @@ export default async function ZodiacSignPage({ params }: PageProps) {
           })),
         }}
       />
+      <NewsletterSignup source="zodiac" />
+
+      <ToolLinks />
+
     </div>
   );
 }

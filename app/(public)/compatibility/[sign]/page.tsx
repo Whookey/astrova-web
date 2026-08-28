@@ -1,4 +1,6 @@
 import { ReportCta } from "@/components/public/report-cta";
+import { NewsletterSignup } from "@/components/public/newsletter-signup";
+import { ToolLinks } from "@/components/public/tool-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -153,6 +155,10 @@ export default async function CompatibilitySignPage({ params }: PageProps) {
           })),
         }}
       />
+      <NewsletterSignup source="compatibility" />
+
+      <ToolLinks />
+
     </div>
   );
 }

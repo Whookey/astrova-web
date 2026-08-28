@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { ToolLinks } from "@/components/public/tool-links";
 import { ReportCta } from "@/components/public/report-cta";
 import { getZodiacProfile } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
@@ -57,6 +58,8 @@ export default async function TraitsPage({ params }: PageProps) {
         <Link className="button--ghost" href={`/horoscope/daily/${safeSign}`}>Günlük yoruma geç</Link>
         <Link className="button--ghost" href={`/compatibility/${safeSign}`}>Uyum rehberini aç</Link>
       </div>
+      <ToolLinks />
+
     </div>
   );
 }

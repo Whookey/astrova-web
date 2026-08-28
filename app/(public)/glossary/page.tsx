@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { ToolLinks } from "@/components/public/tool-links";
 import { glossaryTerms } from "@/lib/content/public-content";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -51,6 +52,8 @@ export default function GlossaryPage() {
           gibi temel kavramları bilmek faydalıdır. Bu sözlük, astroloji yolculuğuna yeni başlayanlar için kısa bir referans sunmaktadır.
         </p>
       </section>
+      <ToolLinks />
+
     </div>
   );
 }

@@ -12,7 +12,15 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 // whether a given address subscribed.
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const ALLOWED_SOURCES = new Set(["natal", "daily", "home", "compatibility", "unknown"]);
+const ALLOWED_SOURCES = new Set([
+  "natal",
+  "daily",
+  "home",
+  "compatibility",
+  "zodiac",
+  "guides",
+  "unknown",
+]);
 
 export async function POST(request: Request) {
   const limit = await enforceRateLimit({

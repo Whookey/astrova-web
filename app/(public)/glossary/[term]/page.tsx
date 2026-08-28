@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { ToolLinks } from "@/components/public/tool-links";
 import { glossaryTerms } from "@/lib/content/public-content";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -39,6 +40,8 @@ export default async function GlossaryTermPage({ params }: PageProps) {
         <h1 className="page-title">{item.title.tr}</h1>
         <p className="page-copy">{item.description.tr}</p>
       </article>
+      <ToolLinks />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { ReportCta } from "@/components/public/report-cta";
+import { ToolLinks } from "@/components/public/tool-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqBlock } from "@/components/public/faq-block";
@@ -149,6 +150,8 @@ export default function HoroscopeHubPage() {
           })),
         }}
       />
+      <ToolLinks />
+
     </div>
   );
 }

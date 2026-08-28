@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/public/json-ld";
+import { ToolLinks } from "@/components/public/tool-links";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { getAllZodiacProfiles } from "@/lib/content/public-content";
 import { type ZodiacSign } from "@/lib/domain/astrova";
@@ -85,6 +86,8 @@ export default function ZodiacIndexPage() {
           })),
         }}
       />
+      <ToolLinks />
+
     </div>
   );
 }

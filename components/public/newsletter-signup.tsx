@@ -8,7 +8,7 @@ export function NewsletterSignup({
   description = "Günlük yorumunu okumak için siteye gelmeyi hatırlamana gerek kalmasın. İstediğin an tek tıkla çıkarsın.",
   zodiacSign,
 }: Readonly<{
-  source: "natal" | "daily" | "home" | "compatibility";
+  source: "natal" | "daily" | "home" | "compatibility" | "zodiac" | "guides";
   title?: string;
   description?: string;
   zodiacSign?: string;
