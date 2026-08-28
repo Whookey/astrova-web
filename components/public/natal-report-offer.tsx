@@ -101,33 +101,47 @@ function CheckoutForm({ checkout }: Readonly<{ checkout: Checkout }>) {
  * The handoff for the plain product link.
  *
  * On this route Shopier is never told which chart was bought — the link is the
- * same URL for every buyer — so the order is matched afterwards by the
- * reference code the buyer pastes into Shopier's note field, or failing that by
- * their email address. The code is the exact match and the email is a guess,
- * which makes the moment the code is shown worth more than a line of small
- * print under a button nobody reads on their way out.
+ * same URL for every buyer — so the order has to be matched afterwards.
  *
- * So the redirect is deliberately not automatic here. The buyer stops on a
- * screen whose only job is to hand them the code, and leaves by pressing a
- * button. It costs one click and it is the difference between a report that
- * delivers itself and one that waits for someone to reconcile it by hand.
+ * The instruction here used to be "paste this code into Shopier's order note".
+ * It cannot be followed: the product page has no note field (checked
+ * 28.08.2026), so a buyer looking for one finds nothing and leaves the payment
+ * page less sure than they arrived. What actually matches the payment to a
+ * chart on this route is the **email address** — the notification carries it,
+ * and the newest pending order for that address is the one claimed.
+ *
+ * So the address leads and the code follows. The code is still worth showing:
+ * it is what opens /raporumu-bul if the mail never lands, and it is what the
+ * buyer quotes when they write in. But it is presented as their order number,
+ * not as a step they have to perform.
+ *
+ * The redirect is deliberately not automatic: the buyer stops on a screen whose
+ * only job is to tell them which address to pay with, and leaves by pressing a
+ * button.
  */
 function LinkHandoff({
   url,
   reference,
-}: Readonly<{ url: string; reference: string | null }>) {
+  email,
+}: Readonly<{ url: string; reference: string | null; email: string }>) {
   const [copied, setCopied] = useState(false);
 
   return (
     <div className="offer-card__handoff">
+      <p className="message--success" role="status">
+        Ödemeyi <strong>{email}</strong> adresiyle yap.
+      </p>
+      <p className="page-copy">
+        Shopier&apos;e girdiğin e-posta adresi, ödemeni haritanla eşleştiren şey. Aynı
+        adresi kullanırsan raporun kendiliğinden yazılıp buraya gelir.
+      </p>
+
       {reference ? (
         <>
-          <p className="message--success" role="status">
-            Sipariş referansın: <strong>{reference}</strong>
-          </p>
-          <p className="page-copy">
-            Shopier&apos;in ödeme sayfasında <strong>sipariş notu</strong> alanına bu kodu
-            yaz. Raporunu haritanla eşleştiren şey bu kod.
+          <p className="tiny-copy">
+            Sipariş numaran <strong>{reference}</strong> — bunu bir yere not et. Rapor
+            e-postan gelmezse doğum tarihinle birlikte{" "}
+            <a href="/raporumu-bul">raporumu bul</a> sayfasında işine yarar.
           </p>
           <div className="button-row">
             <button
@@ -140,16 +154,9 @@ function LinkHandoff({
                   .catch(() => setCopied(false));
               }}
             >
-              {copied ? "Kopyalandı" : "Kodu kopyala"}
+              {copied ? "Kopyalandı" : "Numarayı kopyala"}
             </button>
           </div>
-          {/* Said plainly because it is true, and because a buyer who thinks a
-              forgotten code means a lost payment will panic instead of
-              writing to us. */}
-          <p className="tiny-copy">
-            Yazmayı unutursan da siparişin kaybolmaz: ödemeyi haritanı hesaplattığın
-            e-posta adresiyle yaparsan seni yine buluruz.
-          </p>
         </>
       ) : null}
 
@@ -318,7 +325,7 @@ export function NatalReportOffer({ config, payload }: Props) {
           <CheckoutForm checkout={checkout} />
         </>
       ) : config.enabled && handoffUrl ? (
-        <LinkHandoff url={handoffUrl} reference={reference} />
+        <LinkHandoff url={handoffUrl} reference={reference} email={email} />
       ) : config.enabled ? (
         <>
           {/* Teslimat kanalı bu adres. Harita formunda boş bırakıldıysa satın

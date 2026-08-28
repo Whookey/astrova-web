@@ -62,7 +62,7 @@ const faqs = [
   {
     question: "Rapor ne zaman elime geçiyor?",
     answer:
-      "Ödeme onayı bize Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra sipariş referansınla bize yaz.",
+      "Ödeme onayı bize Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra sipariş numaran ve doğum tarihinle 'raporumu bul' sayfasından kendin ulaşabilirsin.",
   },
   {
     question: "Rapor gerçekten kişiye özel mi, şablon mu?",
@@ -70,9 +70,9 @@ const faqs = [
       "Şablon değil. Rapor senin haritandaki gerçek yerleşimlerden yazılır: hangi gezegen hangi burçta ve evde, hangi açılar sıkı, element dengen nerede eksik. Aynı gün doğan iki kişinin doğum saati ve şehri farklıysa raporları da farklı çıkar.",
   },
   {
-    question: "Sipariş referansı ne işe yarıyor?",
+    question: "Ödemeyi hangi e-posta adresiyle yapmalıyım?",
     answer:
-      "Ödemenin hangi haritaya ait olduğunu eşleştirmek için. Ekranda AST- ile başlayan bir kod görürsün; ödeme sırasında sipariş notuna yapıştırırsan eşleşme kesin olur. Yapıştırmazsan ödeme e-posta adresinden eşleştirilir, o yüzden Shopier'de ödemeyi burada girdiğin e-posta adresiyle yapman önemlidir.",
+      "Haritanı hesaplarken girdiğin adresle. Ödemeni haritanla eşleştiren şey bu adres: Shopier'e farklı bir adres girersen sipariş otomatik eşleşmez ve raporun elle çıkarılana kadar bekler. Ekranda ayrıca AST- ile başlayan bir sipariş numarası görürsün; onu bir yere not et — raporun e-postana düşmezse doğum tarihinle birlikte 'raporumu bul' sayfasında işine yarar.",
   },
   {
     question: "Ücretsiz harita ile rapor arasındaki fark ne?",

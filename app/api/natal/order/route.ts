@@ -234,8 +234,14 @@ export async function POST(request: Request) {
 
   // Fallback: the plain product link, used until the API key pair is issued.
   // The code travels as a query parameter so providers that echo custom fields
-  // back (Gumroad, Lemon Squeezy) match it automatically; the UI also shows it
-  // for providers that do not, where the buyer pastes it into the order note.
+  // back (Gumroad, Lemon Squeezy) match it automatically.
+  //
+  // Shopier is not one of them, and its product page has no order-note field
+  // either (checked 28.08.2026) — so on this route the code never reaches the
+  // payment and matching falls to the buyer's email address. That is why the
+  // handoff screen tells them which address to pay with rather than asking them
+  // to carry a code they have nowhere to put. The code is still minted and
+  // shown: it is the key to /raporumu-bul and the thing they quote in support.
   const checkout = new URL(natalReportCheckoutUrl);
   checkout.searchParams.set("ref", referenceCode);
 
