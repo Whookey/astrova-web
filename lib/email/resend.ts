@@ -1,4 +1,4 @@
-import { resendApiKey, resendFromEmail } from "@/lib/config/env";
+import { resendApiKey, resendFromEmail, sellerEmail } from "@/lib/config/env";
 
 // Thin Resend wrapper. Transactional email is optional infrastructure here:
 // when RESEND_API_KEY is absent every call reports "not configured" and the
@@ -13,6 +13,12 @@ export type EmailAttachment = {
   /** Raw bytes; base64-encoded here rather than at every call site. */
   content: Buffer;
 };
+
+// Gönderen adres bir "noreply" kutusu ve astro-va.com'un MX kaydı yok: oraya
+// yazılan her yanıt gönderene geri döner. Ürünü teslim eden postanın yanıtı
+// bir yere düşmüyorsa, müşterinin en doğal hamlesi -- "cevapla" -- sessizce
+// kaybolur. Reply-To, o yanıtı gerçekten okunan kutuya yönlendirir.
+const replyToAddress = sellerEmail;
 
 export async function sendEmail(args: {
   to: string;
@@ -33,6 +39,7 @@ export async function sendEmail(args: {
       body: JSON.stringify({
         from: resendFromEmail,
         to: [args.to],
+        ...(replyToAddress ? { reply_to: replyToAddress } : {}),
         subject: args.subject,
         html: args.html,
         text: args.text,

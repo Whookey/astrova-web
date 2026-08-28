@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { ReportCta } from "@/components/public/report-cta";
 import { getZodiacProfile } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
@@ -48,6 +49,10 @@ export default async function TraitsPage({ params }: PageProps) {
         <p className="page-copy">{profile.careerSummary.tr}</p>
         <p className="tiny-copy">Not: Astroloji içerikleri yön gösterici olabilir; önemli kararları tek başına belirlememelidir.</p>
       </section>
+      {/* Kişilik sayfası, burcun herkes için geçerli tarifini okutur; köprü
+          oradan kişinin kendi haritasına geçiyor. Bu sayfalar aramadan giriş
+          alıyor ama hiçbiri huniye bağlı değildi. */}
+      <ReportCta signName={profile.names.tr} />
       <div className="inline-actions">
         <Link className="button--ghost" href={`/horoscope/daily/${safeSign}`}>Günlük yoruma geç</Link>
         <Link className="button--ghost" href={`/compatibility/${safeSign}`}>Uyum rehberini aç</Link>

@@ -44,6 +44,10 @@ const INCLUDED = [
 
 const CURRENCY_SYMBOL: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 
+// Sunucudaki parseNatalRequest ile aynı kural: burada geçen bir adres orada
+// da geçsin, kullanıcı "sipariş başlatılamadı" diye anlamsız bir hata görmesin.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 type Checkout = { action: string; fields: Record<string, string> };
 
 /**
@@ -166,6 +170,12 @@ export function NatalReportOffer({ config, payload }: Props) {
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
+  // Harita formunda e-posta isteğe bağlı; rapor ise yalnızca e-postayla teslim
+  // ediliyor. Adres vermeden hesaplayan ziyaretçi satın almaya kalktığında
+  // sipariş ucu "Geçerli bir e-posta adresi gir" diyordu ve kartta girecek
+  // alan yoktu — yukarı çıkıp haritayı baştan hesaplamak gerekiyordu. Alan
+  // yalnızca adres gerçekten eksikken görünür.
+  const [emailInput, setEmailInput] = useState("");
   // Distance-selling rules want the contract accepted before payment starts,
   // by an affirmative act. A pre-ticked box is not one, so this starts false
   // and the button stays disabled until the buyer ticks it themselves.
@@ -173,10 +183,17 @@ export function NatalReportOffer({ config, payload }: Props) {
 
   const symbol = CURRENCY_SYMBOL[config.currency] ?? config.currency;
   const nameMissing = config.requiresBuyerDetails && buyerName.trim().length < 2;
+  const needsEmail = !EMAIL_PATTERN.test(payload.email);
+  const email = needsEmail ? emailInput.trim().toLowerCase() : payload.email;
+  const emailMissing = !EMAIL_PATTERN.test(email);
 
   async function handleBuy() {
     if (!accepted) {
       setError("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
+      return;
+    }
+    if (emailMissing) {
+      setError("Raporun buraya gönderilecek — geçerli bir e-posta adresi gir.");
       return;
     }
     if (nameMissing) {
@@ -203,6 +220,9 @@ export function NatalReportOffer({ config, payload }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...payload,
+          // Haritayı adres vermeden hesaplayan ziyaretçinin bu kartta girdiği
+          // adres. Doluysa payload'daki boş değeri ezer.
+          email,
           buyerName: buyerName.trim(),
           buyerPhone: buyerPhone.trim(),
         }),
@@ -301,6 +321,33 @@ export function NatalReportOffer({ config, payload }: Props) {
         <LinkHandoff url={handoffUrl} reference={reference} />
       ) : config.enabled ? (
         <>
+          {/* Teslimat kanalı bu adres. Harita formunda boş bırakıldıysa satın
+              alma burada kesiliyordu; alan yalnızca o durumda çıkıyor, adres
+              zaten verildiyse aynı şeyi iki kez sormuyoruz. */}
+          {needsEmail ? (
+            <div className="offer-card__fields">
+              <div className="field">
+                <label htmlFor="offer-email">E-posta adresin</label>
+                <input
+                  id="offer-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="ornek@eposta.com"
+                  value={emailInput}
+                  onChange={(event) => {
+                    setEmailInput(event.target.value);
+                    setError(null);
+                  }}
+                />
+                <span className="tiny-copy">
+                  Raporun PDF olarak buraya gelecek. Ödemeyi de bu adresle yaparsan siparişin
+                  haritanla kendiliğinden eşleşir.
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           {config.requiresBuyerDetails ? (
             <div className="offer-card__fields">
               <div className="field">
@@ -366,7 +413,7 @@ export function NatalReportOffer({ config, payload }: Props) {
               className="button"
               type="button"
               onClick={handleBuy}
-              disabled={busy || !accepted || nameMissing}
+              disabled={busy || !accepted || nameMissing || emailMissing}
             >
               {busy ? "Ödeme sayfasına gidiliyor…" : "Detaylı raporu al"}
             </button>

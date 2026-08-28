@@ -279,6 +279,17 @@ async function callGoogle(
   return { ok: true, text };
 }
 
+function dispatch(
+  provider: AiProvider,
+  model: string,
+  req: CompletionRequest,
+  signal: AbortSignal,
+): Promise<CallResult> {
+  if (provider === "anthropic") return callAnthropic(model, req, signal);
+  if (provider === "openai") return callOpenAi(model, req, signal);
+  return callGoogle(model, req, signal);
+}
+
 export async function completeJson(req: CompletionRequest): Promise<CompletionResult> {
   const providers = availableProviders();
   if (providers.length === 0) {
@@ -292,6 +303,84 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
   let lastReason = "bilinmeyen hata";
   let sawTransient = false;
 
+  const chain = req.tier === "quality" ? QUALITY_MODELS : MODELS;
+
+  // ── Once paralel: iki saglayici varsa ikisini ayni anda ara ──────────────
+  //
+  // Yedeklilik sirali zincirde kagit uzerinde vardi, pratikte yoktu. Butce 24
+  // saniye; asili kalan bir model 22 saniyeyi yiyor ve sira ikinci
+  // saglayiciya geldiginde baslatilacak vakit kalmiyor. Olculdu (28.08.2026):
+  // Google flash uc denemede de zaman asimina dustu, OpenAI hicbirinde
+  // denenmedi bile -- musteri odemesini yapmis, rapor bir sonraki supurgeye
+  // kalmisti.
+  //
+  // Paralel cagride sagliksiz saglayici artik kimseyi bekletmiyor: ilk gecerli
+  // yanit kazaniyor, kalanlar iptal ediliyor. Maliyeti bir raporda bir kurusun
+  // altinda; karsiligi, tek saglayicinin kotu gununde satisin ayakta kalmasi.
+  if (providers.length > 1) {
+    const budget = req.timeoutMs ?? 45_000;
+    const allowed = req.deadline
+      ? Math.min(budget, req.deadline - Date.now())
+      : budget;
+
+    if (allowed >= 3_000) {
+      const controllers = providers.map(() => new AbortController());
+      const attempts = providers.map(async (provider, index) => {
+        const model = chain[provider][0];
+        const signal = AbortSignal.any([
+          controllers[index].signal,
+          AbortSignal.timeout(allowed),
+        ]);
+
+        let result: CallResult;
+        try {
+          result = await dispatch(provider, model, req, signal);
+        } catch (error) {
+          result = {
+            ok: false,
+            reason:
+              error instanceof Error ? `${provider}/${model}: ${error.message}` : "istek başarısız",
+          };
+        }
+
+        if (result.ok && result.text.trim().length > 0) {
+          return { provider, model, text: result.text };
+        }
+        // Promise.any yalnizca reddedilenleri toplar; basarisiz cagri burada
+        // reddederek yerini calisana birakiyor.
+        throw new Error(result.ok ? `${provider}/${model} boş yanıt döndü` : result.reason);
+      });
+
+      try {
+        const winner = await Promise.any(attempts);
+        return { ok: true, text: winner.text, provider: winner.provider, model: winner.model };
+      } catch (error) {
+        const reasons =
+          error instanceof AggregateError
+            ? error.errors.map((item) => (item instanceof Error ? item.message : String(item)))
+            : [];
+        // Gecici olani one al. Paralel turda hizli bir 401 ile yavas bir zaman
+        // asimi ayni anda donuyor; sonuncuyu almak, "Google asili kaldi"yi
+        // "anahtar gecersiz" diye rapor etmek olur. Cagiran taraf bu ayrimla
+        // siparisi tekrar denenir mi yoksa kalici hata mi diye karar veriyor.
+        const transient = reasons.find(isTransient);
+        if (transient) {
+          lastReason = transient;
+          sawTransient = true;
+        } else if (reasons.length > 0) {
+          lastReason = reasons[reasons.length - 1];
+        }
+        console.warn("ai parallel pass failed", {
+          scope: "lib_ai_complete",
+          reasons: reasons.slice(0, 4),
+        });
+      } finally {
+        // Kazanan cikinca digerleri bosuna calisip fatura yazmasin.
+        for (const controller of controllers) controller.abort();
+      }
+    }
+  }
+
   // Two passes over the whole chain. Free-tier flash models answer 503 "high
   // demand" often enough that a single pass regularly fails for a reason that
   // has nothing to do with the request — and the customer has already paid.
@@ -300,26 +389,37 @@ export async function completeJson(req: CompletionRequest): Promise<CompletionRe
   for (let pass = 0; pass < 2; pass += 1) {
     if (pass > 0) {
       if (!sawTransient) break;
+      // Sleeping four seconds out of a budget that no longer has room for a
+      // call afterwards spends the caller's remaining time on nothing.
+      if (req.deadline && req.deadline - Date.now() < RETRY_DELAY_MS + 5_000) break;
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
     }
-
-    const chain = req.tier === "quality" ? QUALITY_MODELS : MODELS;
 
     for (const provider of providers) {
       for (const model of chain[provider]) {
         // Refuse to start what cannot finish: a killed process records
         // nothing, while a refusal here is a reason the caller can store.
-        if (req.deadline && Date.now() >= req.deadline) {
-          return { ok: false, reason: `${lastReason} (sure butcesi doldu)` };
+        //
+        // The deadline also has to bound the call itself, not just its start.
+        // Without that a 22s timeout begun with 5s of budget left runs 17s past
+        // the platform's limit: the function is killed mid-flight, so the order
+        // keeps its incremented attempt count with no error written and no
+        // report -- the one failure shape nothing downstream can act on. A
+        // clamped abort turns the same situation into a recorded, sweepable
+        // "timed out".
+        const budget = req.timeoutMs ?? 45_000;
+        let allowed = budget;
+        if (req.deadline) {
+          allowed = Math.min(budget, req.deadline - Date.now());
+          // Under this there is no point starting: no provider answers a report
+          // prompt in three seconds, and the refusal is a reason we can store.
+          if (allowed < 3_000) {
+            return { ok: false, reason: `${lastReason} (sure butcesi doldu)` };
+          }
         }
-        const controller = AbortSignal.timeout(req.timeoutMs ?? 45_000);
+        const controller = AbortSignal.timeout(allowed);
         try {
-          const result =
-            provider === "anthropic"
-              ? await callAnthropic(model, req, controller)
-              : provider === "openai"
-                ? await callOpenAi(model, req, controller)
-                : await callGoogle(model, req, controller);
+          const result = await dispatch(provider, model, req, controller);
 
           if (result.ok && result.text.trim().length > 0) {
             return { ok: true, text: result.text, provider, model };

@@ -6,7 +6,7 @@ import { publicSiteUrl } from "@/lib/config/env";
 import { sendEmail } from "@/lib/email/resend";
 import { buildChartFacts, type ChartFacts } from "./facts";
 import { renderReportEmail } from "./email";
-import { generateReport } from "./generate";
+import { generateReport, type GeneratedReport } from "./generate";
 import { renderReportPdf } from "./pdf";
 
 // Turns a paid order into a delivered report, unattended.
@@ -15,8 +15,8 @@ import { renderReportPdf } from "./pdf";
 // report_generated_at before doing the expensive work, so the immediate trigger
 // and the periodic sweep cannot both bill a model call for the same customer.
 
-// Yeniden deneme artik islevin icinde degil sipurgenin elinde: sipurge on
-// dakikada bir calisiyor, yani 12 hak yaklasik iki saatlik bir pencere
+// Yeniden deneme artik islevin icinde degil sipurgenin elinde: sipurge bes
+// dakikada bir calisiyor, yani 12 hak yaklasik bir saatlik bir pencere
 // demek. Modelin gecici olarak 503 "overloaded" dondugu bir aralik bu
 // pencerede rahat kapaniyor; uc hak, ayni araliga denk gelirse siparisi
 // kalici failed birakiyordu.
@@ -220,6 +220,145 @@ export async function fulfilOrder(orderId: string): Promise<FulfilResult> {
   }
 
   return { ok: true, orderId };
+}
+
+/**
+ * Yazilmis ama gonderilememis raporu tekrar yollar.
+ *
+ * Uretim ile teslimat ayri iki basarisizlik: model raporu yazip da e-posta
+ * saglayicisi o an cevap vermediginde satir `paid` kaliyor, `report_json`
+ * doluyor ve `delivered_at` bos. Uretim supurgesi bu satiri hic gormuyor --
+ * onun sorgusu `report_generated_at is null` diyor -- yani parasini odemis,
+ * raporu yazilmis bir musteri hicbir seyin tekrar denemedigi bir bosluga
+ * dusuyordu. Elindeki tek cikis, ekranda bir kez gordugu siparis numarasini
+ * saklamis olmak.
+ *
+ * Burada model cagrisi yok: metin zaten veritabaninda. Maliyeti bir PDF cizimi
+ * ve bir e-posta; deneme sayaci uretimle ayni sutunu kullaniyor, boylece
+ * kalici olarak gecersiz bir adres sonsuza kadar denenmiyor.
+ */
+export async function redeliverOrder(orderId: string): Promise<FulfilResult> {
+  const db = createAdminSupabaseClient();
+  if (!db) return { ok: false, orderId, reason: "supabase yapılandırılmamış" };
+
+  const { data, error } = await db
+    .from("natal_orders")
+    .select(
+      "id,reference_code,email,birth_date,birth_time,birth_city,has_birth_time,status,report_json,report_attempts,access_token,delivered_at",
+    )
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, orderId, reason: error?.message ?? "sipariş bulunamadı" };
+  }
+
+  const order = data as OrderRow & {
+    report_json: GeneratedReport | null;
+    delivered_at: string | null;
+  };
+
+  if (order.delivered_at || order.status === "delivered") {
+    return { ok: true, orderId, skipped: "already_delivered" };
+  }
+  if (!order.report_json) return { ok: true, orderId, skipped: "not_paid" };
+  if (order.report_attempts >= MAX_ATTEMPTS) {
+    return { ok: false, orderId, reason: "deneme hakkı doldu" };
+  }
+
+  // Satiri once claim et: ust uste binen iki supurge ayni kisiye ayni raporu
+  // iki kez yollamasin.
+  const claim = await db
+    .from("natal_orders")
+    .update({ report_attempts: order.report_attempts + 1, updated_at: new Date().toISOString() })
+    .eq("id", order.id)
+    .eq("report_attempts", order.report_attempts)
+    .select("id");
+
+  if (claim.error || (claim.data?.length ?? 0) === 0) {
+    return { ok: true, orderId, skipped: "already_delivered" };
+  }
+
+  const facts = factsForOrder(order);
+  const report = order.report_json;
+  const accessToken = order.access_token ?? randomBytes(24).toString("hex");
+  const reportUrl = `${publicSiteUrl.replace(/\/$/, "")}/rapor/${accessToken}`;
+
+  const { html, text } = renderReportEmail({
+    report,
+    facts,
+    reportUrl,
+    referenceCode: order.reference_code,
+  });
+
+  let pdf: Buffer | null = null;
+  try {
+    pdf = await renderReportPdf({ report, facts, referenceCode: order.reference_code });
+  } catch (pdfError) {
+    console.error("report pdf failed on redelivery", {
+      scope: "lib_report_fulfil",
+      orderId: order.id,
+      error: pdfError instanceof Error ? pdfError.message : "unknown_error",
+    });
+  }
+
+  const sent = await sendEmail({
+    to: order.email,
+    subject: `Doğum haritası raporun — ${order.reference_code}`,
+    html,
+    text,
+    attachments: pdf
+      ? [{ filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`, content: pdf }]
+      : undefined,
+  });
+
+  await db
+    .from("natal_orders")
+    .update({
+      access_token: accessToken,
+      report_error: sent.ok ? null : `rapor üretildi ama e-posta gönderilemedi (${sent.reason})`,
+      status: sent.ok ? "delivered" : "paid",
+      delivered_at: sent.ok ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  if (!sent.ok) {
+    console.error("report redelivery failed", {
+      scope: "lib_report_fulfil",
+      orderId: order.id,
+      reason: sent.reason,
+    });
+    return { ok: false, orderId, reason: `e-posta gönderilemedi (${sent.reason})` };
+  }
+
+  return { ok: true, orderId };
+}
+
+/** Raporu yazilmis ama e-postasi gitmemis siparisler. */
+export async function listOrdersAwaitingDelivery(limit = 5): Promise<string[]> {
+  const db = createAdminSupabaseClient();
+  if (!db) return [];
+
+  const { data, error } = await db
+    .from("natal_orders")
+    .select("id")
+    .eq("status", "paid")
+    .not("report_generated_at", "is", null)
+    .is("delivered_at", null)
+    .lt("report_attempts", MAX_ATTEMPTS)
+    .order("created_at", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("awaiting-delivery query failed", {
+      scope: "lib_report_fulfil",
+      error: error.message,
+    });
+    return [];
+  }
+
+  return (data ?? []).map((row) => String(row.id));
 }
 
 /** Paid orders that still have no report — the sweep's work list. */

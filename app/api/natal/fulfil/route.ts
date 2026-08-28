@@ -1,5 +1,10 @@
 import { apiFailure, apiSuccess } from "@/lib/api/response";
-import { fulfilOrder, listOrdersAwaitingReport } from "@/lib/report/fulfil";
+import {
+  fulfilOrder,
+  listOrdersAwaitingDelivery,
+  listOrdersAwaitingReport,
+  redeliverOrder,
+} from "@/lib/report/fulfil";
 import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
 
 // Writes and delivers the report for a paid order.
@@ -34,14 +39,26 @@ export async function POST(request: Request) {
 
   // No id: sweep mode. Sequential on purpose — these are model calls, and a
   // burst of them buys nothing when orders arrive one at a time anyway.
-  const pending = await listOrdersAwaitingReport(5);
+  //
+  // Teslimat once geliyor: raporu yazilmis ama e-postasi gitmemis satir, model
+  // cagrisi gerektirmedigi icin saniyeler suruyor, ve o musteri parasini odemis
+  // olup elinde hicbir sey olmayan kisi. Uretim ise fonksiyon butcesinin
+  // neredeyse tamamini yiyor -- once uretimi calistirmak, hazir bekleyen bir
+  // raporun gonderilmesini bir sonraki tura atiyordu.
+  const undelivered = await listOrdersAwaitingDelivery(5);
   const results = [];
+  for (const id of undelivered) {
+    results.push(await redeliverOrder(id));
+  }
+
+  const pending = await listOrdersAwaitingReport(5);
   for (const id of pending) {
     results.push(await fulfilOrder(id));
   }
 
   return apiSuccess({
     processed: results.length,
+    redelivered: undelivered.length,
     delivered: results.filter((r) => r.ok && !r.skipped).length,
     failed: results.filter((r) => !r.ok).length,
   });

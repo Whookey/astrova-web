@@ -10,7 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return withPublicMetadata({
     pathname: "/",
     title: "Astrova Astroloji Rehberleri",
-    description: "Burç özellikleri, astroloji sözlüğü ve Astrova astroloji topluluğu.",
+    description:
+      "Doğum haritası hesaplama, günlük burç yorumları, burç uyumu ve astroloji rehberleri.",
     ogType: "website",
   });
 }
@@ -71,7 +72,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <span className="brand__title">Astrova</span>
             </Link>
             <p className="tiny-copy" style={{ maxWidth: "34ch", lineHeight: "1.65" }}>
-              Burç özellikleri, astroloji rehberleri ve topluluğu. İçerikler bilgilendirme amaçlıdır.
+              Doğum haritası hesaplama, burç yorumları ve astroloji rehberleri. İçerikler
+              bilgilendirme amaçlıdır.
             </p>
           </div>
 
@@ -91,7 +93,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <Link href="/dogum-haritasi">Doğum Haritası Hesaplama</Link>
               <Link href="/burc-hesaplama">Burç Hesaplama</Link>
               <Link href="/yukselen-burc-hesaplama">Yükselen Burç Hesaplama</Link>
-              <Link href="/compatibility">Burç Uyumu</Link>
+              <Link href="/ornek-rapor">Örnek Rapor</Link>
+              {/* Raporunu bulamayan müşterinin kendi başına çözebildiği tek yer
+                  burası. Satış kapansa bile durur: ödemesini yapmış birinin
+                  ürününe erişmesi, dükkânın açık olmasına bağlı olamaz. */}
+              <Link href="/raporumu-bul">Raporumu Bul</Link>
             </div>
           </div>
 

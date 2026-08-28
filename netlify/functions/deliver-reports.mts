@@ -6,9 +6,16 @@
 // the mail bounced off a temporary outage. It re-runs anything still marked
 // paid with no report.
 //
-// Every 10 minutes. fulfilOrder claims each row before generating, so this can
+// Every 5 minutes. fulfilOrder claims each row before generating, so this can
 // never duplicate work the immediate trigger is already doing — worth being
 // careful about, since each duplicate would be a paid model call.
+//
+// The interval is the customer's waiting time, not a housekeeping detail. A
+// generation that fails -- the model was throttled, or the verifier caught an
+// invented placement -- is only retried on the next pass, and until then a
+// buyer who has paid is looking at nothing. Halving the interval halves that
+// wait; the cost is one more invocation of a function that usually does
+// nothing.
 //
 // Same 8s disconnect as the other schedulers: writing a report takes a minute
 // or more and the route keeps running after we stop listening.
@@ -58,5 +65,5 @@ export default async function handler() {
 }
 
 export const config = {
-  schedule: "*/10 * * * *",
+  schedule: "*/5 * * * *",
 };

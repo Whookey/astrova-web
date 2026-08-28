@@ -31,8 +31,15 @@ const SIGN_NAMES = new RegExp(Object.values(signNameTr).join("|"), "iu");
 // avoid the aspect's name but not this — describing a relationship is the whole
 // point of mentioning the second planet. Kept to verbs and nouns of interaction
 // so that mere contrast ("Güneş'in iradesi, Ay'ın duyarlılığı") does not match.
+//
+// "baskı" burada bilerek "baskın"ı dışlıyor. Element dengesi bölümünün metnini
+// isteyen şey bizim kendi promptumuz ("baskın olan ne sağlıyor") ve "ateş
+// baskın" cümlesi bu kalıba takıldığında, aynı cümlede geçen iki gezegen
+// aralarında açı yok diye uydurma sayılıyordu: rapor reddediliyor, model
+// çağrısı boşa gidiyor ve ödemesini yapmış müşteri bir sonraki süpürgeyi
+// bekliyordu. Gerçek baskı sözcükleri ("baskısı", "baskılıyor") hâlâ eşleşir.
 const DYNAMIC_RELATION =
-  /gerilim|zıtlaş|çatış|karşıtlık|sürtüşme|çeliş|bask[ıi]|zorla|destekle|güçlendir|kolaylaştır|besle|akış|uyum|ahenk|kavuş|birleşim|teması|bağ kur|açı(?:sı|sını|yla)?\b/iu;
+  /gerilim|zıtlaş|çatış|karşıtlık|sürtüşme|çeliş|bask[ıi](?!n)|zorla|destekle|güçlendir|kolaylaştır|besle|akış|uyum|ahenk|kavuş|birleşim|teması|bağ kur|açı(?:sı|sını|yla)?\b/iu;
 
 type TokenKind = "planet" | "sign" | "house" | "aspect";
 
@@ -311,7 +318,8 @@ export function verifyPlanetSection(
         kind: "unrelated_planet",
         detail:
           `${planetNameTr[subject]} bölümünde ${planetNameTr[token.planet]} anlatılmış, ` +
-          `ama ikisi arasında açı yok ve aynı burç/evde değiller`,
+          `ama ikisi arasında açı yok ve aynı burç/evde değiller ` +
+          `("${around.replace(/\s+/g, " ").trim()}")`,
       });
     }
   }
@@ -367,7 +375,8 @@ export function verifyLooseProse(text: string, facts: ChartFacts): Violation[] {
         kind: "unrelated_planet",
         detail:
           `${planetNameTr[a.planet]} ile ${planetNameTr[b.planet]} arasında bir etki ` +
-          `anlatılmış, ama ikisi arasında açı yok ve aynı burç/evde değiller`,
+          `anlatılmış, ama ikisi arasında açı yok ve aynı burç/evde değiller ` +
+          `("${sentence.replace(/\s+/g, " ").trim().slice(0, 160)}")`,
       });
     }
   }

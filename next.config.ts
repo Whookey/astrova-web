@@ -35,7 +35,12 @@ const cspDirectives = [
   "frame-src 'self' https://googleads.g.doubleclick.net https://*.googlesyndication.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Ödeme API'si açıldığında checkout, imzalı alanları Shopier'e POST eden
+  // gerçek bir form. 'self' tek başına o gönderimi tarayıcıda engelliyor ve
+  // hata konsolda kalıyor: alıcı düğmeye basıyor, hiçbir şey olmuyor.
+  // Düz ürün linki bundan etkilenmediği için sorun ancak API anahtarı
+  // girildiği gün ortaya çıkardı.
+  "form-action 'self' https://www.shopier.com https://shopier.com",
   "upgrade-insecure-requests",
 ].join("; ");
 

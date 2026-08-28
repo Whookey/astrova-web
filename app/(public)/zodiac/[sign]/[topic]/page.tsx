@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { ReportCta } from "@/components/public/report-cta";
 import { getZodiacProfile } from "@/lib/content/public-content";
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
@@ -53,6 +54,10 @@ export default async function ZodiacTopicPage({ params }: PageProps) {
         <h1 className="page-title">{profile.names.tr} {label} Rehberi</h1>
         <p className="page-copy">{body}</p>
       </article>
+      {/* Aşk/kariyer/para rehberleri güneş burcuna göre yazılmış genel
+          metinler. Aynı soruyu kendi haritasında soran ziyaretçi için köprü
+          burada duruyor; 36 sayfa huniye bu satırla bağlanıyor. */}
+      <ReportCta signName={profile.names.tr} />
       <div className="inline-actions">
         {topics.map((item) => (
           <Link key={item} className="button--ghost" href={`/zodiac/${safeSign}/${item}`}>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { sellerEmail } from "@/lib/config/env";
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
 import { factsForOrder } from "@/lib/report/fulfil";
 import type { GeneratedReport } from "@/lib/report/generate";
@@ -40,6 +41,8 @@ type OrderRow = {
  * soylemez; bir de kimi durumda rapor gercekten yok degil, henuz uretilmemis
  * oluyor. Iki durumu ayirip ikisinde de ne yapilacagini yaziyoruz.
  */
+const destekAdresi = sellerEmail || "iletisim@emoftware.com";
+
 function BaglantiSorunu({ baslik, aciklama }: { baslik: string; aciklama: string }) {
   return (
     <main className="report-page">
@@ -51,9 +54,13 @@ function BaglantiSorunu({ baslik, aciklama }: { baslik: string; aciklama: string
       </header>
       <p className="report-lead">{aciklama}</p>
       <p>
-        Siparişiniz duruyor, kaybolmadı. Sipariş numaranızla birlikte{" "}
-        <a href="mailto:iletisim@emoftware.com">iletisim@emoftware.com</a> adresine
-        yazın; raporunuzun bağlantısını yeniden gönderelim.
+        Siparişiniz duruyor, kaybolmadı. Sipariş numaranız ve doğum tarihinizle{" "}
+        <a href="/raporumu-bul">raporumu bul</a> sayfasından kendiniz ulaşabilirsiniz.
+      </p>
+      <p>
+        Orada da bulamazsanız sipariş numaranızla birlikte{" "}
+        <a href={`mailto:${destekAdresi}`}>{destekAdresi}</a> adresine yazın;
+        raporunuzun bağlantısını yeniden gönderelim.
       </p>
     </main>
   );
