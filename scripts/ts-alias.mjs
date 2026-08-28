@@ -32,9 +32,14 @@ registerHooks({
     if (specifier.startsWith("@/")) {
       return nextResolve(withExtension(new URL(specifier.slice(2), ROOT).href), context);
     }
+    // node_modules icindeki dosyalara dokunulmuyor: oradaki paketler kendi
+    // uzantilarini zaten dogru yaziyor ve CJS cozucusune file: URL vermek
+    // ("./sha2.js" -> tam URL) cozumu bozuyor. Bu hook yalnizca proje
+    // kaynagindaki uzantisiz TypeScript ice aktarimlari icin var.
     if (
       (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL?.startsWith("file:")
+      context.parentURL?.startsWith("file:") &&
+      !context.parentURL.includes("/node_modules/")
     ) {
       return nextResolve(withExtension(new URL(specifier, context.parentURL).href), context);
     }

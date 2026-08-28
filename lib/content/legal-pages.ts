@@ -6,6 +6,8 @@ import {
   sellerLegalName,
   sellerPhone,
   sellerTaxInfo,
+  synastryReportEnabled,
+  synastryReportPrice,
 } from "@/lib/config/env";
 import type { PublicLocale } from "./public-content";
 
@@ -63,7 +65,37 @@ const sellerPhoneSuffix = sellerPhone ? ` — Telefon: ${sellerPhone}` : "";
 const supportEmail = sellerEmail || "iletisim@emoftware.com";
 
 const CURRENCY_LABEL: Record<string, string> = { TRY: "TL", USD: "USD", EUR: "EUR" };
-const priceLabel = `${natalReportPrice} ${CURRENCY_LABEL[natalReportCurrency] ?? natalReportCurrency}`;
+const currencyLabel = CURRENCY_LABEL[natalReportCurrency] ?? natalReportCurrency;
+const priceLabel = `${natalReportPrice} ${currencyLabel}`;
+const synastryPriceLabel = `${synastryReportPrice} ${currencyLabel}`;
+
+// Sozlesme satista olan urunleri saymak zorunda; olmayani saymamak zorunda.
+//
+// Iki urun var ama ikincisi bir ortam degiskenine bagli: odeme baglantisi
+// tanimli degilken iliski raporu satista degil. Sozlesmede sabit iki urun
+// yazmak, satilmayan bir urun icin bedel ve teslimat taahhudu vermek olurdu;
+// tek urun yazmak ise satista olan ikinci urunu sozlesmesiz birakirdi.
+const soldProducts = [
+  {
+    title: "Detaylı Doğum Haritası Raporu",
+    describes:
+      "ALICI'nın bildirdiği doğum tarihi, saati ve şehri esas alınarak hazırlanan, " +
+      "on gezegenin burç, ev ve açı yerleşimlerini içeren kişiye özel yorum raporu.",
+    price: priceLabel,
+  },
+  ...(synastryReportEnabled
+    ? [
+        {
+          title: "İlişki Raporu (Sinastri)",
+          describes:
+            "ALICI'nın bildirdiği iki kişiye ait doğum tarihi, saati ve şehri esas alınarak " +
+            "hazırlanan, iki doğum haritası arasındaki açıları ve ev yerleşimlerini " +
+            "karşılaştıran kişiye özel yorum raporu.",
+          price: synastryPriceLabel,
+        },
+      ]
+    : []),
+];
 
 export type LegalSlug = (typeof legalPageSlugs)[number];
 
@@ -168,9 +200,12 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "İşbu sözleşmenin konusu, ALICI'nın astro-va.com üzerinden elektronik ortamda sipariş verdiği, aşağıda nitelikleri ve satış bedeli belirtilen dijital ürünün satışı ve teslimi ile ilgili tarafların hak ve yükümlülüklerinin belirlenmesidir.",
 
         "## 3. Ürün ve Bedel",
-        "Ürün: Detaylı Doğum Haritası Raporu — ALICI'nın bildirdiği doğum tarihi, saati ve şehri esas alınarak hazırlanan, on gezegenin burç, ev ve açı yerleşimlerini içeren kişiye özel yorum raporu.",
+        "İşbu sözleşme, ALICI'nın sipariş ettiği aşağıdaki ürünlerden yalnızca satın aldığı ürün bakımından hüküm ifade eder.",
+        ...soldProducts.map(
+          (product) => `Ürün: ${product.title} — ${product.describes} Satış bedeli: ${product.price} (KDV dahil).`,
+        ),
         "Ürün niteliği: Elektronik ortamda teslim edilen gayrimaddi ürün (PDF dosyası). Fiziksel kargo veya teslimat yoktur.",
-        `Satış bedeli: ${priceLabel} (KDV dahil). Tek seferlik ödemedir; abonelik veya tekrar eden tahsilat içermez.`,
+        "Ödeme tek seferliktir; abonelik veya tekrar eden tahsilat içermez.",
         "Ödeme şekli: Ödeme, anlaşmalı ödeme kuruluşu Shopier altyapısı üzerinden kredi kartı veya banka kartı ile yapılır. SATICI hiçbir aşamada ALICI'nın kart bilgilerine erişmez ve bu bilgileri saklamaz.",
 
         "## 4. Teslimat",
@@ -200,7 +235,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
       ],
       en: [
         "This distance sales agreement is concluded electronically under Turkish Law No. 6502 on Consumer Protection and the Distance Contracts Regulation.",
-        "The product sold is a personalised natal chart report, delivered as a PDF file by email. There is no physical shipment.",
+        "The products sold are personalised astrology reports — a natal chart report and, where offered, a relationship (synastry) report — each delivered as a PDF file by email. There is no physical shipment.",
         "As an intangible good delivered instantly in electronic form, the report is exempt from the statutory right of withdrawal once it has been delivered.",
         "If the delivered report does not match the birth details provided, or cannot be opened, it is regenerated free of charge or fully refunded.",
         "The Turkish text of this agreement is the binding version.",
@@ -214,7 +249,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Astrova üzerinden satılan tüm ürünler dijitaldir. Fiziksel kargo, teslimat ücreti veya teslim süresi beklentisi yoktur.",
 
         "## Teslimat nasıl yapılır?",
-        "Detaylı Doğum Haritası Raporu, ödemen onaylandıktan sonra sipariş sırasında bildirdiğin e-posta adresine PDF dosyası olarak gönderilir.",
+        `${soldProducts.map((product) => product.title).join(" ve ")}, ödemen onaylandıktan sonra sipariş sırasında bildirdiğin e-posta adresine PDF dosyası olarak gönderilir.`,
         "Azami teslim süresi 24 saattir. Pratikte rapor, ödeme onayının ardından genellikle birkaç dakika içinde hazırlanıp gönderilir; süreç otomatiktir ve gece gündüz çalışır.",
         "Rapor sana ulaşmadıysa önce spam ve tanıtım klasörlerini kontrol et. Orada da yoksa bize yaz — siparişini bulup ücretsiz olarak yeniden göndeririz.",
 
@@ -239,7 +274,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
       ],
       en: [
         "All products sold through Astrova are digital. There is no physical shipment and no delivery fee.",
-        "The natal chart report is emailed as a PDF once payment is confirmed, within 24 hours at the latest and usually within minutes.",
+        "Each report is emailed as a PDF once payment is confirmed, within 24 hours at the latest and usually within minutes.",
         "Because the product is an intangible good delivered instantly, the statutory right of withdrawal does not apply once it has been delivered.",
         "A full refund is given if payment was taken but the report was not yet sent. A free regeneration is given if the report does not match the birth details supplied or the file cannot be opened.",
         "Refund requests are answered within 14 days. The Turkish text of this policy is the binding version.",

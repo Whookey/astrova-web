@@ -6487,10 +6487,15 @@ img[loading="lazy"] {
   list-style: none;
 }
 
+/* Madde imi konumlandirilarak yerlestiriliyor, izgarayla degil.
+   Izgara olan hali, icinde yalnizca duz metin olan maddelerde dogru
+   calisiyordu; <strong> ile metnin karistigi bir maddede ise her parca ayri
+   bir izgara hucresine dusuyordu -- sinastri sonucundaki aci satirlari
+   "kare," / "orb" / "0.28" diye alt alta kiriliyordu. Konumlandirilan bir
+   ::before ile maddenin icerigi normal satir akisinda kaliyor. */
 .offer-card__list li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 10px;
+  position: relative;
+  padding-left: 28px;
   font-size: 0.94rem;
   line-height: 1.6;
   color: var(--text-muted);
@@ -6498,6 +6503,9 @@ img[loading="lazy"] {
 
 .offer-card__list li::before {
   content: "✦";
+  position: absolute;
+  left: 0;
+  top: 0;
   color: #f1c96e;
   line-height: 1.6;
 }
