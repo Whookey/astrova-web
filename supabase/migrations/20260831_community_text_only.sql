@@ -17,19 +17,42 @@
 -- ama bundan sonraki her INSERT ve UPDATE icin gecerli. Gecmiste gorsel iceren
 -- gonderiler varsa migration onlarda patlamiyor -- uygulama zaten o alani hic
 -- okumuyor, dolayisiyla gorunmuyorlar.
+--
+-- Bosluk kontrolu sutun tipine gore secililiyor. image_urls bazi kurulumlarda
+-- text[], bazilarinda jsonb: yanlis tipe gore yazilmis tek bir ifade,
+-- migration'in uygulandigi anda patlar ve o an geri donmesi en zor an.
 do $$
+declare
+  sutun_tipi text;
+  ifade text;
 begin
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'posts' and column_name = 'image_urls'
-  ) and not exists (
-    select 1 from pg_constraint where conname = 'posts_text_only'
-  ) then
-    alter table public.posts
-      add constraint posts_text_only
-      check (image_urls is null or cardinality(image_urls) = 0)
-      not valid;
+  select data_type into sutun_tipi
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'posts' and column_name = 'image_urls';
+
+  if sutun_tipi is null then
+    return;  -- sutun yok, kisitlanacak bir sey de yok
   end if;
+
+  if exists (select 1 from pg_constraint where conname = 'posts_text_only') then
+    return;
+  end if;
+
+  if sutun_tipi = 'ARRAY' then
+    ifade := 'image_urls is null or cardinality(image_urls) = 0';
+  elsif sutun_tipi in ('jsonb', 'json') then
+    ifade := 'image_urls is null or jsonb_array_length(image_urls::jsonb) = 0';
+  else
+    -- Beklenmeyen bir tip: kisit eklenmiyor. Uygulama zaten bos gonderiyor ve
+    -- tahmin ustune yazilmis bir kisit, calisan bir tabloyu bozabilir.
+    raise notice 'posts.image_urls beklenmeyen tipte (%), posts_text_only eklenmedi', sutun_tipi;
+    return;
+  end if;
+
+  execute format(
+    'alter table public.posts add constraint posts_text_only check (%s) not valid',
+    ifade
+  );
 end
 $$;
 
