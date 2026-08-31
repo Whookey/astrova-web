@@ -59,17 +59,19 @@ const INCLUDED = [
 
 export function NatalReportOffer({ config, chart, payload }: Props) {
   const [busy, setBusy] = useState(false);
-  const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
   const [buyerName, setBuyerName] = useState("");
-  const [buyerPhone, setBuyerPhone] = useState("");
-  // Harita formunda e-posta isteğe bağlı; rapor ise yalnızca e-postayla teslim
-  // ediliyor. Adres vermeden hesaplayan ziyaretçi satın almaya kalktığında
-  // sipariş ucu "Geçerli bir e-posta adresi gir" diyordu ve kartta girecek
-  // alan yoktu — yukarı çıkıp haritayı baştan hesaplamak gerekiyordu. Alan
-  // yalnızca adres gerçekten eksikken görünür.
+  // Adres artık burada sorulmuyor.
+  //
+  // Alıcı e-postasını Shopier'in ödeme sayfasında zaten yazıyor ve rapor oraya
+  // gidiyor. Aynı bilgiyi bir de burada istemek, iki adresin birbirini tutması
+  // şartını doğuruyordu; tutmadığında ödeme haritayla eşleşmiyor ve alıcı
+  // ödediği raporu alamıyordu.
+  //
+  // Tek istisna Shopier'in Ödeme API'si: o yol imzalı formda alıcının adresini
+  // istiyor ve boş formu reddediyor. Anahtar çifti tanımlıysa alan geri geliyor.
   const [emailInput, setEmailInput] = useState("");
   // Distance-selling rules want the contract accepted before payment starts,
   // by an affirmative act. A pre-ticked box is not one, so this starts false
@@ -82,9 +84,12 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
   const lede = buildOfferLede(chart);
   const hooks = buildOfferHooks(chart);
   const nameMissing = config.requiresBuyerDetails && buyerName.trim().length < 2;
-  const needsEmail = !EMAIL_PATTERN.test(payload.email);
-  const email = needsEmail ? emailInput.trim().toLowerCase() : payload.email;
-  const emailMissing = !EMAIL_PATTERN.test(email);
+  // Harita formunda adres verilmişse kullanılıyor; verilmemişse boş gidiyor ve
+  // sipariş satırına ödeme bildirimiyle yazılıyor.
+  const email = EMAIL_PATTERN.test(payload.email)
+    ? payload.email
+    : emailInput.trim().toLowerCase();
+  const emailMissing = config.requiresBuyerDetails && !EMAIL_PATTERN.test(email);
 
   async function handleBuy() {
     if (!accepted) {
@@ -95,6 +100,7 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
       setError("Raporun buraya gönderilecek — geçerli bir e-posta adresi gir.");
       return;
     }
+
     if (nameMissing) {
       setError("Faturan için adını ve soyadını gir.");
       return;
@@ -123,7 +129,6 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           // adres. Doluysa payload'daki boş değeri ezer.
           email,
           buyerName: buyerName.trim(),
-          buyerPhone: buyerPhone.trim(),
         }),
       });
       const data = (await response.json()) as {
@@ -145,20 +150,16 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
         return;
       }
 
-      // Shown before leaving so the code survives the navigation: it is what
-      // opens /raporumu-bul if the mail never lands, and what the buyer quotes
-      // if they need to ask about the order.
-      setReference(data.data?.referenceCode ?? null);
-
       if (nextCheckout?.action && nextCheckout.fields) {
         setCheckout({ action: nextCheckout.action, fields: nextCheckout.fields });
         return;
       }
 
-      // Not a redirect: see LinkHandoff. The code has to be read before the
-      // buyer leaves, because on this route it is what ties the payment back
-      // to their chart.
+      // Doğrudan ödeme sayfasına. Araya bir ekran daha koymanın tek sebebi
+      // alıcıya "şu adresle öde" demekti; o şart kalkınca ekran da kalktı.
+      // Yedek ekran yine de yerinde duruyor: gidiş gerçekleşmezse görünür.
       setHandoffUrl(checkoutUrl as string);
+      window.location.assign(checkoutUrl as string);
     } catch {
       setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
       setBusy(false);
@@ -221,22 +222,15 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
            replaces the buy controls rather than sitting under them: leaving a
            live "Detaylı raporu al" button on screen invites a second click,
            and a second click is a second order row for one buyer. */
-        <>
-          {reference ? (
-            <p className="message--success" role="status">
-              Sipariş referansın: <strong>{reference}</strong>
-            </p>
-          ) : null}
-          <CheckoutForm checkout={checkout} />
-        </>
+        <CheckoutForm checkout={checkout} />
       ) : config.enabled && handoffUrl ? (
-        <LinkHandoff url={handoffUrl} reference={reference} email={email} />
+        <LinkHandoff url={handoffUrl} />
       ) : config.enabled ? (
         <>
-          {/* Teslimat kanalı bu adres. Harita formunda boş bırakıldıysa satın
-              alma burada kesiliyordu; alan yalnızca o durumda çıkıyor, adres
-              zaten verildiyse aynı şeyi iki kez sormuyoruz. */}
-          {needsEmail ? (
+          {/* Alan yalnızca Ödeme API'si yolunda çıkıyor: orada imzalı form
+              alıcının adresini istiyor. Düz ürün bağlantısında adres Shopier'in
+              kendi sayfasında alınıyor ve burada sorulmuyor. */}
+          {config.requiresBuyerDetails && !EMAIL_PATTERN.test(payload.email) ? (
             <div className="offer-card__fields">
               <div className="field">
                 <label htmlFor="offer-email">E-posta adresin</label>
@@ -278,23 +272,6 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
                 />
                 <span className="tiny-copy">Faturanda ve raporunun kapağında görünür.</span>
               </div>
-
-              <div className="field">
-                <label htmlFor="buyer-phone">Telefon (isteğe bağlı)</label>
-                <input
-                  id="buyer-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={buyerPhone}
-                  maxLength={20}
-                  placeholder="05XX XXX XX XX"
-                  onChange={(event) => setBuyerPhone(event.target.value)}
-                />
-                <span className="tiny-copy">
-                  Yalnızca ödemede bir sorun çıkarsa sana ulaşmak için.
-                </span>
-              </div>
             </div>
           ) : null}
 
@@ -313,7 +290,7 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
               onClick={handleBuy}
               disabled={busy || !accepted || nameMissing || emailMissing}
             >
-              {busy ? "Ödeme sayfasına gidiliyor…" : "Detaylı raporu al"}
+              {busy ? "Ödeme sayfası açılıyor…" : `Satın al — ${symbol}${config.price}`}
             </button>
           </div>
 
@@ -328,10 +305,9 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           ) : null}
 
           <p className="tiny-copy">
-            Ödeme güvenli ödeme sağlayıcısı üzerinden alınır; kart bilgilerin Astrova&apos;ya
-            hiçbir zaman ulaşmaz. Ödemen onaylanınca rapor otomatik hazırlanır; genellikle birkaç
-            dakika, en geç 24 saat içinde e-postana PDF olarak gelir. Fiziksel
-            kargo yoktur.
+            Ödeme sayfasında yazdığın e-posta adresine gönderilir; başka hiçbir bilgi
+            istenmiyor. Kart bilgilerin Astrova&apos;ya hiçbir zaman ulaşmaz. Ödeme onaylanınca
+            rapor otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde.
           </p>
         </>
       ) : (

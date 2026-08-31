@@ -69,6 +69,13 @@ export async function POST(request: Request) {
     }
   }
 
+  // Adres artik istege bagli oldugu icin bos gelebiliyor. Bu uc yalnizca
+  // haritayi e-postayla gonderiyor; gonderecek adres yoksa yapacak bir sey de
+  // yok. Hata degil: harita ekranda zaten duruyor.
+  if (!input.email) {
+    return apiSuccess({ delivered: false, reason: "email_missing" });
+  }
+
   if (!emailVerificationEnabled) {
     // No mail provider configured. The chart is on screen regardless, so this
     // is reported as a partial success rather than an error.

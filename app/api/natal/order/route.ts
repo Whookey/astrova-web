@@ -26,6 +26,7 @@ import {
 } from "@/lib/config/env";
 import { signNameTr } from "@/lib/content/astro-basics";
 import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
+import { siparisKoduYaz } from "@/lib/orders/siparis-kurabiyesi";
 import { sendEmail } from "@/lib/email/resend";
 import { buildShopierCheckout, splitFullName } from "@/lib/payments/shopier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -121,6 +122,14 @@ export async function POST(request: Request) {
 
   if ((shopierPaymentApiEnabled || isSynastry) && buyerName.length < 2) {
     return apiFailure("INVALID_INPUT", "Adını ve soyadını gir.", 400);
+  }
+
+  // Ödeme API'si alıcının adresini imzalı formda istiyor ve boş gönderilen bir
+  // form reddediliyor. Düz ürün bağlantısında böyle bir zorunluluk yok: adres
+  // orada Shopier'in kendi sayfasında alınıyor ve bize ödeme bildirimiyle
+  // geliyor, o yüzden bu uçta da sorulmuyor.
+  if (shopierPaymentApiEnabled && !input.email) {
+    return apiFailure("INVALID_INPUT", "Raporun gönderileceği e-posta adresini gir.", 400);
   }
 
   let partner: ParsedBirth | null = null;
@@ -276,7 +285,8 @@ export async function POST(request: Request) {
   if (emailVerificationEnabled && orderNotifyEmail) {
     const { html, text } = renderOrderNotificationEmail({
       referenceCode,
-      email: input.email,
+      // Adres siparis aninda bilinmiyor olabilir; odeme bildirimiyle geliyor.
+      email: input.email ?? "(odemede belli olacak)",
       birthLabel: input.birthLabel,
       cityName: input.city.name,
       hasBirthTime: input.hasBirthTime,
@@ -324,11 +334,12 @@ export async function POST(request: Request) {
       currency: natalReportCurrency,
       buyerName: name,
       buyerSurname: surname,
-      buyerEmail: input.email,
+      buyerEmail: input.email ?? "",
       buyerPhone: buyerPhone,
       callbackUrl: shopierCallbackUrl,
     });
 
+    await siparisKoduYaz(referenceCode);
     return apiSuccess({ referenceCode, checkout });
   }
 
@@ -344,6 +355,10 @@ export async function POST(request: Request) {
   // shown: it is the key to /raporumu-bul and the thing they quote in support.
   const checkout = new URL(isSynastry ? synastryReportCheckoutUrl : natalReportCheckoutUrl);
   checkout.searchParams.set("ref", referenceCode);
+
+  // Kod tarayıcıya yazılıyor: alıcı Shopier'den döndüğünde siparişini hiçbir
+  // şey yazmadan bulabilsin diye. Ekranda gösterilmiyor artık.
+  await siparisKoduYaz(referenceCode);
 
   return apiSuccess({
     referenceCode,

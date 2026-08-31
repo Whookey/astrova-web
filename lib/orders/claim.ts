@@ -14,7 +14,7 @@ import { cronSecret } from "@/lib/config/env";
 
 export type ClaimOutcome = "delivered" | "already" | "unmatched" | "unavailable";
 
-type Matched = { id: string; status: string };
+type Matched = { id: string; status: string; email: string | null };
 
 const SELECTION = "id,status,reference_code,email";
 
@@ -93,6 +93,39 @@ async function findOrder(
 
   if (error && isMissingTableError(error)) return { order: null, tableMissing: true };
   if (data) return { order: data as Matched, tableMissing: false };
+
+  // Üçüncü kademe: adresi henüz boş olan bekleyen sipariş.
+  //
+  // Alıcı e-postasını yalnızca Shopier'in sayfasında yazıyor, bizim formumuzda
+  // değil — bu yüzden sipariş satırı adressiz doğuyor ve yukarıdaki iki sorgu
+  // onu bulamıyor. Bu kademe olmasaydı adres sormayan her satış "eşleşmedi"
+  // diye kalırdı.
+  //
+  // Tahmin olduğu açık: aynı anda iki kişi sipariş verirse yanlış harita
+  // eşleşebilir. Pencere iki saat, çünkü ödeme sayfasında iki saat oyalanan bir
+  // alıcı, sonraki birinin siparişini kapmasın. Sonuç günlüğe yazılıyor.
+  const pencere = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  let adressiz = db
+    .from("natal_orders")
+    .select(SELECTION)
+    .is("email", null)
+    .eq("status", "pending")
+    .gte("created_at", pencere);
+  if (product) adressiz = adressiz.eq("product", product);
+
+  const { data: bos, error: bosHata } = await adressiz
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (bosHata && isMissingTableError(bosHata)) return { order: null, tableMissing: true };
+  if (bos) {
+    console.info("payment notification: adressiz bekleyen siparise baglandi", {
+      orderId: (bos as Matched).id,
+      product,
+    });
+    return { order: bos as Matched, tableMissing: false };
+  }
 
   return { order: null, tableMissing: false };
 }
@@ -223,6 +256,11 @@ export async function claimPaidOrder({
     status: "paid",
     note: paymentRef ? `Shopier: ${paymentRef}` : null,
     updated_at: new Date().toISOString(),
+    // Sipariş adressiz açılmış olabilir; teslimat adresi ödeme bildiriminden
+    // geliyor. Var olan bir adresin üzerine yazılmıyor: alıcı raporu bir
+    // adrese isteyip ödemeyi başka bir kartla/adresle yapmış olabilir ve
+    // istediği adres onun yazdığıdır.
+    ...(order.email ? {} : { email: email || null }),
   };
 
   let { error } = await db

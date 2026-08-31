@@ -65,20 +65,23 @@ function isDistinct(a: string, b: string) {
 
 export function SynastryReportOffer({ config, payload }: Props) {
   const [busy, setBusy] = useState(false);
-  const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
   const [buyerName, setBuyerName] = useState("");
   const [partnerName, setPartnerName] = useState("");
-  const [buyerPhone, setBuyerPhone] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [accepted, setAccepted] = useState(false);
 
   const symbol = CURRENCY_SYMBOL[config.currency] ?? config.currency;
-  const needsEmail = !EMAIL_PATTERN.test(payload.email);
-  const email = needsEmail ? emailInput.trim().toLowerCase() : payload.email;
-  const emailMissing = !EMAIL_PATTERN.test(email);
+  // Adres artık burada sorulmuyor; Shopier'in ödeme sayfasında bir kez
+  // yazılıyor ve siparişe ödeme bildirimiyle geçiyor. Tek istisna Ödeme API'si:
+  // imzalı form alıcının adresini istiyor.
+  const needsEmail = config.requiresBuyerDetails && !EMAIL_PATTERN.test(payload.email);
+  const email = EMAIL_PATTERN.test(payload.email)
+    ? payload.email
+    : emailInput.trim().toLowerCase();
+  const emailMissing = config.requiresBuyerDetails && !EMAIL_PATTERN.test(email);
   const namesMissing = !isDistinct(buyerName, partnerName);
 
   async function handleBuy() {
@@ -118,7 +121,6 @@ export function SynastryReportOffer({ config, payload }: Props) {
           email,
           buyerName: buyerName.trim(),
           partnerName: partnerName.trim(),
-          buyerPhone: buyerPhone.trim(),
         }),
       });
       const data = (await response.json()) as {
@@ -140,14 +142,15 @@ export function SynastryReportOffer({ config, payload }: Props) {
         return;
       }
 
-      setReference(data.data?.referenceCode ?? null);
-
       if (nextCheckout?.action && nextCheckout.fields) {
         setCheckout({ action: nextCheckout.action, fields: nextCheckout.fields });
         return;
       }
 
+      // Doğrudan ödeme sayfasına; araya bir ekran daha girmiyor. Yedek ekran
+      // yine de kuruluyor, gidiş gerçekleşmezse görünür.
       setHandoffUrl(checkoutUrl as string);
+      window.location.assign(checkoutUrl as string);
     } catch {
       setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
       setBusy(false);
@@ -189,16 +192,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
       </ul>
 
       {config.enabled && checkout ? (
-        <>
-          {reference ? (
-            <p className="message--success" role="status">
-              Sipariş referansın: <strong>{reference}</strong>
-            </p>
-          ) : null}
-          <CheckoutForm checkout={checkout} />
-        </>
+        <CheckoutForm checkout={checkout} />
       ) : config.enabled && handoffUrl ? (
-        <LinkHandoff url={handoffUrl} reference={reference} email={email} />
+        <LinkHandoff url={handoffUrl} />
       ) : config.enabled ? (
         <>
           <div className="offer-card__fields">
@@ -262,26 +258,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
             </div>
           ) : null}
 
-          {config.requiresBuyerDetails ? (
-            <div className="offer-card__fields">
-              <div className="field">
-                <label htmlFor="synastry-buyer-phone">Telefon (isteğe bağlı)</label>
-                <input
-                  id="synastry-buyer-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={buyerPhone}
-                  maxLength={20}
-                  placeholder="05XX XXX XX XX"
-                  onChange={(event) => setBuyerPhone(event.target.value)}
-                />
-                <span className="tiny-copy">
-                  Yalnızca ödemede bir sorun çıkarsa sana ulaşmak için.
-                </span>
-              </div>
-            </div>
-          ) : null}
+          {/* Telefon alanı kaldırıldı: isteğe bağlıydı, hiçbir yerde
+              kullanılmıyordu ve ödeme yolundaki her alan bir vazgeçme
+              ihtimali. */}
 
           <ContractConsent
             accepted={accepted}

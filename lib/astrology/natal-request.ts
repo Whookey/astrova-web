@@ -47,7 +47,7 @@ export type ParsedBirth = {
   birthTime: string | null;
 };
 
-export type ParsedNatalRequest = ParsedBirth & { email: string };
+export type ParsedNatalRequest = ParsedBirth & { email: string | null };
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -180,9 +180,23 @@ export function parseNatalRequest(body: unknown): ParseResult<ParsedNatalRequest
 
   const raw = body as Record<string, unknown>;
 
-  const email = String(raw.email ?? "").trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-    return { ok: false, message: "Geçerli bir e-posta adresi gir." };
+  // E-posta artık isteğe bağlı.
+  //
+  // Alıcı adresini Shopier'in ödeme sayfasında zaten yazıyor; aynı bilgiyi bir
+  // de burada istemek, iki adresin birbirini tutması şartını doğuruyordu ve
+  // tutmadığında sipariş haritayla eşleşmiyordu. Adres artık ödeme bildirimiyle
+  // geliyor. Yazılmışsa yine de alınıyor: haritanın ücretsiz kopyasını isteyen
+  // ziyaretçi için hâlâ tek kanal o.
+  //
+  // Yazılan ama bozuk olan adres sessizce atılmıyor — sessizce atmak, kopyasını
+  // bekleyen kişiyi hiç gelmeyecek bir postayı beklemeye bırakıyor.
+  const rawEmail = String(raw.email ?? "").trim().toLowerCase();
+  let email: string | null = null;
+  if (rawEmail.length > 0) {
+    if (!EMAIL_PATTERN.test(rawEmail) || rawEmail.length > 254) {
+      return { ok: false, message: "Geçerli bir e-posta adresi gir." };
+    }
+    email = rawEmail;
   }
 
   const birth = parseBirth(raw, OWN_FIELDS, SELF);

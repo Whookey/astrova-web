@@ -3,6 +3,7 @@ import { OrderStatusWatcher } from "@/components/public/order-status-watcher";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { PurchaseSuccessBeacon } from "@/components/public/track-events";
 import { sellerEmail } from "@/lib/config/env";
+import { siparisKoduOku, siparisKoduGecerli } from "@/lib/orders/siparis-kurabiyesi";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 // Where the buyer lands after Shopier.
@@ -101,11 +102,14 @@ export default async function Page({
   const { durum, kod } = await searchParams;
   const outcome = (durum && OUTCOMES[durum]) || DEFAULT_OUTCOME;
   const contact = sellerEmail || "iletisim@emoftware.com";
-  // Numara odeme donusunde geliyor; yoksa sayfa eskisi gibi sabit metni gosterir.
-  const referenceCode =
-    typeof kod === "string" && /^AST-[A-Z0-9]{6}$/.test(kod.toUpperCase())
-      ? kod.toUpperCase()
-      : null;
+  // Sipariş numarası iki yoldan gelebiliyor ve ikisinde de alıcı bir şey
+  // yazmıyor: ödeme dönüşündeki adres parametresi, ya da sipariş verilirken
+  // tarayıcıya yazılan kurabiye. İkincisi eklendiğinden beri, ödeme sağlayıcısı
+  // numarayı geri vermese bile sipariş bulunuyor — eskiden bu durumda alıcıdan
+  // numarayı elle girmesi isteniyordu.
+  const adresteki =
+    typeof kod === "string" && siparisKoduGecerli(kod.toUpperCase()) ? kod.toUpperCase() : null;
+  const referenceCode = adresteki ?? (await siparisKoduOku());
 
   return (
     <div className="page-stack">

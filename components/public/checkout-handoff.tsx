@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 // Ödeme sayfasına devir ekranları.
 //
@@ -66,68 +66,24 @@ export function CheckoutForm({ checkout }: Readonly<{ checkout: Checkout }>) {
 }
 
 /**
- * The handoff for the plain product link.
+ * Düz ürün bağlantısında yedek ekran.
  *
- * On this route Shopier is never told which chart was bought — the link is the
- * same URL for every buyer — so the order has to be matched afterwards.
+ * Artık asıl yol bu değil: satın al düğmesi doğrudan ödeme sayfasına götürüyor.
+ * Bu ekran yalnızca o gidiş gerçekleşmediğinde görünüyor — eklenti engeli,
+ * geri tuşuyla dönen bir sayfa, betiği durduran bir tarayıcı. Parasını vermeye
+ * karar vermiş biri, kendini açıklamayı bırakmış bir ekranda kalmamalı.
  *
- * The instruction here used to be "paste this code into Shopier's order note".
- * It cannot be followed: the product page has no note field (checked
- * 28.08.2026), so a buyer looking for one finds nothing and leaves the payment
- * page less sure than they arrived. What actually matches the payment to a
- * chart on this route is the **email address** — the notification carries it,
- * and the newest pending order for that address is the one claimed.
- *
- * So the address leads and the code follows. The code is still worth showing:
- * it is what opens /raporumu-bul if the mail never lands, and it is what the
- * buyer quotes when they write in. But it is presented as their order number,
- * not as a step they have to perform.
- *
- * The redirect is deliberately not automatic: the buyer stops on a screen whose
- * only job is to tell them which address to pay with, and leaves by pressing a
- * button.
+ * Eskiden burada iki şey daha vardı ve ikisi de kaldırıldı: "ödemeyi şu adresle
+ * yap" uyarısı ve not edilecek bir sipariş numarası. Adres artık yalnızca
+ * Shopier'de bir kez yazılıyor; numara ise tarayıcıda duruyor, alıcı geri
+ * döndüğünde siparişi kendiliğinden bulunuyor.
  */
-export function LinkHandoff({
-  url,
-  reference,
-  email,
-}: Readonly<{ url: string; reference: string | null; email: string }>) {
-  const [copied, setCopied] = useState(false);
-
+export function LinkHandoff({ url }: Readonly<{ url: string }>) {
   return (
     <div className="offer-card__handoff">
-      <p className="message--success" role="status">
-        Ödemeyi <strong>{email}</strong> adresiyle yap.
+      <p className="message" role="status">
+        Ödeme sayfası açılmadıysa aşağıdaki düğmeye bas.
       </p>
-      <p className="page-copy">
-        Shopier&apos;e girdiğin e-posta adresi, ödemeni siparişinle eşleştiren şey. Aynı
-        adresi kullanırsan raporun kendiliğinden yazılıp buraya gelir.
-      </p>
-
-      {reference ? (
-        <>
-          <p className="tiny-copy">
-            Sipariş numaran <strong>{reference}</strong> — bunu bir yere not et. Rapor
-            e-postan gelmezse doğum tarihinle birlikte{" "}
-            <a href="/raporumu-bul">raporumu bul</a> sayfasında işine yarar.
-          </p>
-          <div className="button-row">
-            <button
-              className="button--ghost"
-              type="button"
-              onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(reference)
-                  .then(() => setCopied(true))
-                  .catch(() => setCopied(false));
-              }}
-            >
-              {copied ? "Kopyalandı" : "Numarayı kopyala"}
-            </button>
-          </div>
-        </>
-      ) : null}
-
       <div className="button-row">
         <a className="button" href={url} rel="noopener">
           Ödeme sayfasına git
