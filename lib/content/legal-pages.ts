@@ -15,6 +15,7 @@ export const legalPageSlugs = [
   "about",
   "contact",
   "privacy",
+  "hesap-sil",
   "cookie-policy",
   "terms",
   "disclaimer",
@@ -131,16 +132,157 @@ const legalPages: Record<LegalSlug, LegalPage> = {
       ],
     },
   },
+  // Gizlilik politikasi iki cumleydi ve yalnizca siteyi anlatiyordu.
+  //
+  // Google Play, hesap acilabilen bir uygulamadan politikayi ayrica istiyor ve
+  // metnin uygulamanin topladigi her veri turunu ismen saymasini, Data safety
+  // formundaki beyanla birebir ortusmesini sart kosuyor; iki cumlelik bir metin
+  // incelemeden donuyor. Asagidaki liste uygulamanin gercekten yazdigi
+  // alanlardan cikarildi: profiles tablosu, push_tokens ve iki depolama kovasi
+  // (avatars, message-media).
   privacy: {
     title: { tr: "Gizlilik Politikası", en: "Privacy Policy" },
     body: {
       tr: [
-        "Astrova, gerekli hizmet işleyişi dışında kişisel verileri paylaşmaz.",
-        "Formlar ve hesap işlemleri sırasında toplanan veriler yalnızca hizmet sunumu ve güvenlik amacıyla kullanılır.",
+        "Son güncelleme: 31 Ağustos 2026",
+        `Bu politika hem astro-va.com sitesini hem de Astrova mobil uygulamasını kapsar. Verilerden sorumlu taraf ${seller.name}, iletişim adresi ${seller.email}.`,
+
+        "## Hangi verileri topluyoruz",
+        "Hesap bilgileri: e-posta adresin, kullanıcı adın, görünen adın ve doğum tarihin. Doğum tarihini burcunu hesaplamak için istiyoruz. Şifren bize okunabilir hâlde ulaşmaz; kimlik doğrulama sağlayıcımızda şifrelenmiş özet olarak saklanır.",
+        "İsteğe bağlı profil bilgileri: profil fotoğrafın ve kendini anlattığın kısa yazı. İkisi de boş bırakılabilir.",
+        "Toplulukta bıraktıkların: gönderilerin, yorumların, beğenilerin, takip ettiğin hesaplar, gönderdiğin şikayetler ve engellediğin kişiler. Topluluk gönderileri yalnızca yazıdır; fotoğraf, video veya dosya yüklenemez.",
+        "Özel mesajlar: yazdığın mesajların içeriği ve mesajda paylaştığın fotoğraflar. Mesajları okumuyoruz; yalnızca şikayet edilen bir mesaj incelemeye alınabilir.",
+        "Bildirim verileri: bildirime izin verirsen cihazının bildirim adresi (push token), işletim sistemi, bildirim tercihlerin ve saat dilimin. İzin vermezsen bunların hiçbiri toplanmaz.",
+        "Sitedeki hesaplama araçları: doğum tarihi, saati ve yeri. Bu bilgiler istediğin haritayı hesaplamak için kullanılır.",
+        "Satın alma: rapor sipariş edersen e-posta adresin ve sipariş kaydın. Ödeme Shopier üzerinden alınır; kart bilgilerin hiçbir aşamada bize ulaşmaz.",
+        "Teknik kayıtlar: isteklerin tarih damgası, IP adresi ve hata kayıtları. Kötüye kullanımı durdurmak ve arıza aramak için tutulur.",
+
+        "## Neleri toplamıyoruz",
+        "Konumunu istemiyoruz; uygulamada konum izni yok. Rehberine, arama geçmişine, takvimine veya diğer uygulamalarına erişmiyoruz. Reklam kimliği kullanmıyoruz, reklam göstermiyoruz ve uygulamanın içinde üçüncü taraf bir analiz ya da reklam yazılımı bulunmuyor.",
+        "Verilerini satmıyoruz ve reklam amacıyla kimseyle paylaşmıyoruz.",
+
+        "## Neden işliyoruz",
+        "Hesabını açmak ve girişini sürdürmek, topluluğu ve mesajlaşmayı çalıştırmak, bildirimlerini göndermek, satın aldığın raporu üretip iletmek, kötüye kullanımı ve sahte hesapları engellemek, yasal yükümlülüklerimizi yerine getirmek için.",
+        "Hukuki dayanak; hizmetin işleyişi için gereken veriler bakımından sözleşmenin ifası, güvenlik kayıtları bakımından meşru menfaat, bildirimler bakımından senin açık iznindir. Bildirim iznini cihaz ayarlarından her an geri alabilirsin.",
+
+        "## Kimlerle paylaşıyoruz",
+        "Yalnızca hizmeti çalıştıran sağlayıcılarla ve yalnızca gerektiği kadarıyla: Supabase (veritabanı, kimlik doğrulama, dosya depolama), Expo (bildirim iletimi), Netlify (barındırma), Resend (e-posta gönderimi), Shopier (ödeme). Bu sağlayıcıların sunucuları Türkiye dışında bulunabilir; bu durumda verilerin yurt dışına aktarımı söz konusu olur.",
+        "Bunun dışında verilerini yalnızca mevzuatın zorunlu kıldığı hâllerde ve yetkili makamların usulüne uygun talebi üzerine paylaşırız.",
+
+        "## Ne kadar süre saklıyoruz",
+        "Hesap ve topluluk verilerini hesabın açık kaldığı sürece saklarız. Hesabını sildiğinde profilin, gönderilerin, yorumların, mesajların, yüklediğin fotoğraflar ve bildirim adresin silinir. Sipariş ve fatura kayıtları, vergi mevzuatı gereği hesabın silinmesinden sonra da saklanır. Teknik kayıtlar en fazla 12 ay tutulur.",
+
+        "## Hesabını nasıl silersin",
+        "Uygulamada: Profil sekmesi → Ayarlar → Hesabımı sil. İki adımlı bir onay çıkar; onayladıktan sonra silme hemen başlar.",
+        "Uygulamayı kaldırdıysan veya giriş yapamıyorsan astro-va.com/hesap-sil adresinden talep gönderebilirsin. Talepler en geç 30 gün içinde sonuçlandırılır.",
+
+        "## Haklarını nasıl kullanırsın",
+        "KVKK madde 11 uyarınca hangi verilerinin işlendiğini öğrenme, düzeltilmesini, silinmesini ve işlemenin sınırlandırılmasını isteme hakkın var. Talebini yukarıdaki e-posta adresine ilettiğinde en geç 30 gün içinde yanıtlıyoruz.",
+
+        "## Yaş sınırı",
+        "Astrova 18 yaşından küçükler için tasarlanmadı. Kayıt sırasında doğum tarihi isteniyor ve 18 yaşını doldurmamış birinin hesap açmasına izin verilmiyor. Bu yaşın altında bir kullanıcıya ait veri topladığımızı fark edersek hesabı ve verileri sileriz.",
+
+        "## Güvenlik",
+        "Bağlantılar HTTPS ile şifreli taşınır, oturum anahtarların cihazında işletim sisteminin güvenli deposunda tutulur ve veritabanında her satır yalnızca sahibinin erişebileceği kurallarla korunur. Hiçbir sistem kusursuz değildir; verilerini etkileyen bir güvenlik olayı yaşanırsa mevzuatın öngördüğü süre içinde bildiririz.",
+
+        "## Değişiklikler",
+        "Bu politikayı güncellersek sayfanın başındaki tarihi değiştiririz. Toplanan veri türlerini genişleten bir değişiklikte uygulama içinden ayrıca haber veririz.",
       ],
       en: [
-        "Astrova does not share personal data beyond required service operations.",
-        "Data collected during account and form interactions is used for service delivery and security.",
+        "Last updated: 31 August 2026",
+        `This policy covers both astro-va.com and the Astrova mobile app. The data controller is ${seller.name}; contact: ${seller.email}.`,
+
+        "## What we collect",
+        "Account data: your email address, username, display name and date of birth. The birth date is used to determine your zodiac sign. Your password never reaches us in readable form; it is stored as a hash by our authentication provider.",
+        "Optional profile data: profile photo and a short bio. Both can be left empty.",
+        "Community activity: your posts, comments, likes, follows, reports you file and people you block. Community posts are text only — no photo, video or file uploads.",
+        "Direct messages: message content and any photos you send in a conversation. We do not read messages; only a reported message may be reviewed.",
+        "Notification data: if you grant permission, your device push token, platform, notification preferences and time zone. None of this is collected if you decline.",
+        "Website tools: birth date, time and place, used to calculate the chart you asked for.",
+        "Purchases: your email address and order record. Payment is handled by Shopier; card details never reach us.",
+        "Technical logs: request timestamps, IP address and error records, kept to stop abuse and diagnose faults.",
+
+        "## What we do not collect",
+        "We do not ask for your location — the app requests no location permission. We do not access your contacts, search history, calendar or other apps. We use no advertising identifier, show no ads, and the app contains no third-party analytics or advertising SDK.",
+        "We do not sell your data and do not share it for advertising.",
+
+        "## Why we process it",
+        "To create and maintain your account, run the community and messaging, deliver your notifications, produce and send reports you purchase, prevent abuse and fake accounts, and meet legal obligations.",
+        "The legal basis is performance of the contract for data the service needs to work, legitimate interest for security logs, and your explicit consent for notifications. You can withdraw notification consent at any time in your device settings.",
+
+        "## Who we share it with",
+        "Only with the providers that run the service, and only as far as needed: Supabase (database, authentication, file storage), Expo (notification delivery), Netlify (hosting), Resend (email delivery), Shopier (payments). These providers may operate servers outside Türkiye, which means data is transferred abroad.",
+        "Beyond this we disclose data only where legislation requires it and upon a properly issued request from a competent authority.",
+
+        "## How long we keep it",
+        "Account and community data is kept while your account exists. Deleting your account removes your profile, posts, comments, messages, uploaded photos and push token. Order and invoice records are retained after deletion as tax law requires. Technical logs are kept for at most 12 months.",
+
+        "## How to delete your account",
+        "In the app: Profile tab → Settings → Delete my account. A two-step confirmation appears, and deletion starts as soon as you confirm.",
+        "If you have uninstalled the app or cannot sign in, you can submit a request at astro-va.com/hesap-sil. Requests are completed within 30 days at the latest.",
+
+        "## Your rights",
+        "Under Article 11 of the Turkish Data Protection Law you may learn what data of yours is processed and ask for it to be corrected, deleted or restricted. Write to the address above and we answer within 30 days.",
+
+        "## Age limit",
+        "Astrova is not designed for anyone under 18. Sign-up asks for a date of birth and accounts are refused below that age. If we learn that we hold data belonging to a user under 18, we delete the account and the data.",
+
+        "## Security",
+        "Traffic is carried over HTTPS, session keys are held in your device's secure storage, and every row in the database is protected by rules that admit only its owner. No system is flawless; if a security incident affects your data we will notify you within the period the law requires.",
+
+        "## Changes",
+        "If we update this policy we change the date at the top. For a change that widens the types of data collected, we also announce it inside the app.",
+      ],
+    },
+  },
+  // Hesap silme talebi.
+  //
+  // Uygulamada zaten bir dugme var (Profil -> Ayarlar -> Hesabimi sil). Bu sayfa
+  // uygulamayi silmis ya da giris yapamayan biri icin: Play, magazada duran her
+  // hesapli uygulamadan uygulamanin disinda da ulasilabilen bir silme yolu
+  // istiyor ve bu adresi Data safety formuna yaziyoruz.
+  "hesap-sil": {
+    title: { tr: "Hesap Silme", en: "Delete Your Account" },
+    body: {
+      tr: [
+        "Astrova hesabını ve hesabına bağlı verileri silebilirsin. İki yol var.",
+
+        "## Uygulamadan (en hızlısı)",
+        "Astrova uygulamasında Profil sekmesini aç, sağ üstteki ayarlara gir ve en alttaki Hesabımı sil satırına dokun. İki adımlı bir onay çıkar; onayladığında silme hemen başlar ve oturumun kapanır.",
+
+        "## Uygulamaya giremiyorsan",
+        `Uygulamayı kaldırdıysan veya şifreni hatırlamıyorsan ${supportEmail} adresine "Hesap silme talebi" konulu bir e-posta gönder. E-postayı hesabında kayıtlı adresten göndermen gerekiyor: talebin gerçekten hesap sahibinden geldiğini başka türlü doğrulayamıyoruz.`,
+        "Talebini en geç 30 gün içinde sonuçlandırıp aynı adrese bilgi veriyoruz.",
+
+        "## Neler siliniyor",
+        "Profilin, kullanıcı adın, doğum tarihin ve profil fotoğrafın. Gönderilerin, yorumların, beğenilerin ve takip bağlantıların. Özel mesajların ve mesajlarda paylaştığın fotoğraflar. Bildirim adresin ve bildirim tercihlerin.",
+
+        "## Neler kalıyor",
+        "Rapor satın aldıysan sipariş ve fatura kaydın kalır; vergi mevzuatı bu kayıtların belirli bir süre saklanmasını zorunlu tutuyor. Bu kayıtta adın ve e-posta adresin bulunur, hesabının geri kalanıyla bağlantısı kurulmaz.",
+        "Şikayet edilmiş bir içerik varsa incelemenin sonuçlanmasına kadar tutulabilir. Teknik kayıtlar (IP, hata kaydı) en fazla 12 ay içinde kendiliğinden düşer.",
+
+        "## Silme geri alınamaz",
+        "Silinen hesap geri getirilemez ve aynı kullanıcı adı bir başkası tarafından alınabilir. Yeniden Astrova kullanmak istersen yeni bir hesap açman gerekir.",
+      ],
+      en: [
+        "You can delete your Astrova account and the data attached to it. There are two ways.",
+
+        "## From the app (fastest)",
+        "Open the Profile tab in the Astrova app, go to settings at the top right, and tap Delete my account at the bottom. A two-step confirmation appears; once you confirm, deletion starts immediately and you are signed out.",
+
+        "## If you cannot sign in",
+        `If you have uninstalled the app or forgotten your password, email ${supportEmail} with the subject "Account deletion request". Please send it from the address registered on the account — otherwise we cannot verify that the request comes from the account holder.`,
+        "We complete requests within 30 days at the latest and reply to the same address.",
+
+        "## What is deleted",
+        "Your profile, username, date of birth and profile photo. Your posts, comments, likes and follow connections. Your direct messages and any photos shared in them. Your push token and notification preferences.",
+
+        "## What is kept",
+        "If you bought a report, the order and invoice record remains; tax law requires these to be kept for a set period. That record holds your name and email address and is not linked to the rest of your account.",
+        "Reported content may be held until the review concludes. Technical logs (IP, error records) expire on their own within 12 months at most.",
+
+        "## Deletion is permanent",
+        "A deleted account cannot be restored, and the username may be taken by someone else. To use Astrova again you would need to create a new account.",
       ],
     },
   },

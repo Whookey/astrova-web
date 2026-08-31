@@ -109,6 +109,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <Link href="/about">Hakkımızda</Link>
               <Link href="/privacy">Gizlilik Politikası</Link>
               <Link href="/terms">Kullanım Koşulları</Link>
+              {/* Play, magazadaki uygulamanin hesap silme adresinin
+                  uygulama disindan da bulunabilir olmasini istiyor. */}
+              <Link href="/hesap-sil">Hesap Silme</Link>
               {/* Required on every page of a site that sells, not just at
                   checkout — a buyer has to be able to find the contract before
                   they are asked to agree to it. Hidden while nothing is on
