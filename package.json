@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "verify:shopier": "node --test scripts/verify-shopier.mts",
     "verify:osb": "node scripts/osb-test.mjs",
-    "verify:synastry": "node --import ./scripts/ts-alias.mjs --test scripts/verify-synastry.mts"
+    "verify:synastry": "node --import ./scripts/ts-alias.mjs --test scripts/verify-synastry.mts",
+    "verify:offer": "node --import ./scripts/ts-alias.mjs --test scripts/verify-natal-offer.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

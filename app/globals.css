@@ -6479,6 +6479,43 @@ img[loading="lazy"] {
   color: #f1c96e;
 }
 
+/* Teklifin ustundeki kancalar: ziyaretcinin kendi yerlesimlerinden uretilen
+   sorular. Icindekiler listesinden (.offer-card__list) bilerek farkli
+   goruniyorlar -- biri merak uyandiriyor, digeri ne aldigini anlatiyor ve
+   ikisi ayni bicimde oldugunda ikisi de okunmuyor. */
+.offer-hooks {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-hooks li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(241, 201, 110, 0.18);
+  background: rgba(241, 201, 110, 0.05);
+}
+
+/* Yerlesim etiketi: cumlenin dayanagi. Ziyaretci bunu yukaridaki tabloda
+   birebir goruyor ve metnin kendisi icin yazildigini oradan anliyor. */
+.offer-hooks__where {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f1c96e;
+}
+
+.offer-hooks__what {
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: var(--text);
+}
+
 .offer-card__list {
   display: grid;
   gap: 9px;

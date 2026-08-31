@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { track } from "@/lib/analytics/track";
+import type { NatalChart } from "@/lib/astrology/natal";
+import { buildOfferHooks, buildOfferLede } from "@/lib/content/natal-offer-hooks";
 import {
   CheckoutForm,
   ContractConsent,
@@ -32,6 +34,11 @@ export type PaidReportConfig = {
 
 type Props = {
   config: PaidReportConfig;
+  /**
+   * Ziyaretçinin ekranda duran haritası. Teklifin metnini kişiselleştirmek
+   * için: aynı kartı herkese göstermek, kartı bir ürün tarifine çeviriyordu.
+   */
+  chart: NatalChart;
   payload: {
     email: string;
     birthDate: string;
@@ -50,7 +57,7 @@ const INCLUDED = [
   "PDF olarak e-postana — ödeme onayından sonra genellikle birkaç dakika içinde",
 ];
 
-export function NatalReportOffer({ config, payload }: Props) {
+export function NatalReportOffer({ config, chart, payload }: Props) {
   const [busy, setBusy] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +77,10 @@ export function NatalReportOffer({ config, payload }: Props) {
   const [accepted, setAccepted] = useState(false);
 
   const symbol = CURRENCY_SYMBOL[config.currency] ?? config.currency;
+  // Haritadan türeyen metin. Hesap ucuz ve saf; her çizimde yeniden
+  // üretilmesinin sakıncası yok, aynı harita aynı cümleleri veriyor.
+  const lede = buildOfferLede(chart);
+  const hooks = buildOfferHooks(chart);
   const nameMissing = config.requiresBuyerDetails && buyerName.trim().length < 2;
   const needsEmail = !EMAIL_PATTERN.test(payload.email);
   const email = needsEmail ? emailInput.trim().toLowerCase() : payload.email;
@@ -174,10 +185,23 @@ export function NatalReportOffer({ config, payload }: Props) {
         </p>
       </div>
 
+      <p className="page-copy">{lede}</p>
+
+      {/* Kancalar: raporun bu kişiye ne söyleyeceği, bu kişinin kendi
+          yerleşimleriyle. Ürün tarifi listesi ("on gezegenin tamamı…") aşağıda
+          duruyor ve orada kalmalı — önce merak, sonra içindekiler. */}
+      <ul className="offer-hooks">
+        {hooks.map((hook) => (
+          <li key={hook.yerlesim}>
+            <span className="offer-hooks__where">{hook.yerlesim}</span>
+            <span className="offer-hooks__what">{hook.soru}</span>
+          </li>
+        ))}
+      </ul>
+
       <p className="page-copy">
-        Yukarıdaki özet haritanın iskeletini veriyor. Detaylı rapor, on gezegenin her birini
-        kendi burcu, evi ve açılarıyla birlikte ele alan uzun bir okuma — kişiye özel yazılır,
-        şablon değildir.
+        Rapor bu soruların hepsini tek tek yanıtlıyor — on gezegenin her birini kendi burcu,
+        evi ve açılarıyla ele alan uzun bir okuma. Kişiye özel yazılır, şablon değildir.
       </p>
 
       {/* Metni görmeden ödeme yapılan bir üründü: örnek rapor, fiyatın hemen yanında. */}

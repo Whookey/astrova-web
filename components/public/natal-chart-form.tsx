@@ -421,6 +421,7 @@ export function NatalChartForm({ paidReport }: Props) {
 
           <NatalReportOffer
             config={paidReport}
+            chart={chart}
             payload={{
               email: email.trim().toLowerCase(),
               birthDate,
