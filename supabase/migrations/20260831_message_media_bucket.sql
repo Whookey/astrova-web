@@ -49,11 +49,14 @@ create policy "mesaj medyasi yukleme"
   );
 
 -- Silme de aynı kişiye açık: kendi gönderdiği fotoğrafı geri alabilsin.
+-- `delete` politikası `using` ile yazılır, `with check` ile değil: ikisi farklı
+-- şeyler. `with check` yazılacak satırı denetliyor (insert/update), `using` ise
+-- var olan satırın görünüp görünmediğini. Silmede yazılan bir satır yok.
 drop policy if exists "mesaj medyasi silme" on storage.objects;
 create policy "mesaj medyasi silme"
   on storage.objects for delete
   to authenticated
-  with check (
+  using (
     bucket_id = 'message-media'
     and owner = auth.uid()
   );
