@@ -16,6 +16,7 @@ import { buildNatalReading } from "@/lib/content/natal-interpretation";
 import { NatalWheel } from "./natal-wheel";
 import { track } from "@/lib/analytics/track";
 import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
+import { CURRENCY_SYMBOL } from "./checkout-handoff";
 import { SaveChartCard } from "./save-chart-card";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
@@ -268,6 +269,27 @@ export function NatalChartForm({ paidReport }: Props) {
           <section className="card page-stack" id="sonuc" aria-live="polite">
             <h2 className="section-title">Doğum haritan</h2>
 
+            {/* Fiyat, sonuç ekrana geldiği anda görünüyor. Teklif kartı bir
+                ekran aşağıda ve harita tablosu uzun; teklifi yukarı taşımak tek
+                başına yetmedi, çünkü çark ve on iki satırlık tablo telefonda iki
+                ekran sürüyor. Bu şerit satmıyor, yalnızca ürünün var olduğunu ve
+                ne kadar olduğunu söylüyor — kararı aşağıdaki kart istiyor. */}
+            {paidReport.enabled ? (
+              <a className="offer-strip" href="#detayli-rapor">
+                <span className="offer-strip__text">
+                  <strong>Haritanın tam yorumu</strong>
+                  <span className="tiny-copy">
+                    Aşağıdaki tablonun ne anlama geldiği, gezegen gezegen yazılmış hâli
+                  </span>
+                </span>
+                <span className="offer-strip__cta">
+                  {CURRENCY_SYMBOL[paidReport.currency] ?? paidReport.currency}
+                  {paidReport.price}
+                  <span aria-hidden="true"> →</span>
+                </span>
+              </a>
+            ) : null}
+
             {delivery === "sent" ? (
               <p className="message--success" role="status">
                 Haritanın bir kopyasını <strong>{email.trim()}</strong> adresine gönderdik.
@@ -371,6 +393,24 @@ export function NatalChartForm({ paidReport }: Props) {
             ) : null}
           </section>
 
+          {/* Teklif, okumanın altında değil haritanın hemen altında duruyor.
+              Aşağıdaydı ve sayfanın sonuna kadar inmeyen kimse fiyatı bile
+              görmüyordu: ziyaretçinin haritasına baktığı an, derinini istemek
+              için tek doğal an — okumayı bitirdikten sonra sayfa çoktan
+              kapanmış oluyor. Ücretsiz okuma hemen altında devam ediyor, yani
+              satın almadan da sayfanın verdiği her şey duruyor. */}
+          <NatalReportOffer
+            config={paidReport}
+            chart={chart}
+            payload={{
+              email: email.trim().toLowerCase(),
+              birthDate,
+              birthTime: timeUnknown ? "" : birthTime,
+              cityName,
+              hasBirthTime: !timeUnknown,
+            }}
+          />
+
           {reading.map((section) => (
             <section key={section.heading} className="card page-stack natal-reading">
               <h2 className="section-title">{section.heading}</h2>
@@ -418,18 +458,6 @@ export function NatalChartForm({ paidReport }: Props) {
               }}
             />
           ) : null}
-
-          <NatalReportOffer
-            config={paidReport}
-            chart={chart}
-            payload={{
-              email: email.trim().toLowerCase(),
-              birthDate,
-              birthTime: timeUnknown ? "" : birthTime,
-              cityName,
-              hasBirthTime: !timeUnknown,
-            }}
-          />
 
           <section className="pub-section">
             <h2 className="section-title">Sonraki adım</h2>

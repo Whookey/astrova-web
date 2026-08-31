@@ -6479,6 +6479,70 @@ img[loading="lazy"] {
   color: #f1c96e;
 }
 
+/* Sonuc kartinin basindaki fiyat seridi.
+
+   Teklif kartinin kendisi haritanin hemen altinda; ama harita karti uzun
+   (cark + on iki satirlik tablo) ve telefonda iki ekran suruyor. Bu serit,
+   sonuc ekrana geldigi anda urunun var oldugunu ve ne kadar oldugunu
+   soyluyor. Bilerek sade: satis argumani asagidaki kartta, burada yalnizca
+   fiyat ve bir ok var. Buyuk bir reklam kutusu, ucretsiz haritayi gormeye
+   gelen kisiyi sayfadan atiyor. */
+.offer-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 6px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(241, 201, 110, 0.24);
+  background: rgba(241, 201, 110, 0.06);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.offer-strip:hover,
+.offer-strip:focus-visible {
+  border-color: rgba(241, 201, 110, 0.5);
+  background: rgba(241, 201, 110, 0.1);
+  transform: translateY(-1px);
+}
+
+.offer-strip__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.offer-strip__text strong {
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.offer-strip__cta {
+  flex: none;
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f1c96e;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .offer-strip {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+/* Seride basildiginda kart sayfanin en ustune yapismasin: baslik gorunur
+   kalmazsa ziyaretci nereye geldigini anlamiyor. */
+#detayli-rapor {
+  scroll-margin-top: 88px;
+}
+
 /* Teklifin ustundeki kancalar: ziyaretcinin kendi yerlesimlerinden uretilen
    sorular. Icindekiler listesinden (.offer-card__list) bilerek farkli
    goruniyorlar -- biri merak uyandiriyor, digeri ne aldigini anlatiyor ve

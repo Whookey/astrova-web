@@ -166,7 +166,7 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
   }
 
   return (
-    <section className="card offer-card">
+    <section className="card offer-card" id="detayli-rapor">
       {/* The product, its contents and its price are described whether or not a
           checkout exists yet. Only the button depends on configuration: a
           payment provider reviewing the site has to find a real product page,
