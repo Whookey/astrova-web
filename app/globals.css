@@ -7141,3 +7141,13 @@ img[loading="lazy"] {
   border-radius: 999px;
   background: #f1c96e;
 }
+
+/* Ücretsiz okumayı satış kartından ayıran cümle.
+   Kart artık okumanın ardında; arada gözle görülür bir eşik olmazsa iki bölüm
+   birbirine karışıyor ve okuma da satış metni gibi okunuyor. */
+.natal-bridge {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line, rgba(206, 196, 255, 0.16));
+  color: var(--text-muted, #aea8c8);
+}

@@ -279,7 +279,7 @@ export function NatalChartForm({ paidReport }: Props) {
                 <span className="offer-strip__text">
                   <strong>Haritanın tam yorumu</strong>
                   <span className="tiny-copy">
-                    Aşağıdaki tablonun ne anlama geldiği, gezegen gezegen yazılmış hâli
+                    Önce ücretsiz yorumunu oku; raporun tamamı sayfanın sonunda
                   </span>
                 </span>
                 <span className="offer-strip__cta">
@@ -393,24 +393,6 @@ export function NatalChartForm({ paidReport }: Props) {
             ) : null}
           </section>
 
-          {/* Teklif, okumanın altında değil haritanın hemen altında duruyor.
-              Aşağıdaydı ve sayfanın sonuna kadar inmeyen kimse fiyatı bile
-              görmüyordu: ziyaretçinin haritasına baktığı an, derinini istemek
-              için tek doğal an — okumayı bitirdikten sonra sayfa çoktan
-              kapanmış oluyor. Ücretsiz okuma hemen altında devam ediyor, yani
-              satın almadan da sayfanın verdiği her şey duruyor. */}
-          <NatalReportOffer
-            config={paidReport}
-            chart={chart}
-            payload={{
-              email: email.trim().toLowerCase(),
-              birthDate,
-              birthTime: timeUnknown ? "" : birthTime,
-              cityName,
-              hasBirthTime: !timeUnknown,
-            }}
-          />
-
           {reading.map((section) => (
             <section key={section.heading} className="card page-stack natal-reading">
               <h2 className="section-title">{section.heading}</h2>
@@ -437,6 +419,34 @@ export function NatalChartForm({ paidReport }: Props) {
               </p>
             </section>
           ) : null}
+
+          {/* Köprü: ücretsiz kısmın bittiğini ve satılan şeyin ne olduğunu
+              söyleyen tek cümle.
+              Teklif kartı buraya, okumanın ardına taşındı. Önce haritanın
+              hemen altındaydı ve ziyaretçi ücretsiz tek bir cümle okumadan
+              fiyatla karşılaşıyordu; kartın kendi iddiası da ("bunların ne
+              anlama geldiğini anlatıyorum") hiçbir yorumu okumamış birine
+              söylenmiş oluyordu. Fiyat yine de görünür: sayfanın üstündeki
+              ince şerit duruyor ve satmıyor, ürünün var olduğunu söylüyor. */}
+          {paidReport.enabled ? (
+            <p className="page-copy natal-bridge">
+              Buraya kadarki her şey ücretsiz ve eksiksiz: haritan, tablon, üç yerleşimin
+              ve evlerin. Raporun yaptığı şey bunları birbirine bağlamak — hangi gezegen
+              hangi evde ne yapıyor, en sıkı açıların günlük hayatta nereye denk düşüyor.
+            </p>
+          ) : null}
+
+          <NatalReportOffer
+            config={paidReport}
+            chart={chart}
+            payload={{
+              email: email.trim().toLowerCase(),
+              birthDate,
+              birthTime: timeUnknown ? "" : birthTime,
+              cityName,
+              hasBirthTime: !timeUnknown,
+            }}
+          />
 
           {/* Adres formda istendi ama orada henüz hiçbir şey olmamıştı: ziyaretçi
               haritasını görmemişti. Aynı soru sonucun altında somut bir şeyin
