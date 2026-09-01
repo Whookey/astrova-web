@@ -560,6 +560,10 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
               busy={siparis.busy}
               accepted={sozlesmeOnayi}
               onAccepted={setSozlesmeOnayi}
+              uyariSayaci={siparis.uyariSayaci}
+              onUyari={() =>
+                siparis.uyar("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.")
+              }
             />
           ) : null}
 

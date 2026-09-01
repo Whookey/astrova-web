@@ -97,29 +97,93 @@ export function LinkHandoff({ url }: Readonly<{ url: string }>) {
  * Mesafeli satış onayı.
  *
  * Ön işaretli kutu olumlu bir irade beyanı değil, o yüzden her iki üründe de
- * boş başlıyor ve düğme onaylanana kadar kapalı kalıyor.
+ * boş başlıyor ve satın alma onaylanana kadar geçmiyor.
+ *
+ * Kutunun işaretlenmesi gerektiğini alıcıya SÖYLEMEK ayrı bir iş. Sönük bir
+ * düğme "burada bir şey eksik" demiyor, "bu sayfa bozuk" diyor. Bu yüzden kutu
+ * üç hâlde çiziliyor:
+ *
+ *   · bekliyor — işaretlenmemiş, henüz denenmemiş. Amber kenarlık ve altında
+ *     tek satır: "Devam etmek için bu kutuyu işaretle". Alıcı düğmeye basmadan
+ *     önce ne gerektiğini görüyor.
+ *   · uyarı — alıcı onaylamadan satın almaya çalıştı. Kenarlık kırmızıya
+ *     dönüyor, kutu bir kez sallanıyor ve odak kutunun kendisine gidiyor.
+ *   · onaylı — sakin yeşil kenarlık, uyarı satırı yok.
+ *
+ * `uyariSayaci` sayı, boolean değil: ikinci kez denenen bir alıcıya animasyonun
+ * yeniden oynaması gerekiyor ve `true` -> `true` geçişi hiçbir şey tetiklemez.
  */
 export function ContractConsent({
   accepted,
   onChange,
-}: Readonly<{ accepted: boolean; onChange: (next: boolean) => void }>) {
+  uyariSayaci = 0,
+}: Readonly<{
+  accepted: boolean;
+  onChange: (next: boolean) => void;
+  uyariSayaci?: number;
+}>) {
+  const kutuRef = useRef<HTMLLabelElement>(null);
+  const girdiRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function dikkatCek() {
+      if (uyariSayaci === 0 || accepted) return;
+      const kutu = kutuRef.current;
+      if (!kutu) return;
+      // Sınıfı söküp yeniden takmak animasyonu baştan başlatmıyor; arada bir
+      // yeniden akış (reflow) okumak gerekiyor. Bu sınıf React'in yönettiği
+      // className dizesinin parçası değil, o yüzden çakışmıyor.
+      kutu.classList.remove("offer-card__consent--sallan");
+      void kutu.offsetWidth;
+      kutu.classList.add("offer-card__consent--sallan");
+      girdiRef.current?.focus();
+    }
+
+    dikkatCek();
+  }, [uyariSayaci, accepted]);
+
+  const uyariyor = uyariSayaci > 0 && !accepted;
+  const durumSinifi = accepted
+    ? "offer-card__consent--onayli"
+    : uyariyor
+      ? "offer-card__consent--uyari"
+      : "offer-card__consent--bekliyor";
+
   return (
-    <label className="offer-card__consent">
+    <label ref={kutuRef} className={`offer-card__consent ${durumSinifi}`}>
       <input
+        ref={girdiRef}
         type="checkbox"
         checked={accepted}
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span className="tiny-copy">
-        <a href="/mesafeli-satis-sozlesmesi" target="_blank" rel="noopener noreferrer">
-          Mesafeli satış sözleşmesini
-        </a>{" "}
-        ve{" "}
-        <a href="/teslimat-ve-iade" target="_blank" rel="noopener noreferrer">
-          teslimat ve iade koşullarını
-        </a>{" "}
-        okudum, onaylıyorum. Raporum teslim edildikten sonra cayma hakkımın bulunmadığını
-        biliyorum.
+      <span className="offer-card__consent-govde">
+        <span className="tiny-copy">
+          <a href="/mesafeli-satis-sozlesmesi" target="_blank" rel="noopener noreferrer">
+            Mesafeli satış sözleşmesini
+          </a>{" "}
+          ve{" "}
+          <a href="/teslimat-ve-iade" target="_blank" rel="noopener noreferrer">
+            teslimat ve iade koşullarını
+          </a>{" "}
+          okudum, onaylıyorum. Raporum teslim edildikten sonra cayma hakkımın bulunmadığını
+          biliyorum.
+        </span>
+        {accepted ? null : (
+          /* Bekleyen hâlde ikon yok: gerçek onay kutusunun yanına bir de
+             çizilmiş kutu koymak neyin tıklanacağını bulanıklaştırıyor.
+             Uyarı hâlinde ünlem var, çünkü orada renk tek başına taşımamalı. */
+          <span className="offer-card__consent-ipucu">
+            {uyariyor ? (
+              <>
+                <span aria-hidden="true">⚠</span> Bu kutu işaretlenmeden satın alma
+                başlamıyor.
+              </>
+            ) : (
+              "Devam etmek için bu kutuyu işaretle."
+            )}
+          </span>
+        )}
       </span>
     </label>
   );

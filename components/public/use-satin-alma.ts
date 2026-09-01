@@ -32,6 +32,18 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   // Yedek ekran: doğrudan gidiş gerçekleşmezse görünür.
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
+  // Eksik bir şeyle satın almaya çalışan alıcının deneme sayısı.
+  //
+  // Boolean olmuyor: ikinci kez deneyen birine onay kutusunun animasyonu
+  // yeniden oynamalı ve `true` -> `true` geçişi hiçbir şey tetiklemez. Sayaç
+  // her denemede artıyor, kutu da her artışta kendine dikkat çekiyor.
+  const [uyariSayaci, setUyariSayaci] = useState(0);
+
+  /** Alan eksik: hata metnini yaz ve ilgili alanı kendine dikkat çektir. */
+  const uyar = useCallback((mesaj: string) => {
+    setError(mesaj);
+    setUyariSayaci((n) => n + 1);
+  }, []);
 
   const satinAl = useCallback(
     async (placement: string, govde: Record<string, unknown>) => {
@@ -95,5 +107,15 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
   /** Devir ekranlarından biri açıksa satın alma denetimleri çizilmemeli. */
   const devrediliyor = checkout !== null || handoffUrl !== null;
 
-  return { busy, error, setError, checkout, handoffUrl, devrediliyor, satinAl };
+  return {
+    busy,
+    error,
+    setError,
+    uyariSayaci,
+    uyar,
+    checkout,
+    handoffUrl,
+    devrediliyor,
+    satinAl,
+  };
 }

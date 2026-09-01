@@ -98,7 +98,7 @@ export function NatalReportOffer({
   onAccepted,
   durum,
 }: Props) {
-  const { busy, error, setError, checkout, handoffUrl, satinAl } = durum;
+  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, satinAl } = durum;
   const [buyerName, setBuyerName] = useState("");
   // Adres artık burada sorulmuyor.
   //
@@ -124,16 +124,17 @@ export function NatalReportOffer({
   const emailMissing = config.requiresBuyerDetails && !EMAIL_PATTERN.test(email);
 
   async function handleBuy() {
+    if (busy) return;
     if (!accepted) {
-      setError("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
+      uyar("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
       return;
     }
     if (emailMissing) {
-      setError("Raporun buraya gönderilecek — geçerli bir e-posta adresi gir.");
+      uyar("Raporun buraya gönderilecek — geçerli bir e-posta adresi gir.");
       return;
     }
     if (nameMissing) {
-      setError("Faturan için adını ve soyadını gir.");
+      uyar("Faturan için adını ve soyadını gir.");
       return;
     }
 
@@ -286,6 +287,7 @@ export function NatalReportOffer({
 
           <ContractConsent
             accepted={accepted}
+            uyariSayaci={uyariSayaci}
             onChange={(next) => {
               onAccepted(next);
               if (next) setError(null);
@@ -294,10 +296,12 @@ export function NatalReportOffer({
 
           <div className="button-row">
             <button
-              className="button button--block"
+              className={`button button--block${
+                busy || !accepted || nameMissing || emailMissing ? " button--kapali" : ""
+              }`}
               type="button"
               onClick={handleBuy}
-              disabled={busy || !accepted || nameMissing || emailMissing}
+              aria-disabled={busy || !accepted || nameMissing || emailMissing}
             >
               {busy
                 ? "Ödeme sayfası açılıyor…"

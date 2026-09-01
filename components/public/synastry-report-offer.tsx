@@ -76,7 +76,7 @@ export function SynastryReportOffer({ config, payload }: Props) {
   // Sipariş oluşturma ve ödeme sayfasına devir, doğum haritasıyla ortak
   // kancada. İki kopya vardı ve birinde düzeltilen bir kenar durum diğerinde
   // durmaya devam ediyordu.
-  const { busy, error, setError, checkout, handoffUrl, satinAl } = useSatinAlma({
+  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, satinAl } = useSatinAlma({
     urun: "synastry",
     fiyat: config.price,
     currency: config.currency,
@@ -98,16 +98,17 @@ export function SynastryReportOffer({ config, payload }: Props) {
   const namesMissing = !isDistinct(buyerName, partnerName);
 
   async function handleBuy() {
+    if (busy) return;
     if (!accepted) {
-      setError("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
+      uyar("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
       return;
     }
     if (emailMissing) {
-      setError("Raporunuz buraya gönderilecek — geçerli bir e-posta adresi gir.");
+      uyar("Raporunuz buraya gönderilecek — geçerli bir e-posta adresi gir.");
       return;
     }
     if (namesMissing) {
-      setError(
+      uyar(
         "İki kişiye birbirinden farklı isim gir. Rapor her cümlede kimden söz ettiğini " +
           "yazmak zorunda; aynı isim iki harita anlamına gelmiyor.",
       );
@@ -250,6 +251,7 @@ export function SynastryReportOffer({ config, payload }: Props) {
 
           <ContractConsent
             accepted={accepted}
+            uyariSayaci={uyariSayaci}
             onChange={(next) => {
               setAccepted(next);
               if (next) setError(null);
@@ -258,10 +260,12 @@ export function SynastryReportOffer({ config, payload }: Props) {
 
           <div className="button-row">
             <button
-              className="button button--block"
+              className={`button button--block${
+                busy || !accepted || namesMissing || emailMissing ? " button--kapali" : ""
+              }`}
               type="button"
               onClick={handleBuy}
-              disabled={busy || !accepted || namesMissing || emailMissing}
+              aria-disabled={busy || !accepted || namesMissing || emailMissing}
             >
               {busy
                 ? "Ödeme sayfasına gidiliyor…"

@@ -45,6 +45,9 @@ type Props = {
   busy?: boolean;
   accepted?: boolean;
   onAccepted?: (next: boolean) => void;
+  /** Onay kutusunun kendine dikkat çekmesi için: her denemede artıyor. */
+  uyariSayaci?: number;
+  onUyari?: () => void;
 };
 
 export function StickyOfferCta({
@@ -57,6 +60,8 @@ export function StickyOfferCta({
   busy = false,
   accepted = false,
   onAccepted,
+  uyariSayaci = 0,
+  onUyari,
 }: Readonly<Props>) {
   const [visible, setVisible] = useState(false);
   // Onay kutusu şeridin içinde açıldı mı. Şerit normalde tek satır; kutuyu
@@ -87,7 +92,12 @@ export function StickyOfferCta({
     track("premium_cta_clicked", { calculator, placement: "sticky" });
     if (!hizli) return;
     if (!accepted) {
-      setOnayAcik(true);
+      // İlk dokunuşta kutu açılıyor: kutunun belirmesi zaten yeterli bir
+      // işaret, üstüne bir de kırmızı uyarı basmak henüz bir şey yapmamış
+      // alıcıyı azarlamak olurdu. İkinci dokunuşta kutu kendine dikkat
+      // çekiyor — o noktada alıcı kutuyu görmüş ve yine de basmış demektir.
+      if (onayAcik) onUyari?.();
+      else setOnayAcik(true);
       return;
     }
     satinAl?.();
@@ -113,7 +123,11 @@ export function StickyOfferCta({
     <div className="sticky-cta" role="complementary" aria-label="Kişiye özel analiz teklifi">
       {hizli && onayAcik && !accepted ? (
         <div className="sticky-cta__consent">
-          <ContractConsent accepted={accepted} onChange={(next) => onAccepted?.(next)} />
+          <ContractConsent
+            accepted={accepted}
+            uyariSayaci={uyariSayaci}
+            onChange={(next) => onAccepted?.(next)}
+          />
         </div>
       ) : null}
 

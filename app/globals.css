@@ -7589,14 +7589,103 @@ button.sticky-cta__inner:disabled {
   cursor: progress;
 }
 
-/* Onay kutusu şeridin üstünde, yalnızca ilk dokunuşta açılıyor. */
+/* Onay kutusu şeridin üstünde, yalnızca ilk dokunuşta açılıyor.
+
+   Opak zemin ve gölge SARMALAYICIDA duruyor, kutunun kendisinde değil. Kutuda
+   olsalardı `.sticky-cta__consent .offer-card__consent` (0,2,0) durum
+   sınıflarını (0,1,0) ezer ve şeridin içindeki kutu ne beklediğini ne de
+   uyardığını gösterebilirdi. Böyle olunca durumun yarı saydam rengi opak
+   zeminin üstüne biniyor ve renk olması gerektiği gibi çıkıyor. */
 .sticky-cta__consent {
   margin: 0 0 8px;
+  border-radius: 12px;
+  background: rgba(22, 20, 40, 0.97);
+  box-shadow: 0 10px 30px rgba(3, 4, 14, 0.55);
   pointer-events: auto;
 }
 
-.sticky-cta__consent .offer-card__consent {
-  border-color: rgba(241, 201, 110, 0.34);
-  background: rgba(22, 20, 40, 0.97);
-  box-shadow: 0 10px 30px rgba(3, 4, 14, 0.55);
+/* ── Onay kutusunun hâlleri ───────────────────────────────────────────────
+   Sönük bir düğme "burada bir şey eksik" demiyor, "bu sayfa bozuk" diyor.
+   Kutu bu yüzden alıcıya ne gerektiğini kendisi söylüyor: bekleyen hâlde amber
+   ve altında tek satırlık yönerge, onaylanmadan basılmışsa kırmızı ve bir kez
+   sallanan, onaylandığında sakin yeşil.
+
+   Renk tek başına taşımıyor: her hâlin kendi metni ve ikonu var (WCAG 1.4.1 —
+   bilgi yalnızca renkle aktarılamaz). */
+.offer-card__consent-govde {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.offer-card__consent-ipucu {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--gold);
+}
+
+.offer-card__consent--bekliyor {
+  border-color: rgba(241, 201, 110, 0.4);
+  background: rgba(241, 201, 110, 0.07);
+}
+
+.offer-card__consent--uyari {
+  border-color: rgba(255, 143, 146, 0.62);
+  background: rgba(255, 143, 146, 0.1);
+}
+
+.offer-card__consent--uyari .offer-card__consent-ipucu {
+  color: var(--danger);
+}
+
+.offer-card__consent--uyari input {
+  accent-color: #ff8f92;
+  outline: 2px solid rgba(255, 143, 146, 0.5);
+  outline-offset: 2px;
+}
+
+.offer-card__consent--onayli {
+  border-color: rgba(139, 226, 181, 0.36);
+  background: rgba(139, 226, 181, 0.07);
+}
+
+.offer-card__consent--onayli input {
+  accent-color: var(--success);
+}
+
+@keyframes onayUyarisi {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.offer-card__consent--sallan {
+  animation: onayUyarisi 420ms ease;
+}
+
+/* ── Geçirmeyen düğme ─────────────────────────────────────────────────────
+   `disabled` değil `aria-disabled` kullanılıyor: devre dışı bir düğme hiç
+   tıklama olayı üretmiyor, yani alıcı basıyor ve hiçbir şey olmuyor. Böyle
+   kalınca basış onay kutusunu uyandırıyor. Görünüş `:disabled` ile aynı. */
+.button--kapali {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.button--kapali:hover {
+  transform: none;
 }

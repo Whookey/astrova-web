@@ -86,16 +86,29 @@ export function OfferQuickBuy({
         <LinkHandoff url={durum.handoffUrl} />
       ) : (
         <>
-          <ContractConsent accepted={accepted} onChange={onAccepted} />
+          <ContractConsent
+            accepted={accepted}
+            onChange={onAccepted}
+            uyariSayaci={durum.uyariSayaci}
+          />
 
+          {/* `disabled` değil, `aria-disabled`.
+              Görünüş aynı — sönük, geçirmiyor — ama devre dışı bir düğme hiç
+              tıklama olayı üretmiyor: alıcı basıyor, hiçbir şey olmuyor ve
+              neden olmadığını öğrenemiyor. Böyle kalınca basış onay kutusunu
+              kırmızıya çeviriyor, bir kez sallıyor ve odağı oraya taşıyor. */}
           <button
-            className="button button--block"
+            className={`button button--block${durum.busy || !accepted ? " button--kapali" : ""}`}
             type="button"
-            /* Onay verilene kadar kapalı: teklif kartındaki düğmeyle aynı
-               kural. Kutu düğmenin hemen üstünde durduğu için neyin eksik
-               olduğu ayrıca yazılmadan görülüyor. */
-            disabled={durum.busy || !accepted}
-            onClick={() => void durum.satinAl("strip", payload)}
+            aria-disabled={durum.busy || !accepted}
+            onClick={() => {
+              if (durum.busy) return;
+              if (!accepted) {
+                durum.uyar("Devam etmek için mesafeli satış sözleşmesini onaylaman gerekiyor.");
+                return;
+              }
+              void durum.satinAl("strip", payload);
+            }}
           >
             {durum.busy ? "Ödeme sayfası açılıyor…" : `${URUN.natal.cta} — ${fiyat}`}
           </button>
