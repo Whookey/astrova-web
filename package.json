@@ -13,8 +13,9 @@
     "verify:synastry": "node --import ./scripts/ts-alias.mjs --test scripts/verify-synastry.mts",
     "verify:offer": "node --import ./scripts/ts-alias.mjs --test scripts/verify-natal-offer.mts",
     "verify:push": "node --import ./scripts/ts-alias.mjs --test scripts/verify-push.mts",
-    "verify:all": "npm run typecheck && npm run lint && npm run verify:shopier && npm run verify:synastry && npm run verify:offer && npm run verify:push && npm run verify:atif",
-    "verify:atif": "node --import ./scripts/ts-alias.mjs --test scripts/verify-atif.mts"
+    "verify:all": "npm run typecheck && npm run lint && npm run verify:shopier && npm run verify:synastry && npm run verify:offer && npm run verify:push && npm run verify:atif && npm run verify:kopru",
+    "verify:atif": "node --import ./scripts/ts-alias.mjs --test scripts/verify-atif.mts",
+    "verify:kopru": "node --import ./scripts/ts-alias.mjs --test scripts/verify-kopru.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

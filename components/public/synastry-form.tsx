@@ -13,6 +13,7 @@ import { buildSynastry, highlightAspects } from "@/lib/astrology/synastry";
 import { signNameTr, signSymbol } from "@/lib/content/astro-basics";
 import { track } from "@/lib/analytics/track";
 import { SynastryReportOffer, type SynastryOfferConfig } from "./synastry-report-offer";
+import { StickyOfferCta } from "./sticky-offer-cta";
 
 // İki haritanın karşılaştırması, tarayıcıda.
 //
@@ -356,6 +357,16 @@ export function SynastryForm({ paidReport }: Props) {
               partnerHasBirthTime: !second.timeUnknown,
             }}
           />
+
+          {paidReport.enabled ? (
+            <StickyOfferCta
+              targetId="iliski-teklif"
+              label="İlişki raporunuz"
+              price={paidReport.price}
+              currency={paidReport.currency}
+              calculator="synastry"
+            />
+          ) : null}
         </>
       ) : null}
     </div>

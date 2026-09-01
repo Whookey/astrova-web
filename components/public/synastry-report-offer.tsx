@@ -158,7 +158,7 @@ export function SynastryReportOffer({ config, payload }: Props) {
   }
 
   return (
-    <section className="card offer-card">
+    <section className="card offer-card" id="iliski-teklif">
       <div className="offer-card__head">
         <div>
           <span className="eyebrow">İlişki raporu</span>
@@ -179,16 +179,30 @@ export function SynastryReportOffer({ config, payload }: Props) {
         eden tartışmanın haritadaki karşılığı ne. İki kişiye özel yazılır, şablon değildir.
       </p>
 
-      <p className="tiny-copy">
-        Nasıl bir metin olduğunu önce görmek istersen{" "}
-        <a href="/ornek-rapor">yayınladığımız örnek rapora</a> bakabilirsin — doğum haritası
-        raporu ama dil ve derinlik aynı.
-      </p>
-
       <ul className="offer-card__list">
         {INCLUDED.map((item) => (
           <li key={item}>{item}</li>
         ))}
+      </ul>
+
+      {/* Doğum haritası kartındaki ile aynı gerekçe: metni görmeden ödeme
+          yapılmasın. Yayındaki örnek doğum haritası raporu — bunu söylemek
+          gerekiyor, aksi halde ilişki raporu örneği sanılır. */}
+      <a className="offer-card__sample" href="/ornek-rapor">
+        <span>
+          <strong>Örnek raporu gör</strong>
+          <span className="tiny-copy">
+            Doğum haritası raporu; dil, uzunluk ve derinlik aynı
+          </span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+
+      <ul className="offer-trust">
+        <li>Tek seferlik ödeme — abonelik yok</li>
+        <li>Kart bilgilerin Shopier&apos;de kalır</li>
+        <li>PDF olarak e-postana</li>
+        <li>Hesaplama her zaman ücretsiz</li>
       </ul>
 
       {config.enabled && checkout ? (

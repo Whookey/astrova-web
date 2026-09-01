@@ -11,9 +11,12 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#070816",
     theme_color: "#070816",
     orientation: "portrait-primary",
+    // Iki boyut, iki dosya. Onceden ikisi de ayni 1254x1254 goruntuyu
+    // gosteriyordu: tarayici 192 piksellik yuvaya 1,7 MB'lik bir dosya
+    // indiriyordu ve beyan edilen boyut gercek boyut degildi.
     icons: [
       {
-        src: "/astrova-logo.png",
+        src: "/astrova-logo-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",

@@ -18,12 +18,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Ordered by what actually earns the visit: the natal chart is the site's one
 // genuinely differentiated tool, so it leads.
+//
+// Altı madde vardı ve ikisi aynı şeyi söylüyordu: "İlişki Raporu"
+// (/iliski-raporu, iki doğum haritasını karşılaştıran araç) ile "Burç Uyumu"
+// (/compatibility, iki güneş burcunu karşılaştıran 157 sayfalık içerik).
+// Astroloji bilmeyen biri için bu ikisi aynı düğme; hangisine basacağını
+// seçmek zorunda kalıyor ve seçim yanlış olduğunda aradığı aracı bulamıyordu.
+//
+// İçerik tarafı menüden çıktı: alt bilgide, araç bloklarında ve 157 sayfanın
+// kendi iç bağlantılarında zaten duruyor. Menüde kalanların hepsi bir şey
+// HESAPLIYOR — üstelik ilk ikisi ücretli ürünlerin girişi.
 const navItems = [
   { href: "/dogum-haritasi", label: "Doğum Haritası" },
-  { href: "/iliski-raporu", label: "İlişki Raporu" },
-  { href: "/horoscope", label: "Günlük Yorum" },
-  { href: "/compatibility", label: "Burç Uyumu" },
+  { href: "/iliski-raporu", label: "İlişki Uyumu" },
   { href: "/yukselen-burc-hesaplama", label: "Yükselen Burç" },
+  { href: "/horoscope", label: "Günlük Burç" },
   { href: "/zodiac", label: "Burçlar" },
 ];
 

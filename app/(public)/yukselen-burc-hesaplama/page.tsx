@@ -71,6 +71,16 @@ export default function RisingSignCalculatorPage() {
         <RisingSignCalculator />
       </section>
 
+      {/* Köprü hesaplayıcının hemen ardında.
+          Önce on iki burç bağlantısı ve üç araç kartı vardı; Instagram'dan
+          yükselen içeriğiyle gelen kişi sonucunu görüyor, sonra araya giren
+          on beş bağlantıdan birine tıklıyor ve haritasına hiç ulaşmıyordu.
+          Bu sayfanın bir sonraki adımı tek: haritanın tamamı. Rehber ve araç
+          bağlantıları duruyor, ama okumanın altında. */}
+      <ReportCta context="rising" />
+
+      <FaqBlock faqs={faqs} />
+
       <section className="pub-section">
         <h2 className="section-title">Yükselen burcuna göre rehberler</h2>
         <div className="chip-grid">
@@ -81,31 +91,6 @@ export default function RisingSignCalculatorPage() {
           ))}
         </div>
       </section>
-
-      <section className="pub-section">
-        <h2 className="section-title">Diğer araçlar</h2>
-        <div className="tool-grid">
-          <Link href="/burc-hesaplama" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">🔎</span>
-            <strong className="tool-card__title">Burç Hesaplama</strong>
-            <span className="tool-card__text">Doğum tarihinden güneş burcunu öğren.</span>
-          </Link>
-          <Link href="/compatibility" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">💞</span>
-            <strong className="tool-card__title">Burç Uyumu</strong>
-            <span className="tool-card__text">İki burcun uyum puanını ve analizini gör.</span>
-          </Link>
-          <Link href="/horoscope" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">📅</span>
-            <strong className="tool-card__title">Günlük Burç Yorumları</strong>
-            <span className="tool-card__text">12 burcun bugünkü yorumu.</span>
-          </Link>
-        </div>
-      </section>
-
-      <ReportCta context="rising" />
-
-      <FaqBlock faqs={faqs} />
 
       <section className="seo-block">
         <h2>Yükselen Burç Neyi Anlatır?</h2>

@@ -32,12 +32,23 @@ Tek route grubu var: `app/(public)`. Hepsi statik üretilir (günlük yorumlar s
 | `/glossary`, `/glossary/[term]` | 5 | Sözlük |
 | Kurumsal ve hukuki | 8 | `/about`, `/contact`, `/privacy`, `/terms`, `/disclaimer`, `/cookie-policy`, `/mesafeli-satis-sozlesmesi`, `/teslimat-ve-iade` |
 
-Ücretsiz sayfaların işi tek: `/dogum-haritasi`'na trafik akıtmak.
-`components/public/report-cta.tsx` bu köprüyü kurar ve arama trafiği alan her sayfada durur.
+Ücretsiz sayfaların işi tek: `/dogum-haritasi`'na trafik akıtmak. Bunun iki ayrı yolu var
+ve ikisi farklı kişiyi taşır:
 
-**Middleware yok.** Oturum yenileyen `proxy.ts` kaldırıldı: ürünün girişi yok, hiçbir sayfa
-oturum okumuyordu, ama middleware her isteği — 285 statik sayfanın her görüntülenmesini —
-bir fonksiyona ve bir Supabase çağrısına sokuyordu.
+- **Bağlam köprüsü** (`components/public/report-cta.tsx`) — okumaya gelmiş, hiçbir şey
+  hesaplamamış ziyaretçiye. Arama trafiği alan her sayfada durur.
+- **Girdi köprüsü** (`lib/astrology/harita-baglantisi.ts`) — bir hesaplayıcıyı *kullanmış*
+  ziyaretçiye. Yükselen burç hesaplayıcısı doğum haritasının ihtiyaç duyduğu üç bilgiyi de
+  (tarih, saat, şehir) zaten toplar; sonuç ekranındaki düğme bunları sorgu dizesinde taşır ve
+  `NatalChartForm` karşı tarafta okuyup haritayı kendiliğinden çizer. Ziyaretçi hiçbir alanı
+  ikinci kez doldurmaz. Güneş burcu hesaplayıcısı yalnızca tarihi taşır; saat ve şehir eksik
+  olduğu için orada harita otomatik çizilmez, alanlar dolu gelir. Adres çubuğundan okunan her
+  değer biçim denetiminden geçer ve şehir yalnızca listedeki 81 ilden biri olabilir
+  (`npm run verify:kopru`).
+
+**Ara katman yalnızca atıf için.** Oturum yenileyen middleware kaldırılmıştı; `proxy.ts` şimdi
+tek bir iş yapıyor: kampanya parametresi taşıyan isteklerde ilk/son dokunuş kurabiyesini
+yazmak. Parametresiz istek ilk satırda geri döner, yani normal trafikte bir `if`ten ibarettir.
 
 ## İçerik motorları
 
@@ -239,4 +250,6 @@ npm run typecheck       # next typegen && tsc --noEmit
 npm run build           # production build
 npm run verify:shopier  # Shopier imza formülleri PHP referansıyla tutuyor mu
 npm run verify:osb      # OSB ucunu ayakta sına (geçerli imza kabul, sahte imza ret)
+npm run verify:kopru    # hesaplayıcı → doğum haritası köprüsü (alan adları, biçim denetimi)
+npm run verify:all      # typecheck + lint + tüm doğrulamalar
 ```

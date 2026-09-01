@@ -23,7 +23,7 @@ import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 export const metadata = withPublicMetadata({
   pathname: "/",
-  title: "Astrova — Doğduğun anın haritasını keşfet",
+  title: "Astrova — Doğum haritanı ücretsiz çıkar",
   description:
     "Doğum tarihini, saatini ve şehrini gir; gezegenlerinin burç ve ev yerleşimlerini, yükselen burcunu ve element dengeni ücretsiz gör. Haritanın tamamını yorumlayan detaylı rapor PDF olarak e-postana gelir.",
 });
@@ -68,18 +68,21 @@ export default function HomePage() {
 
   return (
     <div className="page-stack">
+      {/* İlk ekran tek bir şey söylüyor ve altında tek bir şey var: form.
+          Başlık, ziyaretçinin sitede zaten bildiği tek şeyle (burcu) kendi
+          haritası arasındaki farkı bir cümlede kuruyor — üç satırlık bir
+          astroloji anlatımı okutmadan. */}
       <header className="hero-card page-stack home-hero">
         <span className="eyebrow">Kişiye özel astroloji</span>
-        <h1 className="page-title home-hero__title">Doğduğun anın haritasını keşfet</h1>
+        <h1 className="page-title home-hero__title">Burcun genel. Haritan sana özel.</h1>
         <p className="page-copy home-hero__lede">
-          Burç yorumu on iki grup insana aynı şeyi söyler. Doğum haritan yalnızca sana ait:
-          doğduğun an gökyüzünde gezegenlerin tam olarak nerede olduğunu gösterir. Tarihini,
-          saatini ve şehrini gir — haritanın tamamı ücretsiz çıkar.
+          Doğum tarihini, saatini ve doğduğun şehri gir. Doğum haritanı ücretsiz çıkar —
+          gezegenlerin hangi burçta, yükselenin ne, hepsi aşağıda.
         </p>
         <ul className="home-hero__points">
-          <li>On gezegenin burcu ve evi, yükselenin, açıların</li>
-          <li>Kayıt yok, üyelik yok, e-posta zorunlu değil</li>
-          <li>Hesaplama tarayıcında yapılır, saniyeler sürer</li>
+          <li>Ücretsiz ve eksiksiz — kesilmiş bölüm yok</li>
+          <li>Üyelik yok, e-posta zorunlu değil</li>
+          <li>Sonuç birkaç saniyede ekranda</li>
         </ul>
       </header>
 

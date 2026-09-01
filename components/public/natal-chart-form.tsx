@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cityOptions, DEFAULT_CITY_NAME, findCity } from "@/lib/astrology/cities";
+import { girdiOku } from "@/lib/astrology/harita-baglantisi";
 import {
   buildNatalChart,
   formatDegree,
@@ -18,6 +19,7 @@ import { track } from "@/lib/analytics/track";
 import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
 import { CURRENCY_SYMBOL } from "./checkout-handoff";
 import { SaveChartCard } from "./save-chart-card";
+import { StickyOfferCta } from "./sticky-offer-cta";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
 // pure arithmetic, so a round trip would only add latency: the result appears
@@ -101,6 +103,109 @@ export function NatalChartForm({ paidReport }: Props) {
     [],
   );
 
+  // Hesaplamanin kendisi, hangi yoldan cagrildigindan bagimsiz.
+  //
+  // Iki giris var: formun kendisi ve kopruden gelen adres (yukselen burc
+  // hesaplayicisi ayni uc alani zaten topluyor). Ikisinin ayri ayri harita
+  // kurmasi, birinde duzeltilen bir kenar durumun digerinde durmasi demekti.
+  const hesapla = useCallback(
+    (girdi: {
+      birthDate: string;
+      birthTime: string;
+      cityName: string;
+      hasBirthTime: boolean;
+      /** Kopruden geldiyse: baslama olayi orada zaten sayildi. */
+      kaynak?: "form" | "kopru";
+    }): boolean => {
+      const [year, month, day] = girdi.birthDate.split("-").map(Number);
+      if (!year || !month || !day || year < 1900 || year > new Date().getFullYear()) {
+        setError("Geçerli bir doğum tarihi gir (1900 ve sonrası).");
+        return false;
+      }
+
+      const [hour, minute] = girdi.hasBirthTime
+        ? girdi.birthTime.split(":").map(Number)
+        : [12, 0];
+      const city = findCity(girdi.cityName);
+
+      let computed: NatalChart;
+      try {
+        computed = buildNatalChart({
+          year,
+          month,
+          day,
+          hour: hour ?? 12,
+          minute: minute ?? 0,
+          latitude: city.latitude,
+          longitude: city.longitude,
+          hasBirthTime: girdi.hasBirthTime,
+        });
+      } catch {
+        setError("Harita hesaplanamadı. Bilgileri kontrol edip tekrar dene.");
+        return false;
+      }
+
+      setChart(computed);
+      if (!startedRef.current) {
+        startedRef.current = true;
+        track("calculator_started", { calculator: "natal" });
+      }
+      track("calculator_completed", {
+        calculator: "natal",
+        has_birth_time: girdi.hasBirthTime,
+        placement: girdi.kaynak === "kopru" ? "kopru" : "form",
+      });
+      // Sonuc ekrana geldigi an: hesaplama basarili olup da kullanicinin sonucu
+      // hic gormedigi durum (hata, yonlendirme) ayirt edilebilsin diye ayri.
+      track("chart_viewed", { calculator: "natal", has_birth_time: girdi.hasBirthTime });
+
+      // On a phone the form fills the viewport, so without this the result is
+      // rendered entirely below the fold and the click looks like it did nothing.
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      return true;
+    },
+    [],
+  );
+
+  // Kopruden gelen ziyaretci.
+  //
+  // Yukselen burc hesaplayicisinda tarih, saat ve sehri zaten yazmis biri
+  // buraya geldiginde ayni uc alani bastan doldurmuyor: alanlar dolu geliyor ve
+  // ucu de gecerliyse harita kendiliginde ciziliyor. Ucretsiz sonucu gormek
+  // icin atilacak adim sayisi bu yolda sifir.
+  //
+  // Adres, React'in disindaki bir kaynak: sayfa statik uretiliyor ve sorgu
+  // dizesi sunucuda bilinmiyor. Bu yuzden okuma baglama sonrasina kaliyor ve
+  // tek seferlik: sonradan alan degistiren ziyaretcinin yazdigini, adres
+  // cubugunda duran eski deger ezmemeli.
+  const kopruOkunduRef = useRef(false);
+  useEffect(() => {
+    function adrestekiGirdiyiAl() {
+      if (kopruOkunduRef.current) return;
+      kopruOkunduRef.current = true;
+
+      const girdi = girdiOku(new URLSearchParams(window.location.search));
+      if (!girdi) return;
+
+      if (girdi.birthDate) setBirthDate(girdi.birthDate);
+      if (girdi.birthTime) setBirthTime(girdi.birthTime);
+      setCityName(girdi.cityName);
+
+      if (!girdi.tam) return;
+      hesapla({
+        birthDate: girdi.birthDate,
+        birthTime: girdi.birthTime,
+        cityName: girdi.cityName,
+        hasBirthTime: true,
+        kaynak: "kopru",
+      });
+    }
+
+    adrestekiGirdiyiAl();
+  }, [hesapla]);
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -113,38 +218,15 @@ export function NatalChartForm({ paidReport }: Props) {
       return;
     }
 
-    const [year, month, day] = birthDate.split("-").map(Number);
-    if (!year || !month || !day || year < 1900 || year > new Date().getFullYear()) {
-      setError("Geçerli bir doğum tarihi gir (1900 ve sonrası).");
-      return;
-    }
-
-    const [hour, minute] = timeUnknown ? [12, 0] : birthTime.split(":").map(Number);
-    const city = findCity(cityName);
-
-    let computed: NatalChart;
-    try {
-      computed = buildNatalChart({
-        year,
-        month,
-        day,
-        hour: hour ?? 12,
-        minute: minute ?? 0,
-        latitude: city.latitude,
-        longitude: city.longitude,
-        hasBirthTime: !timeUnknown,
-      });
-    } catch {
-      setError("Harita hesaplanamadı. Bilgileri kontrol edip tekrar dene.");
-      return;
-    }
-
-    setChart(computed);
     markStarted();
-    track("calculator_completed", { calculator: "natal", has_birth_time: !timeUnknown });
-    // Sonuc ekrana geldigi an: hesaplama basarili olup da kullanicinin sonucu
-    // hic gormedigi durum (hata, yonlendirme) ayirt edilebilsin diye ayri.
-    track("chart_viewed", { calculator: "natal", has_birth_time: !timeUnknown });
+    const oldu = hesapla({
+      birthDate,
+      birthTime,
+      cityName,
+      hasBirthTime: !timeUnknown,
+      kaynak: "form",
+    });
+    if (!oldu) return;
 
     // Fire and forget. The chart is already rendering; whether the mail lands is
     // reported separately and never blocks it.
@@ -152,14 +234,8 @@ export function NatalChartForm({ paidReport }: Props) {
       email: trimmedEmail,
       birthDate,
       birthTime: timeUnknown ? "" : birthTime,
-      cityName: city.name,
+      cityName: findCity(cityName).name,
       hasBirthTime: !timeUnknown,
-    });
-
-    // On a phone the form fills the viewport, so without this the result is
-    // rendered entirely below the fold and the click looks like it did nothing.
-    requestAnimationFrame(() => {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 
@@ -447,6 +523,18 @@ export function NatalChartForm({ paidReport }: Props) {
               hasBirthTime: !timeUnknown,
             }}
           />
+
+          {/* Teklif kartı sayfanın en altında ve telefonda oraya inmek beş
+              ekran sürüyor. Şerit yalnızca kart ekranın altındayken duruyor. */}
+          {paidReport.enabled ? (
+            <StickyOfferCta
+              targetId="detayli-rapor"
+              label="Haritanın tam yorumu"
+              price={paidReport.price}
+              currency={paidReport.currency}
+              calculator="natal"
+            />
+          ) : null}
 
           {/* Adres formda istendi ama orada henüz hiçbir şey olmamıştı: ziyaretçi
               haritasını görmemişti. Aynı soru sonucun altında somut bir şeyin

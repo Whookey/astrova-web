@@ -26,11 +26,16 @@ const bodyFont = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicSiteUrl),
+  // Uyelik ve topluluk mimarisi kaldirildi; bu iki satir o urunu anlatmaya
+  // devam ediyordu. Kendi basligini kurmayan her sayfanin arama sonucunda ve
+  // paylasim onizlemesinde gorunen metin bu -- var olmayan bir ozelligi
+  // vadetmesi, tiklayan kisiyi baska bir siteye gelmis gibi karsiliyordu.
   title: {
-    default: "Astrova | Burç Temalı Sosyal Topluluk",
+    default: "Astrova | Doğum Haritası ve Burç Yorumları",
     template: "%s | Astrova",
   },
-  description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
+  description:
+    "Doğum haritanı ücretsiz çıkar: gezegenlerinin burçları, yükselenin ve evlerin. Günlük burç yorumları ve burç uyumu da ücretsiz.",
   applicationName: "Astrova",
   icons: {
     icon: [
@@ -46,17 +51,22 @@ export const metadata: Metadata = {
       "application/rss+xml": [{ url: "/feed.xml", title: "Astrova — Günlük Burç Yorumları" }],
     },
   },
+  // Instagram, WhatsApp ve mesajlasma uygulamalarinda baglanti paylasildiginda
+  // gorunen kart. Trafigin buyuk kismi oradan geliyor: onizlemenin urunun
+  // kendisini soylemesi, sayfanin ilk ekrani kadar onemli.
   openGraph: {
-    title: "Astrova | Burç Temalı Sosyal Topluluk",
-    description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
+    title: "Astrova | Doğum Haritası ve Burç Yorumları",
+    description:
+      "Doğum tarihini, saatini ve şehrini gir; doğum haritanı ücretsiz çıkar.",
     url: publicSiteUrl,
     siteName: "Astrova",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Astrova | Burç Temalı Sosyal Topluluk",
-    description: "Burcunu seç, profilini oluştur, Astrova topluluğunda paylaşım yap ve yıldız seviyeni yükselt.",
+    title: "Astrova | Doğum Haritası ve Burç Yorumları",
+    description:
+      "Doğum tarihini, saatini ve şehrini gir; doğum haritanı ücretsiz çıkar.",
   },
   verification: {
     google: publicGoogleSiteVerification || undefined,

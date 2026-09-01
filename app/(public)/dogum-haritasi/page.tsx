@@ -62,7 +62,7 @@ const faqs = [
   {
     question: "Rapor ne zaman elime geçiyor?",
     answer:
-      "Ödeme onayı bize Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra sipariş numaran ve doğum tarihinle 'raporumu bul' sayfasından kendin ulaşabilirsin.",
+      "Ödeme onayı bize Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç — siparişin tarayıcından tanınır, tek yapman gereken doğum tarihini yazmak.",
   },
   {
     question: "Rapor gerçekten kişiye özel mi, şablon mu?",
@@ -70,9 +70,9 @@ const faqs = [
       "Şablon değil. Rapor senin haritandaki gerçek yerleşimlerden yazılır: hangi gezegen hangi burçta ve evde, hangi açılar sıkı, element dengen nerede eksik. Aynı gün doğan iki kişinin doğum saati ve şehri farklıysa raporları da farklı çıkar.",
   },
   {
-    question: "Ödemeyi hangi e-posta adresiyle yapmalıyım?",
+    question: "Raporum hangi e-posta adresine gelir?",
     answer:
-      "Haritanı hesaplarken girdiğin adresle. Ödemeni haritanla eşleştiren şey bu adres: Shopier'e farklı bir adres girersen sipariş otomatik eşleşmez ve raporun elle çıkarılana kadar bekler. Ekranda ayrıca AST- ile başlayan bir sipariş numarası görürsün; onu bir yere not et — raporun e-postana düşmezse doğum tarihinle birlikte 'raporumu bul' sayfasında işine yarar.",
+      "Shopier'in ödeme sayfasında yazdığın adrese. Not alman ya da ezberlemen gereken bir sipariş numarası yok: numara üretiliyor ama tarayıcında saklanıyor, siteye döndüğünde siparişin kendiliğinden bulunuyor. Rapor gelmezse önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç.",
   },
   {
     question: "Ücretsiz harita ile rapor arasındaki fark ne?",

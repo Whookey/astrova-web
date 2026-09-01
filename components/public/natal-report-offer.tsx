@@ -205,16 +205,36 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
         evi ve açılarıyla ele alan uzun bir okuma. Kişiye özel yazılır, şablon değildir.
       </p>
 
-      {/* Metni görmeden ödeme yapılan bir üründü: örnek rapor, fiyatın hemen yanında. */}
-      <p className="tiny-copy">
-        Nasıl bir metin olduğunu önce görmek istersen{" "}
-        <a href="/ornek-rapor">tam bir örnek raporu</a> yayınladık — kısaltılmamış, kilitsiz.
-      </p>
-
       <ul className="offer-card__list">
         {INCLUDED.map((item) => (
           <li key={item}>{item}</li>
         ))}
+      </ul>
+
+      {/* Örnek rapor, bir dipnot değil.
+          Metni görmeden ödeme yapılan bir üründü ve tam örnek yayında duruyor;
+          bunu satırın içine gömülü bir bağlantı olarak vermek, ödeme kararını
+          kolaylaştıracak tek kanıtı kararın kendisinden uzak tutmaktı. Artık
+          satın alma düğmesiyle aynı yerde ve aynı ağırlıkta. */}
+      <a className="offer-card__sample" href="/ornek-rapor">
+        <span>
+          <strong>Tam örnek raporu gör</strong>
+          <span className="tiny-copy">
+            Gerçek bir raporun tamamı — kısaltılmamış, kilitsiz, kayıt istemez
+          </span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+
+      {/* Güven satırı, düğmenin hemen üstünde.
+          Her maddesi doğrulanabilir: fiyat tek seferlik (abonelik altyapısı
+          yok), kart bilgisi Shopier'de kalıyor (bu siteye hiç uğramıyor),
+          teslimat e-posta. Doğru olmayan hiçbir iddia buraya girmez. */}
+      <ul className="offer-trust">
+        <li>Tek seferlik ödeme — abonelik yok</li>
+        <li>Kart bilgilerin Shopier&apos;de kalır</li>
+        <li>PDF olarak e-postana</li>
+        <li>Hesaplama her zaman ücretsiz</li>
       </ul>
 
       {config.enabled && checkout ? (

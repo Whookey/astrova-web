@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { calculateAscendant, type AscendantResult } from "@/lib/astrology/ascendant";
 import { cityOptions, DEFAULT_CITY_NAME, findCity } from "@/lib/astrology/cities";
+import { haritaBaglantisi } from "@/lib/astrology/harita-baglantisi";
+import { track } from "@/lib/analytics/track";
 import {
   elementTr,
   modalityTr,
@@ -14,12 +16,25 @@ import {
   signSymbol,
 } from "@/lib/content/astro-basics";
 
+// Bu hesaplayici, dogum haritasinin ihtiyac duydugu uc bilgiyi de topluyor:
+// tarih, saat, sehir. Sonuc ekrani bunlari kullanmadan ziyaretciyi icerik
+// sayfalarina yolluyordu; yani hunideki en degerli girdi tam toplandigi anda
+// dusuyor, ayni kisi haritasini gormek istediginde uc alani bastan
+// dolduruyordu. Sonuctaki asil dugme artik o uc alani yaninda goturuyor.
 export function RisingSignCalculator() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [city, setCity] = useState(DEFAULT_CITY_NAME);
   const [result, setResult] = useState<AscendantResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  const startedRef = useRef(false);
+
+  function markStarted() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("calculator_started", { calculator: "rising" });
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,6 +67,14 @@ export function RisingSignCalculator() {
         longitude: selected.longitude,
       }),
     );
+    markStarted();
+    track("calculator_completed", { calculator: "rising", has_birth_time: true });
+
+    // Telefonda form ekrani dolduruyor; kaydirilmazsa sonuc tamamen katlanin
+    // altinda ciziliyor ve tiklama hicbir sey yapmamis gibi gorunuyor.
+    requestAnimationFrame(() => {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   return (
@@ -66,7 +89,10 @@ export function RisingSignCalculator() {
               value={date}
               min="1920-01-01"
               max="2030-12-31"
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => {
+                markStarted();
+                setDate(event.target.value);
+              }}
             />
           </div>
           <div className="field">
@@ -104,6 +130,8 @@ export function RisingSignCalculator() {
         </p>
       ) : null}
 
+      <div ref={resultRef} />
+
       {result ? (
         <section className="result-card" aria-live="polite">
           <span className="result-card__symbol" aria-hidden="true">
@@ -124,14 +152,36 @@ export function RisingSignCalculator() {
                 belgenden doğrulaman önerilir.
               </p>
             ) : null}
+            {/* Yukselen haritanin birinci evi, tamami degil. Bu kisi tarihi,
+                saati ve sehri zaten yazdi: haritanin tamamini gormesi icin
+                doldurmasi gereken hicbir alan kalmadi, bir tiklama yeterli. */}
+            <p className="page-copy">
+              Yükselenin haritanın nereden başladığını söyler. On gezegenin hangi burçta ve
+              hangi yaşam alanında olduğunu da aynı üç bilgiyle hesaplıyoruz — yeniden bir şey
+              yazman gerekmiyor.
+            </p>
+
             <div className="inline-actions">
-              <Link className="button" href={`/horoscope/daily/${result.sign}`}>
+              {/* Tiklamanin kendisi burada olculmuyor: koprunun karsi ucu,
+                  varan kisiyi `calculator_completed` + placement:"kopru" ile
+                  zaten sayiyor. Tiklamayi ayrica saymak, ucretsiz bir araca
+                  giden bagi premium CTA metrigine yazmak olurdu. */}
+              <Link
+                className="button"
+                href={haritaBaglantisi({ birthDate: date, birthTime: time, cityName: city })}
+              >
+                Haritamın tamamını ücretsiz gör
+              </Link>
+              <Link className="button--ghost" href={`/horoscope/daily/${result.sign}`}>
                 Yükselenine göre günlük yorum
               </Link>
-              <Link className="button--ghost" href={`/zodiac/${result.sign}`}>
-                {signNameTr[result.sign]} özellikleri
-              </Link>
             </div>
+
+            <p className="tiny-copy">
+              <Link href={`/zodiac/${result.sign}`}>
+                Yükselen {signNameTr[result.sign]} özellikleri
+              </Link>
+            </p>
           </div>
         </section>
       ) : null}

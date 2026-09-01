@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { track } from "@/lib/analytics/track";
+import { haritaBaglantisi } from "@/lib/astrology/harita-baglantisi";
 import {
   elementTr,
   modalityTr,
@@ -19,6 +21,13 @@ export function SunSignCalculator() {
   const [value, setValue] = useState("");
   const [result, setResult] = useState<ZodiacSign | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const startedRef = useRef(false);
+
+  function markStarted() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("calculator_started", { calculator: "sun" });
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +43,8 @@ export function SunSignCalculator() {
       // Reuses the same date→sign mapping the sign-up flow uses, so the
       // calculator can never disagree with the sign on a user's profile.
       setResult(getZodiacSignFromBirthDate(value));
+      markStarted();
+      track("calculator_completed", { calculator: "sun", has_birth_time: false });
     } catch {
       setError("Doğum tarihini kontrol et.");
       setResult(null);
@@ -52,7 +63,10 @@ export function SunSignCalculator() {
               value={value}
               max="2030-12-31"
               min="1920-01-01"
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                markStarted();
+                setValue(event.target.value);
+              }}
             />
           </div>
         </div>
@@ -79,17 +93,31 @@ export function SunSignCalculator() {
               {signDateRangeTr[result]} · {elementTr[signElement[result]]} ·{" "}
               {modalityTr[signModality[result]]} · Yönetici gezegen: {signRuler[result]}
             </p>
+            {/* Gunes burcu, dogum tarihinden cikan tek bir satir. Tarihi
+                zaten yazmis olan kisiye asil sunulacak sey haritanin kendisi:
+                tarih yaninda gidiyor, karsida yalnizca saat ve sehir kaliyor. */}
+            <p className="page-copy">
+              Güneş burcun haritandaki on yerleşimden biri. Ay&apos;ın, Merkür&apos;ün ve
+              yükselenin bambaşka burçlarda olabilir — doğum saatini ve şehrini eklersen
+              haritanın tamamını ücretsiz görürsün.
+            </p>
+
             <div className="inline-actions">
-              <Link className="button" href={`/horoscope/daily/${result}`}>
+              <Link
+                className="button"
+                href={haritaBaglantisi({ birthDate: value, birthTime: "", cityName: "" })}
+              >
+                Doğum haritamı ücretsiz çıkar
+              </Link>
+              <Link className="button--ghost" href={`/horoscope/daily/${result}`}>
                 Bugünkü yorumun
               </Link>
-              <Link className="button--ghost" href={`/zodiac/${result}`}>
-                Burç özellikleri
-              </Link>
-              <Link className="button--ghost" href={`/compatibility/${result}`}>
-                Uyum tablosu
-              </Link>
             </div>
+
+            <p className="tiny-copy">
+              <Link href={`/zodiac/${result}`}>{signNameTr[result]} özellikleri</Link> ·{" "}
+              <Link href={`/compatibility/${result}`}>uyum tablosu</Link>
+            </p>
           </div>
         </section>
       ) : null}
