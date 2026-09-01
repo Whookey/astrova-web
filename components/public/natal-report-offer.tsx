@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { track } from "@/lib/analytics/track";
 import type { NatalChart } from "@/lib/astrology/natal";
 import { buildOfferHooks, buildOfferLede } from "@/lib/content/natal-offer-hooks";
 import { GUVEN_MADDELERI, URUN } from "@/lib/content/urun";
@@ -12,8 +11,8 @@ import {
   CURRENCY_SYMBOL,
   EMAIL_PATTERN,
   LinkHandoff,
-  type Checkout,
 } from "./checkout-handoff";
+import type { SatinAlmaDurumu } from "./use-satin-alma";
 
 // The paid offer, shown under a chart the visitor has already seen.
 //
@@ -48,6 +47,26 @@ type Props = {
     cityName: string;
     hasBirthTime: boolean;
   };
+  /**
+   * Mesafeli satış onayı, sayfa seviyesinde tutuluyor.
+   *
+   * Aynı sözleşme sonucun başındaki hızlı satın alma kutusunda ve telefondaki
+   * sabit şeritte de onaylanabiliyor. Her biri kendi durumunu tutsaydı,
+   * yukarıda onaylayıp aşağı inen alıcı aynı kutuyu ikinci kez işaretlemek
+   * zorunda kalırdı.
+   */
+  accepted: boolean;
+  onAccepted: (next: boolean) => void;
+  /**
+   * Sipariş durumu, sayfa seviyesinde.
+   *
+   * Aynı satın almayı üç düğme başlatabiliyor: sonucun başındaki hızlı kutu,
+   * telefondaki sabit şerit ve bu kart. Her biri kendi durumunu tutsaydı,
+   * biri "ödeme sayfası açılıyor" derken diğer ikisi tıklanabilir kalır ve tek
+   * alıcı için iki sipariş satırı doğardı. Paylaşınca sipariş başlar başlamaz
+   * üçü birden devir ekranına geçiyor.
+   */
+  durum: SatinAlmaDurumu;
 };
 
 // Satin alan kisinin gercekte merak ettigi seyler, onun kendi diliyle.
@@ -71,11 +90,15 @@ const INCLUDED = [
   "Satürn ve Jüpiter yerleşimlerine göre önümüzdeki dönem",
 ];
 
-export function NatalReportOffer({ config, chart, payload }: Props) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [checkout, setCheckout] = useState<Checkout | null>(null);
-  const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
+export function NatalReportOffer({
+  config,
+  chart,
+  payload,
+  accepted,
+  onAccepted,
+  durum,
+}: Props) {
+  const { busy, error, setError, checkout, handoffUrl, satinAl } = durum;
   const [buyerName, setBuyerName] = useState("");
   // Adres artık burada sorulmuyor.
   //
@@ -87,11 +110,6 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
   // Tek istisna Shopier'in Ödeme API'si: o yol imzalı formda alıcının adresini
   // istiyor ve boş formu reddediyor. Anahtar çifti tanımlıysa alan geri geliyor.
   const [emailInput, setEmailInput] = useState("");
-  // Distance-selling rules want the contract accepted before payment starts,
-  // by an affirmative act. A pre-ticked box is not one, so this starts false
-  // and the button stays disabled until the buyer ticks it themselves.
-  const [accepted, setAccepted] = useState(false);
-
   const symbol = CURRENCY_SYMBOL[config.currency] ?? config.currency;
   // Haritadan türeyen metin. Hesap ucuz ve saf; her çizimde yeniden
   // üretilmesinin sakıncası yok, aynı harita aynı cümleleri veriyor.
@@ -114,70 +132,18 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
       setError("Raporun buraya gönderilecek — geçerli bir e-posta adresi gir.");
       return;
     }
-
     if (nameMissing) {
       setError("Faturan için adını ve soyadını gir.");
       return;
     }
 
-    setBusy(true);
-    setError(null);
-
-    // Odemeye gecis niyeti burada olusuyor: sozlesme onaylanmis, alan
-    // dogrulamalari gecilmis, siparis kaydi istenmek uzere. Dugmeye her
-    // basista degil, gercekten ilerleyende sayilmasi kasitli.
-    track("checkout_clicked", {
-      calculator: "natal",
-      value: Number(config.price.replace(/\./g, "").replace(",", ".")) || undefined,
-      currency: config.currency,
-      placement: "offer",
+    await satinAl("offer", {
+      ...payload,
+      // Haritayı adres vermeden hesaplayan ziyaretçinin bu kartta girdiği
+      // adres. Doluysa payload'daki boş değeri ezer.
+      email,
+      buyerName: buyerName.trim(),
     });
-
-    try {
-      const response = await fetch("/api/natal/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...payload,
-          // Haritayı adres vermeden hesaplayan ziyaretçinin bu kartta girdiği
-          // adres. Doluysa payload'daki boş değeri ezer.
-          email,
-          buyerName: buyerName.trim(),
-        }),
-      });
-      const data = (await response.json()) as {
-        success?: boolean;
-        data?: {
-          referenceCode?: string;
-          checkoutUrl?: string;
-          checkout?: { action?: string; fields?: Record<string, string> };
-        };
-        error?: { message?: string };
-      };
-
-      const nextCheckout = data.data?.checkout;
-      const checkoutUrl = data.data?.checkoutUrl;
-
-      if (!response.ok || !data.success || (!checkoutUrl && !nextCheckout?.action)) {
-        setError(data.error?.message ?? "Sipariş başlatılamadı. Birazdan tekrar dene.");
-        setBusy(false);
-        return;
-      }
-
-      if (nextCheckout?.action && nextCheckout.fields) {
-        setCheckout({ action: nextCheckout.action, fields: nextCheckout.fields });
-        return;
-      }
-
-      // Doğrudan ödeme sayfasına. Araya bir ekran daha koymanın tek sebebi
-      // alıcıya "şu adresle öde" demekti; o şart kalkınca ekran da kalktı.
-      // Yedek ekran yine de yerinde duruyor: gidiş gerçekleşmezse görünür.
-      setHandoffUrl(checkoutUrl as string);
-      window.location.assign(checkoutUrl as string);
-    } catch {
-      setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
-      setBusy(false);
-    }
   }
 
   return (
@@ -321,7 +287,7 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           <ContractConsent
             accepted={accepted}
             onChange={(next) => {
-              setAccepted(next);
+              onAccepted(next);
               if (next) setError(null);
             }}
           />

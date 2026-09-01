@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { track } from "@/lib/analytics/track";
 import { GUVEN_MADDELERI, URUN } from "@/lib/content/urun";
 import {
   CheckoutForm,
@@ -10,8 +9,8 @@ import {
   CURRENCY_SYMBOL,
   EMAIL_PATTERN,
   LinkHandoff,
-  type Checkout,
 } from "./checkout-handoff";
+import { useSatinAlma } from "./use-satin-alma";
 
 // İlişki raporunun satış kartı.
 //
@@ -74,10 +73,14 @@ function isDistinct(a: string, b: string) {
 }
 
 export function SynastryReportOffer({ config, payload }: Props) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [checkout, setCheckout] = useState<Checkout | null>(null);
-  const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
+  // Sipariş oluşturma ve ödeme sayfasına devir, doğum haritasıyla ortak
+  // kancada. İki kopya vardı ve birinde düzeltilen bir kenar durum diğerinde
+  // durmaya devam ediyordu.
+  const { busy, error, setError, checkout, handoffUrl, satinAl } = useSatinAlma({
+    urun: "synastry",
+    fiyat: config.price,
+    currency: config.currency,
+  });
   const [buyerName, setBuyerName] = useState("");
   const [partnerName, setPartnerName] = useState("");
   const [emailInput, setEmailInput] = useState("");
@@ -111,60 +114,13 @@ export function SynastryReportOffer({ config, payload }: Props) {
       return;
     }
 
-    setBusy(true);
-    setError(null);
-
-    track("checkout_clicked", {
-      calculator: "synastry",
-      value: Number(config.price.replace(/\./g, "").replace(",", ".")) || undefined,
-      currency: config.currency,
-      placement: "offer",
+    await satinAl("offer", {
+      ...payload,
+      product: "synastry",
+      email,
+      buyerName: buyerName.trim(),
+      partnerName: partnerName.trim(),
     });
-
-    try {
-      const response = await fetch("/api/natal/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...payload,
-          product: "synastry",
-          email,
-          buyerName: buyerName.trim(),
-          partnerName: partnerName.trim(),
-        }),
-      });
-      const data = (await response.json()) as {
-        success?: boolean;
-        data?: {
-          referenceCode?: string;
-          checkoutUrl?: string;
-          checkout?: { action?: string; fields?: Record<string, string> };
-        };
-        error?: { message?: string };
-      };
-
-      const nextCheckout = data.data?.checkout;
-      const checkoutUrl = data.data?.checkoutUrl;
-
-      if (!response.ok || !data.success || (!checkoutUrl && !nextCheckout?.action)) {
-        setError(data.error?.message ?? "Sipariş başlatılamadı. Birazdan tekrar dene.");
-        setBusy(false);
-        return;
-      }
-
-      if (nextCheckout?.action && nextCheckout.fields) {
-        setCheckout({ action: nextCheckout.action, fields: nextCheckout.fields });
-        return;
-      }
-
-      // Doğrudan ödeme sayfasına; araya bir ekran daha girmiyor. Yedek ekran
-      // yine de kuruluyor, gidiş gerçekleşmezse görünür.
-      setHandoffUrl(checkoutUrl as string);
-      window.location.assign(checkoutUrl as string);
-    } catch {
-      setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
-      setBusy(false);
-    }
   }
 
   return (

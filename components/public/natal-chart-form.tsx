@@ -17,9 +17,10 @@ import { buildNatalReading } from "@/lib/content/natal-interpretation";
 import { NatalWheel } from "./natal-wheel";
 import { track } from "@/lib/analytics/track";
 import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
-import { CURRENCY_SYMBOL } from "./checkout-handoff";
 import { SaveChartCard } from "./save-chart-card";
 import { StickyOfferCta } from "./sticky-offer-cta";
+import { OfferQuickBuy } from "./offer-quick-buy";
+import { useSatinAlma } from "./use-satin-alma";
 import { URUN } from "@/lib/content/urun";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
@@ -53,6 +54,36 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
   const [chart, setChart] = useState<NatalChart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<DeliveryState>("idle");
+  // Mesafeli satış onayı sayfa seviyesinde: aynı sözleşme üç yerden
+  // işaretlenebiliyor (üstteki hızlı satın alma kutusu, telefondaki şerit,
+  // aşağıdaki tam kart) ve bir kez işaretlemek üçü için de geçerli.
+  const [sozlesmeOnayi, setSozlesmeOnayi] = useState(false);
+
+  // Sipariş durumu da tek: hızlı kutu ile sabit şerit aynı satın almanın iki
+  // düğmesi. Ayrı durumlar tutsalardı biri "ödeme açılıyor" derken diğeri hâlâ
+  // tıklanabilir kalır, tek alıcı için iki sipariş satırı doğardı.
+  const siparis = useSatinAlma({
+    urun: "natal",
+    fiyat: paidReport.price,
+    currency: paidReport.currency,
+  });
+
+  // Hızlı yol yalnızca ürün bağlantısı yolunda mümkün. Shopier'in Ödeme API'si
+  // imzalı formda alıcının adını ve adresini istiyor; iki alanı bir şeride ya
+  // da tek dokunuşluk bir düğmeye sığdırmak onu ikinci bir forma çevirirdi.
+  const hizliSatisMumkun = paidReport.enabled && !paidReport.requiresBuyerDetails;
+
+  // Siparişin gövdesi, ekranda duran haritanın kendisi. Aşağıdaki tam kart
+  // buna alıcının adını ve adresini de ekliyor; hızlı yolda ikisi de yok.
+  function siparisGovdesi() {
+    return {
+      email: email.trim().toLowerCase(),
+      birthDate,
+      birthTime: timeUnknown ? "" : birthTime,
+      cityName,
+      hasBirthTime: !timeUnknown,
+    };
+  }
 
   const resultRef = useRef<HTMLDivElement | null>(null);
   // Baslama bir kez sayilir: her tus vurusu ayri bir olay olsaydi tamamlanma
@@ -326,25 +357,20 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
           <section className="card page-stack" id="sonuc" aria-live="polite">
             <h2 className="section-title">Doğum haritan</h2>
 
-            {/* Fiyat, sonuç ekrana geldiği anda görünüyor. Teklif kartı bir
-                ekran aşağıda ve harita tablosu uzun; teklifi yukarı taşımak tek
-                başına yetmedi, çünkü çark ve on iki satırlık tablo telefonda iki
-                ekran sürüyor. Bu şerit satmıyor, yalnızca ürünün var olduğunu ve
-                ne kadar olduğunu söylüyor — kararı aşağıdaki kart istiyor. */}
+            {/* Sonucun başındaki hızlı satın alma.
+                Bir bağlantıydı ve karar vermiş alıcıya dört adım ödetiyordu:
+                bas, beş ekran in, kartı oku, kutuyu işaretle, satın al. Şimdi
+                ödeme buradan başlıyor. Aşağıdaki tam kart yerinde: orası henüz
+                karar vermemiş olana ait. */}
             {paidReport.enabled ? (
-              <a className="offer-strip" href="#detayli-rapor">
-                <span className="offer-strip__text">
-                  <strong>{URUN.natal.ad}</strong>
-                  <span className="tiny-copy">
-                    Önce ücretsiz yorumunu oku; teklif sayfanın sonunda
-                  </span>
-                </span>
-                <span className="offer-strip__cta">
-                  {CURRENCY_SYMBOL[paidReport.currency] ?? paidReport.currency}
-                  {paidReport.price}
-                  <span aria-hidden="true"> →</span>
-                </span>
-              </a>
+              <OfferQuickBuy
+                config={paidReport}
+                targetId="detayli-rapor"
+                accepted={sozlesmeOnayi}
+                onAccepted={setSozlesmeOnayi}
+                durum={siparis}
+                payload={siparisGovdesi()}
+              />
             ) : null}
 
             {delivery === "sent" ? (
@@ -502,6 +528,9 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
           <NatalReportOffer
             config={paidReport}
             chart={chart}
+            accepted={sozlesmeOnayi}
+            onAccepted={setSozlesmeOnayi}
+            durum={siparis}
             payload={{
               email: email.trim().toLowerCase(),
               birthDate,
@@ -520,6 +549,17 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
               price={paidReport.price}
               currency={paidReport.currency}
               calculator="natal"
+              /* Telefonda en çok dokunulan öğe bu. Alıcının adı ve adresi
+                 gerekmiyorsa (ürün bağlantısı yolu) şerit doğrudan ödemeyi
+                 başlatıyor; gerekiyorsa alanların bulunduğu karta iniyor. */
+              satinAl={
+                hizliSatisMumkun
+                  ? () => void siparis.satinAl("sticky", siparisGovdesi())
+                  : undefined
+              }
+              busy={siparis.busy}
+              accepted={sozlesmeOnayi}
+              onAccepted={setSozlesmeOnayi}
             />
           ) : null}
 

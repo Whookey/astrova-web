@@ -7495,3 +7495,108 @@ body:has(#sonuc) .home-below {
     justify-content: center;
   }
 }
+
+/* ── Hızlı satın alma kutusu ──────────────────────────────────────────────
+   Sonucun başında, çarkın hemen üstünde (components/public/offer-quick-buy.tsx).
+
+   Önceki hâli sayfanın sonundaki teklif kartına inen ince bir şeritti ve karar
+   vermiş bir alıcıya dört adım ödetiyordu. Şimdi ödeme buradan başlıyor:
+   işaretle, bas, Shopier.
+
+   Bilerek iki satır: ürün adı ve fiyat üstte, onay ve düğme altta. Örnek
+   rapor, kancalar ve içindekiler listesi burada YOK — onlar aşağıdaki tam
+   kartın işi. Bu kutu ikinci bir satış metni değil, bir kasa. */
+.quick-buy {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 6px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(241, 201, 110, 0.28);
+  background: linear-gradient(150deg, rgba(241, 201, 110, 0.1), rgba(241, 201, 110, 0.04));
+}
+
+.quick-buy__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.quick-buy__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quick-buy__text strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.quick-buy__price {
+  flex: none;
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.quick-buy__more {
+  margin: 0;
+  text-align: center;
+}
+
+.quick-buy__more a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quick-buy__more a:hover,
+.quick-buy__more a:focus-visible {
+  color: var(--text);
+}
+
+/* Kutu telefonda tam genişlik düğme istiyor; .button--block masaüstünde
+   daralıyor ama burada kasanın kendisi dar, düğme onu doldurmalı. */
+.quick-buy .button--block {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .quick-buy__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+/* ── Sabit şerit, artık ödemeyi başlatan düğme ────────────────────────────
+   Şeridin içi bağlantı yerine <button> olabiliyor; tarayıcının varsayılan
+   düğme biçimlendirmesi (ortalanmış metin, kendi yazı tipi, otomatik
+   genişlik) şeridi bozuyor. */
+button.sticky-cta__inner {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+}
+
+button.sticky-cta__inner:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+/* Onay kutusu şeridin üstünde, yalnızca ilk dokunuşta açılıyor. */
+.sticky-cta__consent {
+  margin: 0 0 8px;
+  pointer-events: auto;
+}
+
+.sticky-cta__consent .offer-card__consent {
+  border-color: rgba(241, 201, 110, 0.34);
+  background: rgba(22, 20, 40, 0.97);
+  box-shadow: 0 10px 30px rgba(3, 4, 14, 0.55);
+}

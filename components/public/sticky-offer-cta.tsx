@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/track";
-import { CURRENCY_SYMBOL } from "./checkout-handoff";
+import { ContractConsent, CURRENCY_SYMBOL } from "./checkout-handoff";
 
 // Telefonda teklife giden ince şerit.
 //
@@ -18,12 +18,19 @@ import { CURRENCY_SYMBOL } from "./checkout-handoff";
 //     ulaşıldığı anda kayboluyor — iki tane satın alma düğmesi aynı anda
 //     görünmüyor.
 //   · Kartı geçip aşağı inen kişiye geri gelmiyor. Teklifi görmüş birini
-//     kovalayan bir çubuk, §20'nin "agresif popup gibi görünmesin" dediği şeyin
+//     kovalayan bir çubuk, "agresif popup gibi görünmesin" dediğimiz şeyin
 //     ta kendisi olurdu.
 //   · Masaüstünde hiç çizilmiyor (CSS). Orada teklif zaten görüş alanına
 //     giriyor ve ekranın altını kaplayan bir çubuğun karşılığı yok.
 //
-// Satmıyor: ürünün adını ve fiyatını söylüyor, kararı kartın kendisi istiyor.
+// `satinAl` verildiğinde şerit artık aşağı inen bir bağlantı değil, ödemeyi
+// başlatan düğme. Telefonda en çok dokunulan öğe bu ve karar vermiş bir alıcıyı
+// beş ekran aşağı yollamanın karşılığı yok. Sözleşme onayı kalkmıyor: onay
+// verilmemişse ilk dokunuş kutuyu şeridin içinde açıyor, ikincisi ödemeye
+// gidiyor. Onay yukarıdaki kutuda zaten verilmişse tek dokunuş yetiyor.
+//
+// `satinAl` verilmediğinde (ilişki raporu — orada imzalı form iki isim
+// istiyor ve şeride sığmaz) eski davranış aynen duruyor.
 
 type Props = {
   /** Teklif kartının id'si — şerit onun görünürlüğünü izliyor. */
@@ -33,10 +40,28 @@ type Props = {
   currency: string;
   /** Ölçümde hangi ürün: "natal" | "synastry". */
   calculator: string;
+  /** Ödemeyi doğrudan başlatan çağrı. Yoksa şerit karta inen bağlantı olur. */
+  satinAl?: () => void;
+  busy?: boolean;
+  accepted?: boolean;
+  onAccepted?: (next: boolean) => void;
 };
 
-export function StickyOfferCta({ targetId, label, price, currency, calculator }: Readonly<Props>) {
+export function StickyOfferCta({
+  targetId,
+  label,
+  price,
+  currency,
+  calculator,
+  satinAl,
+  busy = false,
+  accepted = false,
+  onAccepted,
+}: Readonly<Props>) {
   const [visible, setVisible] = useState(false);
+  // Onay kutusu şeridin içinde açıldı mı. Şerit normalde tek satır; kutuyu
+  // baştan göstermek ekranın altında kalıcı olarak üç satır yer kaplardı.
+  const [onayAcik, setOnayAcik] = useState(false);
 
   useEffect(() => {
     const target = document.getElementById(targetId);
@@ -56,24 +81,57 @@ export function StickyOfferCta({ targetId, label, price, currency, calculator }:
   if (!visible) return null;
 
   const symbol = CURRENCY_SYMBOL[currency] ?? currency;
+  const hizli = typeof satinAl === "function";
+
+  function handleClick() {
+    track("premium_cta_clicked", { calculator, placement: "sticky" });
+    if (!hizli) return;
+    if (!accepted) {
+      setOnayAcik(true);
+      return;
+    }
+    satinAl?.();
+  }
+
+  const govde = (
+    <>
+      <span className="sticky-cta__text">
+        <strong>{label}</strong>
+        <span className="sticky-cta__note">
+          {hizli && !accepted ? "Onayla ve öde" : "Tek seferlik · PDF e-postana"}
+        </span>
+      </span>
+      <span className="sticky-cta__price">
+        {symbol}
+        {price}
+        <span aria-hidden="true"> →</span>
+      </span>
+    </>
+  );
 
   return (
     <div className="sticky-cta" role="complementary" aria-label="Kişiye özel analiz teklifi">
-      <a
-        className="sticky-cta__inner"
-        href={`#${targetId}`}
-        onClick={() => track("premium_cta_clicked", { calculator, placement: "sticky" })}
-      >
-        <span className="sticky-cta__text">
-          <strong>{label}</strong>
-          <span className="sticky-cta__note">Tek seferlik · PDF e-postana</span>
-        </span>
-        <span className="sticky-cta__price">
-          {symbol}
-          {price}
-          <span aria-hidden="true"> →</span>
-        </span>
-      </a>
+      {hizli && onayAcik && !accepted ? (
+        <div className="sticky-cta__consent">
+          <ContractConsent accepted={accepted} onChange={(next) => onAccepted?.(next)} />
+        </div>
+      ) : null}
+
+      {hizli ? (
+        <button className="sticky-cta__inner" type="button" onClick={handleClick} disabled={busy}>
+          {busy ? (
+            <span className="sticky-cta__text">
+              <strong>Ödeme sayfası açılıyor…</strong>
+            </span>
+          ) : (
+            govde
+          )}
+        </button>
+      ) : (
+        <a className="sticky-cta__inner" href={`#${targetId}`} onClick={handleClick}>
+          {govde}
+        </a>
+      )}
     </div>
   );
 }
