@@ -52,6 +52,36 @@ export function sessizMi(saat: number, from: number, to: number): boolean {
 }
 
 /**
+ * Kisinin kendi saat diliminde bugunun tarihi (YYYY-MM-DD).
+ *
+ * Gunluk bildirimin "gunde bir kez" kurali buna dayaniyor. Sunucunun UTC gunu
+ * kullanilamaz: saat dilimi UTC'nin onunde olan biri icin yerel sabah 09:00,
+ * UTC'de hala dunun aksami olabiliyor -- ayni kisi iki ayri UTC gunune denk
+ * gelen iki sabahta tek bildirim alir ya da bir sabahta iki tane.
+ *
+ * `yerelSaat` ile ayni yedege dusuyor: dogrulanmamis bir saat dilimi adi
+ * `Intl`de hata firlatiyor ve elle duzenlenmis tek bir satir butun isi
+ * durdurabilir.
+ */
+export function yerelGun(now: Date, timezone: string, yedek = "Europe/Istanbul"): string {
+  for (const bolge of [timezone, yedek]) {
+    if (!bolge) continue;
+    try {
+      // en-CA tarihi zaten YYYY-MM-DD yaziyor; ayrica bicimlendirmeye gerek yok.
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: bolge,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(now);
+    } catch {
+      // sonraki adaya gec
+    }
+  }
+  return now.toISOString().slice(0, 10);
+}
+
+/**
  * Gunluk burc bildiriminin saati geldi mi.
  *
  * Is bes dakikada bir calisiyor; "saat esit mi" demek, isin o saatin icinde en

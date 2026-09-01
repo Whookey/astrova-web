@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeadToken, isExpoPushToken } from "../lib/push/expo.ts";
-import { sessizMi, yerelSaat } from "../lib/push/quiet-hours.ts";
+import { gunlukSaatiGeldiMi, sessizMi, yerelGun, yerelSaat } from "../lib/push/quiet-hours.ts";
 import { buildMessage, type NotificationRow } from "../lib/push/messages.ts";
 
 // ---------------------------------------------------------------------------
@@ -191,4 +191,40 @@ test("bos govdeli sistem bildirimi yedek metne dusuyor", () => {
     null,
   );
   assert.ok(mesaj.body.trim().length > 0, "bos govde kilit ekraninda bosluk demek");
+});
+
+// ---------------------------------------------------------------------------
+// Gunluk bildirimin gunu
+// ---------------------------------------------------------------------------
+
+test("gunluk bildirimin gunu kisinin kendi saat diliminde", () => {
+  // Gunde bir kez kurali buna dayaniyor. Sunucunun UTC gunu kullanilsaydi,
+  // saat dilimi UTC'nin onunde olan biri icin yerel sabah hala dunun UTC
+  // gunune yazilirdi: ayni kisi bir sabah iki bildirim alirdi.
+  const an = new Date("2026-09-01T22:30:00Z");
+  assert.equal(yerelGun(an, "Europe/Istanbul"), "2026-09-02", "Istanbul'da ertesi gun");
+  assert.equal(yerelGun(an, "Europe/London"), "2026-09-01");
+  assert.equal(yerelGun(an, "America/New_York"), "2026-09-01");
+});
+
+test("gunun diger ucunda da dogru", () => {
+  const an = new Date("2026-09-01T02:30:00Z");
+  assert.equal(yerelGun(an, "Europe/Istanbul"), "2026-09-01");
+  assert.equal(yerelGun(an, "America/New_York"), "2026-08-31", "New York'ta hala onceki gun");
+});
+
+test("bilinmeyen saat dilimi yedege dusuyor", () => {
+  // Dogrulanmamis bir alan: elle duzenlenmis tek bir satir butun isi
+  // durdurmamali.
+  const an = new Date("2026-09-01T22:30:00Z");
+  assert.equal(yerelGun(an, "Mars/Olympus"), "2026-09-02");
+  assert.equal(yerelGun(an, ""), "2026-09-02");
+});
+
+test("gunluk saat karsilastirmasi saatin tamamini kapsiyor", () => {
+  // Is bes dakikada bir donuyor; tek bir dakikaya bakilsaydi bir dagitim
+  // gecikmesi o gunun bildirimini tumden dusururdu.
+  assert.equal(gunlukSaatiGeldiMi(9, 9), true);
+  assert.equal(gunlukSaatiGeldiMi(8, 9), false);
+  assert.equal(gunlukSaatiGeldiMi(10, 9), false);
 });

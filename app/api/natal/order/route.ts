@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { atifOku } from "@/lib/analytics/atif-kurabiyesi";
 import { describeDbError, isMissingColumnError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -196,11 +197,19 @@ export async function POST(request: Request) {
 
   const priceAmount = isSynastry ? synastryReportPriceAmount : natalReportPriceAmount;
 
+  const atif = await atifOku();
+
   // Retry on the unique constraint rather than trusting 30^6 to never collide.
   let referenceCode = "";
   let inserted = false;
   // Dropped when the buyer columns turn out not to exist yet — see below.
   let withBuyerColumns = true;
+  // Bu siparisi hangi videonun getirdigi. Kurabiyeden okunuyor; yoksa null ve
+  // satir atifsiz yaziliyor -- dogrudan gelen bir aliciya uydurma bir kaynak
+  // yazmak, videolarin payini oldugundan buyuk gosterirdi.
+  //
+  // Ayni gerekceyle dusurulebilir: atif, siparisin kendisinden ucuz.
+  let withAtifColumns = atif !== null;
 
   for (let attempt = 0; attempt < 6 && !inserted; attempt += 1) {
     referenceCode = generateReferenceCode();
@@ -232,6 +241,7 @@ export async function POST(request: Request) {
       ...(withBuyerColumns
         ? { buyer_name: buyerName || null, buyer_phone: buyerPhone || null }
         : {}),
+      ...(withAtifColumns && atif ? atif : {}),
     });
 
     if (!error) {
@@ -240,6 +250,19 @@ export async function POST(request: Request) {
     }
 
     if (isMissingColumnError(error)) {
+      // Once atif dusuruluyor. Sira onemli: asagidaki iliski raporu dali bir
+      // eksik kolonu "ikinci kisinin verisi yazilamiyor" diye okuyor ve satisi
+      // durduruyor. Atif sutunlari migration'dan once deploy edilmisse o dala
+      // dusmek, olcum eksikligi yuzunden satisi kapatmak olurdu.
+      if (withAtifColumns) {
+        console.warn("natal order: atif kolonlari yok, atifsiz yaziliyor", {
+          scope: "api_natal_order",
+          hint: "20260901_siparis_atif.sql migration calistirilmali",
+        });
+        withAtifColumns = false;
+        continue;
+      }
+
       // İlişki raporunda kolon eksikse ikinci kişinin verisi hiçbir yere
       // yazılamaz demektir — ve o veri olmadan rapor yazılamaz. Siparişi yine
       // de almak, alıcıdan asla teslim edilemeyecek bir şeyin parasını almak
