@@ -58,7 +58,7 @@ export function StickyOfferCta({ targetId, label, price, currency, calculator }:
   const symbol = CURRENCY_SYMBOL[currency] ?? currency;
 
   return (
-    <div className="sticky-cta" role="complementary" aria-label="Detaylı rapor teklifi">
+    <div className="sticky-cta" role="complementary" aria-label="Kişiye özel analiz teklifi">
       <a
         className="sticky-cta__inner"
         href={`#${targetId}`}

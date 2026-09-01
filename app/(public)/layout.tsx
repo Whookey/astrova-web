@@ -16,24 +16,34 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-// Ordered by what actually earns the visit: the natal chart is the site's one
-// genuinely differentiated tool, so it leads.
+// Menü, ziyaretçinin niyetiyle aynı sayıda madde taşıyor: üç.
 //
-// Altı madde vardı ve ikisi aynı şeyi söylüyordu: "İlişki Raporu"
-// (/iliski-raporu, iki doğum haritasını karşılaştıran araç) ile "Burç Uyumu"
-// (/compatibility, iki güneş burcunu karşılaştıran 157 sayfalık içerik).
-// Astroloji bilmeyen biri için bu ikisi aynı düğme; hangisine basacağını
-// seçmek zorunda kalıyor ve seçim yanlış olduğunda aradığı aracı bulamıyordu.
+//   1. Kendimi tanıyayım   → Doğum Haritası
+//   2. İlişkimi anlayayım  → İlişki Uyumu
+//   3. Her gün bakayım     → Günlük Burç
 //
-// İçerik tarafı menüden çıktı: alt bilgide, araç bloklarında ve 157 sayfanın
-// kendi iç bağlantılarında zaten duruyor. Menüde kalanların hepsi bir şey
-// HESAPLIYOR — üstelik ilk ikisi ücretli ürünlerin girişi.
+// Beş maddeydi ve ikisi (Yükselen Burç, Burçlar) yukarıdaki üç niyetin
+// altındaki araçlardı — üst seviyeye çıktıklarında hepsi eşit ağırlıkta
+// görünüyor ve seçim beş yönlü bir karara dönüşüyordu. Astroloji bilmeyen
+// biri için "Yükselen Burç" ile "Doğum Haritası" arasındaki fark menüden
+// okunamaz; ikisi de aynı düğmedir.
+//
+// Kalanlar kaybolmadı: keşif katmanı olarak telefon menüsünde ayrı bir
+// başlığın altında, alt bilgide, her içerik sayfasındaki araç bloğunda ve
+// ana sayfanın "Keşfet" satırında duruyor.
 const navItems = [
   { href: "/dogum-haritasi", label: "Doğum Haritası" },
   { href: "/iliski-raporu", label: "İlişki Uyumu" },
-  { href: "/yukselen-burc-hesaplama", label: "Yükselen Burç" },
   { href: "/horoscope", label: "Günlük Burç" },
-  { href: "/zodiac", label: "Burçlar" },
+];
+
+// İkinci katman. Aynı menüde ama görsel olarak daha hafif ve "Keşfet"
+// başlığının altında: bunlar bir sonraki adım değil, gezinilecek yerler.
+const kesfetItems = [
+  { href: "/yukselen-burc-hesaplama", label: "Yükselen Burç Hesaplama" },
+  { href: "/burc-hesaplama", label: "Burç Hesaplama" },
+  { href: "/zodiac", label: "Burç Rehberi" },
+  { href: "/ornek-rapor", label: "Örnek Rapor" },
 ];
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -58,11 +68,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </nav>
 
           <div className="inline-actions inline-actions--tight">
-            <Link className="button--ghost" href="/dogum-haritasi">Haritamı Hesapla</Link>
+            <Link className="button--ghost" href="/dogum-haritasi">
+              Haritamı Ücretsiz Çıkar
+            </Link>
             <PublicMobileMenu
               navItems={navItems}
+              kesfetItems={kesfetItems}
               appHref="/dogum-haritasi"
-              appLabel="Haritamı Hesapla"
+              appLabel="Haritamı Ücretsiz Çıkar"
             />
           </div>
         </div>

@@ -20,6 +20,7 @@ import { NatalReportOffer, type PaidReportConfig } from "./natal-report-offer";
 import { CURRENCY_SYMBOL } from "./checkout-handoff";
 import { SaveChartCard } from "./save-chart-card";
 import { StickyOfferCta } from "./sticky-offer-cta";
+import { URUN } from "@/lib/content/urun";
 
 // The chart is computed in the browser. The ephemeris is a few hundred lines of
 // pure arithmetic, so a round trip would only add latency: the result appears
@@ -30,15 +31,20 @@ import { StickyOfferCta } from "./sticky-offer-cta";
 // which recomputes the chart from validated input rather than trusting anything
 // posted here — and its outcome never gates what is already on screen.
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
 type DeliveryState = "idle" | "sending" | "sent" | "failed" | "unconfigured";
 
 type Props = {
   paidReport: PaidReportConfig;
+  /**
+   * Hesapla dugmesinin metni. Ana sayfada sayfanin tek birincil eylemi bu
+   * dugme; orada "Haritami Ucretsiz Cikar" diyor. /dogum-haritasi'nda sayfanin
+   * kendi hero dugmesi zaten forma iniyor ve formun icindeki metnin bir kez
+   * daha "ucretsiz" demesine gerek yok.
+   */
+  submitLabel?: string;
 };
 
-export function NatalChartForm({ paidReport }: Props) {
+export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }: Props) {
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
@@ -59,11 +65,11 @@ export function NatalChartForm({ paidReport }: Props) {
     track("calculator_started", { calculator: "natal" });
   }
 
-  // E-posta hesaplamanin onunde durmuyor. Harita tarayicida hesaplaniyor;
-  // adres yalnizca bir kopyasini gondermek icin. Zorunlu tutuldugunda
-  // ziyaretcinin ucretsiz sonucu gormesi adres birakmasina bagli oluyordu --
-  // huninin en genis yerinde konulmus bir kapi, ve sayfanin kendi SSS'inde
-  // "engel degildir" yazdigi icin ayni zamanda yanlis beyandi.
+  // Formda ucretsiz sonuca giden en kisa yol disinda hicbir sey yok: tarih,
+  // saat, sehir. E-posta alani buradan kaldirildi -- ziyaretci haritasini
+  // gormeden adres istemek, asil gorevin yaninda ikinci bir karar aciyordu ve
+  // o kararin karsiligi henuz ortada yoktu. Ayni soru sonucun altinda, ekranda
+  // duran somut bir seyin karsiligi olarak soruluyor (SaveChartCard).
   const canSubmit = birthDate.length === 10 && (timeUnknown || birthTime.length >= 4);
 
   const deliverByEmail = useCallback(
@@ -209,33 +215,13 @@ export function NatalChartForm({ paidReport }: Props) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-
-    // Yazilmis ama bozuk bir adres sessizce yutulmasin: kopya bekleyen kisi
-    // beklemeye devam eder. Bos birakilmissa sorun degil, harita yine cikar.
-    const trimmedEmail = email.trim().toLowerCase();
-    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
-      setError("E-posta adresi geçerli görünmüyor. Boş bırakabilir ya da düzeltebilirsin.");
-      return;
-    }
-
     markStarted();
-    const oldu = hesapla({
+    hesapla({
       birthDate,
       birthTime,
       cityName,
       hasBirthTime: !timeUnknown,
       kaynak: "form",
-    });
-    if (!oldu) return;
-
-    // Fire and forget. The chart is already rendering; whether the mail lands is
-    // reported separately and never blocks it.
-    if (trimmedEmail) void deliverByEmail({
-      email: trimmedEmail,
-      birthDate,
-      birthTime: timeUnknown ? "" : birthTime,
-      cityName: findCity(cityName).name,
-      hasBirthTime: !timeUnknown,
     });
   }
 
@@ -285,10 +271,14 @@ export function NatalChartForm({ paidReport }: Props) {
           <span>Doğum saatimi bilmiyorum</span>
         </label>
 
+        {/* Ilk karsilasmada tek cumle. Dortte birlik derece sapmasi, ev
+            sistemi, MC -- hepsi dogru ve hepsi sayfanin SSS'inde duruyor;
+            formun icinde okundugunda ise "yanlis yaparsam bozulur mu" diye
+            dusunduren, gereksiz bir stres uretiyorlardi. */}
         <p className="field-hint">
           {timeUnknown
-            ? "Saat olmadan gezegenlerin burçları hesaplanır, ancak yükselen burç, MC ve ev yerleşimleri hesaplanamaz — bunlar tamamen saate bağlıdır."
-            : "Nüfus cüzdanında yazan saati kullan. 4 dakikalık sapma yükseleni yaklaşık 1° kaydırır."}
+            ? "Sorun değil — gezegenlerin burçları yine hesaplanır. Yükselen ve evler için saat gerekiyor."
+            : "Nüfus cüzdanındaki saati yazman yeterli."}
         </p>
 
         <div className="field">
@@ -306,25 +296,6 @@ export function NatalChartForm({ paidReport }: Props) {
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="natal-email">
-            E-posta adresin <span className="field-optional">(isteğe bağlı)</span>
-          </label>
-          <input
-            id="natal-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="ornek@eposta.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <p className="field-hint">
-            Haritan adres vermeden de ekranda çıkar. Adresini yazarsan bir kopyasını
-            göndeririz — sayfayı kapattığında kaybolmasın diye.
-          </p>
-        </div>
-
         {error ? (
           <p className="message--error" role="alert">
             {error}
@@ -332,10 +303,20 @@ export function NatalChartForm({ paidReport }: Props) {
         ) : null}
 
         <div className="button-row">
-          <button className="button" type="submit" disabled={!canSubmit}>
-            Haritamı hesapla
+          <button className="button button--block" type="submit" disabled={!canSubmit}>
+            {submitLabel}
           </button>
         </div>
+
+        {/* Uc itiraz, dugmenin altinda ve tek satirda.
+            Formun ustunde dururken telefonda dugmeyi ilk ekranin disina
+            itiyorlardi; oysa isleri ikna etmek degil, "once uye mi olmam
+            gerekiyor / ucretli mi" sorularini dugmeye basmadan kapatmak. */}
+        <ul className="form-trust">
+          <li>Ücretsiz ve eksiksiz</li>
+          <li>Üyelik yok</li>
+          <li>Sonuç birkaç saniyede</li>
+        </ul>
       </form>
 
       <div ref={resultRef} />
@@ -353,9 +334,9 @@ export function NatalChartForm({ paidReport }: Props) {
             {paidReport.enabled ? (
               <a className="offer-strip" href="#detayli-rapor">
                 <span className="offer-strip__text">
-                  <strong>Haritanın tam yorumu</strong>
+                  <strong>{URUN.natal.ad}</strong>
                   <span className="tiny-copy">
-                    Önce ücretsiz yorumunu oku; raporun tamamı sayfanın sonunda
+                    Önce ücretsiz yorumunu oku; teklif sayfanın sonunda
                   </span>
                 </span>
                 <span className="offer-strip__cta">
@@ -505,11 +486,17 @@ export function NatalChartForm({ paidReport }: Props) {
               söylenmiş oluyordu. Fiyat yine de görünür: sayfanın üstündeki
               ince şerit duruyor ve satmıyor, ürünün var olduğunu söylüyor. */}
           {paidReport.enabled ? (
-            <p className="page-copy natal-bridge">
-              Buraya kadarki her şey ücretsiz ve eksiksiz: haritan, tablon, üç yerleşimin
-              ve evlerin. Raporun yaptığı şey bunları birbirine bağlamak — hangi gezegen
-              hangi evde ne yapıyor, en sıkı açıların günlük hayatta nereye denk düşüyor.
-            </p>
+            <div className="natal-bridge">
+              <h2 className="natal-bridge__title">
+                Haritanı gördün. Peki bunlar sende ne anlama geliyor?
+              </h2>
+              <p className="page-copy">
+                Buraya kadarki her şey ücretsiz ve eksiksiz: haritan, tablon, üç yerleşimin
+                ve evlerin. Eksik olan tek şey bunların birbirine nasıl bağlandığı — hangi
+                gezegen hangi evde ne yapıyor, en sıkı açıların günlük hayatta nereye denk
+                düşüyor.
+              </p>
+            </div>
           ) : null}
 
           <NatalReportOffer
@@ -529,7 +516,7 @@ export function NatalChartForm({ paidReport }: Props) {
           {paidReport.enabled ? (
             <StickyOfferCta
               targetId="detayli-rapor"
-              label="Haritanın tam yorumu"
+              label={URUN.natal.kisa}
               price={paidReport.price}
               currency={paidReport.currency}
               calculator="natal"
@@ -557,19 +544,28 @@ export function NatalChartForm({ paidReport }: Props) {
             />
           ) : null}
 
-          <section className="pub-section">
-            <h2 className="section-title">Sonraki adım</h2>
-            <div className="chip-grid">
-              <Link className="chip-link" href={`/horoscope/daily/${chart.planets[0].sign}`}>
-                Güneş burcunun günlük yorumu
-              </Link>
-              <Link className="chip-link" href={`/compatibility/${chart.planets[0].sign}`}>
-                Güneş burcunun uyum tablosu
-              </Link>
-              <Link className="chip-link" href="/yukselen-burc-hesaplama">
-                Yükselen burç hesaplama
+          {/* Sonucun altindaki tek yonlendirme.
+              Uc chip vardi ve ucu de ayni agirliktaydi: gunluk yorum, uyum
+              tablosu, yukselen hesaplayici. Haritasini yeni gormus birinin
+              merak ettigi sey neredeyse her zaman ayni ve o listede yoktu --
+              "peki bu kisiyle uyumlu muyum". Ikinci urunun girisi de orasi. */}
+          <section className="card next-step">
+            <span className="eyebrow">Sonraki adım</span>
+            <h2 className="section-title">Peki bir başkasıyla uyumun?</h2>
+            <p className="page-copy">
+              Aynı hesap iki kişi için de çalışıyor: ikinizin haritası arasındaki gezegen
+              açılarını ve uyum puanını ücretsiz gör.
+            </p>
+            <div className="inline-actions">
+              <Link className="button" href="/iliski-raporu">
+                Uyumumuzu ücretsiz hesapla
               </Link>
             </div>
+            <p className="tiny-copy">
+              <Link href={`/horoscope/daily/${chart.planets[0].sign}`}>
+                {signNameTr[chart.planets[0].sign]} burcunun günlük yorumu
+              </Link>
+            </p>
           </section>
         </>
       ) : null}

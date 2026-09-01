@@ -119,8 +119,8 @@ export function RisingSignCalculator() {
             </select>
           </div>
         </div>
-        <button className="button" type="submit">
-          Yükselen burcumu hesapla
+        <button className="button button--block" type="submit">
+          Yükselen Burcumu Hesapla
         </button>
       </form>
 
@@ -170,14 +170,15 @@ export function RisingSignCalculator() {
                 className="button"
                 href={haritaBaglantisi({ birthDate: date, birthTime: time, cityName: city })}
               >
-                Haritamın tamamını ücretsiz gör
-              </Link>
-              <Link className="button--ghost" href={`/horoscope/daily/${result.sign}`}>
-                Yükselenine göre günlük yorum
+                Doğum Haritamı Ücretsiz Gör
               </Link>
             </div>
 
             <p className="tiny-copy">
+              <Link href={`/horoscope/daily/${result.sign}`}>
+                Yükselenine göre günlük yorum
+              </Link>{" "}
+              ·{" "}
               <Link href={`/zodiac/${result.sign}`}>
                 Yükselen {signNameTr[result.sign]} özellikleri
               </Link>

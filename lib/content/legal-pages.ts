@@ -10,6 +10,7 @@ import {
   synastryReportPrice,
 } from "@/lib/config/env";
 import type { PublicLocale } from "./public-content";
+import { URUN } from "./urun";
 
 export const legalPageSlugs = [
   "about",
@@ -78,7 +79,7 @@ const synastryPriceLabel = `${synastryReportPrice} ${currencyLabel}`;
 // tek urun yazmak ise satista olan ikinci urunu sozlesmesiz birakirdi.
 const soldProducts = [
   {
-    title: "Detaylı Doğum Haritası Raporu",
+    title: URUN.natal.ad,
     describes:
       "ALICI'nın bildirdiği doğum tarihi, saati ve şehri esas alınarak hazırlanan, " +
       "on gezegenin burç, ev ve açı yerleşimlerini içeren kişiye özel yorum raporu.",
@@ -87,7 +88,7 @@ const soldProducts = [
   ...(synastryReportEnabled
     ? [
         {
-          title: "İlişki Raporu (Sinastri)",
+          title: `${URUN.sinastri.ad} (Sinastri)`,
           describes:
             "ALICI'nın bildirdiği iki kişiye ait doğum tarihi, saati ve şehri esas alınarak " +
             "hazırlanan, iki doğum haritası arasındaki açıları ve ev yerleşimlerini " +

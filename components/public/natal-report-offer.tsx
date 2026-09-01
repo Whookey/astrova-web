@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { track } from "@/lib/analytics/track";
 import type { NatalChart } from "@/lib/astrology/natal";
 import { buildOfferHooks, buildOfferLede } from "@/lib/content/natal-offer-hooks";
+import { GUVEN_MADDELERI, URUN } from "@/lib/content/urun";
 import {
   CheckoutForm,
   ContractConsent,
@@ -48,13 +50,24 @@ type Props = {
   };
 };
 
+// Satin alan kisinin gercekte merak ettigi seyler, onun kendi diliyle.
+//
+// Urun tarifi ("on gezegenin burc, ev ve aci yorumu") dogru ama satin alma
+// kararini vermeyen bir cumle: kimse sabah kalkip "aci yorumu" aramiyor.
+// Astrolojik terimler asagidaki icindekiler listesinde duruyor ve orada
+// kalmali -- once neyi ogrenecegini, sonra nasil anlatildigini.
+const SORULAR = [
+  "İlişkilerde neden hep aynı yere geliyorum?",
+  "Neden bazı şeyleri kafama bu kadar takıyorum?",
+  "Kariyerimde nereye doğru gidiyorum, neden bazı işler bana ağır geliyor?",
+  "Yakınlarımın gördüğü ben ile içeriden hissettiğim ben neden farklı?",
+];
+
 const INCLUDED = [
   "On gezegenin tamamı için burç, ev ve açı yorumu — özet değil, tek tek",
   "Yükselen ve tepe noktası üzerinden kariyer ve görünürlük okuması",
   "En sıkı beş açının ne anlama geldiği ve nasıl çalıştığı",
-  "Element ve nitelik dengenin günlük hayatta nereye denk düştüğü",
   "Satürn ve Jüpiter yerleşimlerine göre önümüzdeki dönem",
-  "PDF olarak e-postana — ödeme onayından sonra genellikle birkaç dakika içinde",
 ];
 
 export function NatalReportOffer({ config, chart, payload }: Props) {
@@ -174,8 +187,9 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           and hiding everything until their own URL exists is circular. */}
       <div className="offer-card__head">
         <div>
-          <span className="eyebrow">Detaylı rapor</span>
-          <h2 className="section-title">Haritanın tam yorumu</h2>
+          <span className="eyebrow">Kişiye özel</span>
+          <h2 className="section-title">{URUN.natal.ad}</h2>
+          <p className="offer-card__sub">{URUN.natal.ozet}</p>
         </div>
         <p className="offer-card__price">
           <strong>
@@ -185,6 +199,15 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           <span className="tiny-copy">tek seferlik</span>
         </p>
       </div>
+
+      {/* Once insanin kendi sorusu, sonra haritadan turetilen kanca, en son
+          icindekiler. Sirali okundugunda "bu benim sorum" -> "bu benim
+          haritam" -> "iste boyle anlatiliyor" diye gidiyor. */}
+      <ul className="offer-questions">
+        {SORULAR.map((soru) => (
+          <li key={soru}>{soru}</li>
+        ))}
+      </ul>
 
       <p className="page-copy">{lede}</p>
 
@@ -231,10 +254,9 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           yok), kart bilgisi Shopier'de kalıyor (bu siteye hiç uğramıyor),
           teslimat e-posta. Doğru olmayan hiçbir iddia buraya girmez. */}
       <ul className="offer-trust">
-        <li>Tek seferlik ödeme — abonelik yok</li>
-        <li>Kart bilgilerin Shopier&apos;de kalır</li>
-        <li>PDF olarak e-postana</li>
-        <li>Hesaplama her zaman ücretsiz</li>
+        {GUVEN_MADDELERI.map((madde) => (
+          <li key={madde}>{madde}</li>
+        ))}
       </ul>
 
       {config.enabled && checkout ? (
@@ -305,12 +327,14 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
 
           <div className="button-row">
             <button
-              className="button"
+              className="button button--block"
               type="button"
               onClick={handleBuy}
               disabled={busy || !accepted || nameMissing || emailMissing}
             >
-              {busy ? "Ödeme sayfası açılıyor…" : `Satın al — ${symbol}${config.price}`}
+              {busy
+                ? "Ödeme sayfası açılıyor…"
+                : `${URUN.natal.cta} — ${symbol}${config.price}`}
             </button>
           </div>
 
@@ -328,6 +352,14 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
             Ödeme sayfasında yazdığın e-posta adresine gönderilir; başka hiçbir bilgi
             istenmiyor. Kart bilgilerin Astrova&apos;ya hiçbir zaman ulaşmaz. Ödeme onaylanınca
             rapor otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde.
+          </p>
+
+          {/* Odeme yapip sayfayi kapatan alicinin ilk sorusu "simdi ne olacak".
+              Cevabi SSS'te ve alt bilgide vardi; kararin verildigi yerde
+              yoktu. Kucuk, ama satin almanin geri donusu olan tarafi. */}
+          <p className="tiny-copy">
+            Siparişini kaybettin mi? <Link href="/raporumu-bul">Raporunu buradan bulabilirsin</Link>
+            {" "}— sipariş numaran tarayıcında saklanıyor.
           </p>
         </>
       ) : (

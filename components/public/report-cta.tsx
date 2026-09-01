@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { URUN } from "@/lib/content/urun";
 import {
   natalReportCurrency,
   natalReportEnabled,
@@ -63,7 +64,7 @@ function metin(context: CtaContext | undefined, signName: string | undefined): B
           "asıl anlatı, o çerçevenin içine yerleşen on gezegende.",
         freeLine:
           "Doğum tarihini, saatini ve şehrini gir; haritanın tamamını ücretsiz hesapla.",
-        action: "Yükselenimi haritamın tamamıyla oku",
+        action: "Doğum Haritamı Ücretsiz Gör",
         href: "/dogum-haritasi",
         product: "natal",
       };
@@ -78,7 +79,7 @@ function metin(context: CtaContext | undefined, signName: string | undefined): B
         freeLine:
           "İkinizin doğum tarihini, saatini ve şehrini gir; aranızdaki gezegen açılarını ve " +
           "hesaplanan uyum puanını ücretsiz gör.",
-        action: "İkimizin uyumunu ücretsiz hesapla",
+        action: "Uyumumuzu Ücretsiz Hesapla",
         href: "/iliski-raporu",
         product: "synastry",
       };
@@ -91,7 +92,7 @@ function metin(context: CtaContext | undefined, signName: string | undefined): B
           "yönetir — ve hepsi başka burçlarda olabilir.",
         freeLine:
           "Doğum tarihini, saatini ve şehrini gir; haritanın tamamını ücretsiz hesapla.",
-        action: "Haritamın tamamını ücretsiz hesapla",
+        action: "Doğum Haritamı Ücretsiz Çıkar",
         href: "/dogum-haritasi",
         product: "natal",
       };
@@ -105,7 +106,7 @@ function metin(context: CtaContext | undefined, signName: string | undefined): B
           : "Günlük yorumlar tek bir gezegene, Güneş'e bakar. Doğum haritan on gezegenin tamamını, hangi burçta ve hangi yaşam alanında olduklarıyla birlikte gösterir.",
         freeLine:
           "Doğum tarihini, saatini ve şehrini gir; haritanın tamamını ücretsiz hesapla.",
-        action: "Doğum haritamı ücretsiz hesapla",
+        action: "Doğum Haritamı Ücretsiz Çıkar",
         href: "/dogum-haritasi",
         product: "natal",
       };
@@ -129,31 +130,31 @@ export function ReportCta({ signName, context }: Readonly<Props>) {
         {bridge.body} {bridge.freeLine}
       </p>
 
+      {/* Tek düğme.
+          İkinci bir "hayalet" düğme, içerik sayfasından gelen ziyaretçiye iki
+          eşit yön gösteriyordu ve bu kartın istediği tıklama tek: ücretsiz
+          hesaplayıcı. İkinci bağlantı metin olarak aşağıda duruyor. */}
       <div className="inline-actions">
         <Link className="button" href={bridge.href}>
           {bridge.action}
         </Link>
-        {/* Örnek rapor doğum haritası raporundan; ilişki köprüsünde ikinci
-            bağlantı olarak doğum haritası aracını göstermek daha dürüst —
-            oradaki metnin ne olduğunu göstermek için örnek rapora sayfanın
-            kendisi zaten bağ veriyor. */}
-        {isSynastry ? (
-          <Link className="button--ghost" href="/dogum-haritasi">
-            Önce kendi haritama bak
-          </Link>
-        ) : natalReportEnabled ? (
-          <Link className="button--ghost" href="/ornek-rapor">
-            Örnek raporu gör
-          </Link>
-        ) : null}
       </div>
 
       <p className="tiny-copy">
+        {isSynastry ? (
+          <>
+            <Link href="/dogum-haritasi">Önce kendi haritana bak</Link> ·{" "}
+          </>
+        ) : natalReportEnabled ? (
+          <>
+            <Link href="/ornek-rapor">Örnek raporun tamamını oku</Link> ·{" "}
+          </>
+        ) : null}
         Hesaplama tamamen ücretsiz ve eksiksizdir.
         {paidEnabled
-          ? isSynastry
-            ? ` İstersen aranızdaki açıların ne anlama geldiğini anlatan ilişki raporunu ${symbol}${price} karşılığında PDF olarak alabilirsin.`
-            : ` İstersen haritanın on gezegeni tek tek yorumlayan detaylı raporunu ${symbol}${price} karşılığında PDF olarak alabilirsin — nasıl bir metin olduğunu ödemeden önce örnek raporda görebilirsin.`
+          ? ` İstersen ${(isSynastry ? URUN.sinastri : URUN.natal).ad.toLocaleLowerCase(
+              "tr",
+            )} ${symbol}${price} karşılığında PDF olarak e-postana gelir.`
           : ""}
       </p>
     </section>

@@ -3,7 +3,6 @@ import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { SynastryForm } from "@/components/public/synastry-form";
-import { PremiumCtaLink } from "@/components/public/track-events";
 import {
   natalReportCurrency,
   publicSiteUrl,
@@ -12,6 +11,7 @@ import {
   synastryReportPrice,
   synastryReportPriceAmount,
 } from "@/lib/config/env";
+import { URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 const CURRENCY_SYMBOL: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
@@ -20,7 +20,7 @@ export const metadata = withPublicMetadata({
   pathname: "/iliski-raporu",
   title: "Burç Uyumu Hesaplama — İki Doğum Haritasının Karşılaştırması",
   description:
-    "İki kişinin doğum tarihi, saati ve şehrini gir; aranızdaki gezegen açılarını, ev bindirmelerini ve hesaplanan uyum puanını ücretsiz gör. Ne anlama geldiğini anlatan ilişki raporu PDF olarak e-postana gelir.",
+    "İki kişinin doğum tarihi, saati ve şehrini gir; aranızdaki gezegen açılarını, ev bindirmelerini ve hesaplanan uyum puanını ücretsiz gör. Ne anlama geldiğini anlatan kişiye özel ilişki analizi PDF olarak e-postana gelir.",
 });
 
 const faqs = [
@@ -81,31 +81,26 @@ export default function IliskiRaporuPage() {
       <header className="hero-card page-stack">
         <span className="eyebrow">
           {synastryReportEnabled
-            ? `Ücretsiz hesaplama · İlişki raporu ${symbol}${synastryReportPrice}`
+            ? `Ücretsiz hesaplama · İlişki analizi ${symbol}${synastryReportPrice}`
             : "Ücretsiz araç"}
         </span>
-        <h1 className="page-title">Burç Uyumu Hesaplama ve İlişki Raporu</h1>
+        <h1 className="page-title">Burç Uyumu Hesaplama</h1>
+        {/* İki paragraflık "burç uyumu ile sinastri arasındaki fark" anlatımı
+            iki cümleye indi. Doğru olan uzun anlatım, sıradan bir ziyaretçiye
+            girişte astroloji dersi veriyordu; 144 kombinasyon, ev bindirmesi
+            ve açı ağırlıkları aşağıda, SSS'te ve anlatı bölümünde duruyor. */}
         <p className="page-copy">
-          İki kişinin doğum tarihini, saatini ve şehrini gir. Aranızdaki gezegen açılarını,
-          kimin gezegeninin kimin hangi yaşam alanına düştüğünü ve hesaplanan uyum puanını
-          saniyeler içinde gör. Kayıt gerekmez, ücret yok.
+          İkinizin doğum tarihini, saatini ve şehrini gir. Aranızdaki gezegen açılarını ve
+          hesaplanan uyum puanını saniyeler içinde gör. Kayıt gerekmez, ücret yok.
         </p>
         <p className="page-copy">
-          İki güneş burcunu karşılaştıran uyum tabloları 144 ihtimalden birini söyler. Burada
-          hesaplanan şey iki <strong>tam doğum haritası</strong>: aynı burç çiftinden iki
-          ilişki, farklı doğum saatleriyle bambaşka çıkar.
+          Burç uyumu genel bir karşılaştırmadır; burada <strong>ikinizin tam doğum
+          haritası</strong> karşılaştırılıyor.
         </p>
         <div className="inline-actions">
           <a className="button" href="#uyum-formu">
-            Uyumu ücretsiz hesapla
+            Uyumumuzu Ücretsiz Hesapla
           </a>
-          <PremiumCtaLink
-            className="button button--ghost"
-            href="#iliski-raporu-detay"
-            placement="hero"
-          >
-            Raporda ne var?
-          </PremiumCtaLink>
         </div>
       </header>
 
@@ -121,7 +116,7 @@ export default function IliskiRaporuPage() {
       </div>
 
       <section id="iliski-raporu-detay" className="pub-section">
-        <h2 className="section-title">Ücretsiz olan ne, raporda ne var?</h2>
+        <h2 className="section-title">Ücretsiz olan ne, analizde ne var?</h2>
         <p className="pub-section__copy">
           Hesaplamanın tamamı ücretsiz — kesilmiş bölüm, bulanık kutu, &ldquo;bu özellik
           ücretli sürümde&rdquo; yazısı yok. Ücretli olan hesaplama değil, yorum.
@@ -142,10 +137,10 @@ export default function IliskiRaporuPage() {
 
           <div className="card split-cards__item split-cards__item--paid">
             <span className="eyebrow">
-              İlişki raporu · {symbol}
+              {URUN.sinastri.ad} · {symbol}
               {synastryReportPrice}
             </span>
-            <h3 className="split-cards__title">Bunların ne anlattığı</h3>
+            <h3 className="split-cards__title">Bunların size ne anlattığı</h3>
             <ul className="offer-card__list">
               <li>Her açının bu ilişkide günlük hayatta nasıl göründüğü</li>
               <li>Duygusal ihtiyaçlar: kim neyle güvende hisseder, nerede ıskalıyorsunuz</li>
@@ -155,6 +150,9 @@ export default function IliskiRaporuPage() {
               <li>Uzun vade: bu bağı ne kalıcı kılar, ne yorar</li>
               <li>PDF olarak e-postana, tek seferlik ödeme</li>
             </ul>
+            <p className="tiny-copy">
+              <Link href="/ornek-rapor">Ödemeden önce tam örneği oku →</Link>
+            </p>
           </div>
         </div>
       </section>
@@ -247,7 +245,7 @@ export default function IliskiRaporuPage() {
             },
             {
               "@type": "Product",
-              name: "Astrova — İlişki Raporu (PDF)",
+              name: `Astrova — ${URUN.sinastri.ad} (PDF)`,
               description:
                 "İki doğum haritasını karşılaştıran, aralarındaki açıları ve ev bindirmelerini duygusal ihtiyaçlar, çekim, iletişim, sürtünme ve uzun vade başlıkları altında yorumlayan, kişiye özel yazılan ve PDF olarak e-postayla teslim edilen rapor.",
               brand: { "@type": "Brand", name: "Astrova" },

@@ -11,11 +11,17 @@ type NavItem = {
 
 type Props = {
   navItems: NavItem[];
+  /**
+   * İkinci katman: gezinilecek yerler, bir sonraki adım değil. Ayrı bir
+   * başlığın altında ve daha hafif çiziliyor — sekiz eşit bağlantı, telefonda
+   * menüyü bir seçim listesine çeviriyordu.
+   */
+  kesfetItems?: NavItem[];
   appHref: string;
   appLabel: string;
 };
 
-export function PublicMobileMenu({ navItems, appHref, appLabel }: Props) {
+export function PublicMobileMenu({ navItems, kesfetItems, appHref, appLabel }: Props) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -67,6 +73,22 @@ export function PublicMobileMenu({ navItems, appHref, appLabel }: Props) {
               </Link>
             ))}
           </nav>
+
+          {kesfetItems && kesfetItems.length > 0 ? (
+            <nav className="pub-mobile-nav__kesfet" aria-label="Keşfet">
+              <p className="pub-mobile-nav__kesfet-title">Keşfet</p>
+              {kesfetItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="pub-mobile-nav__sublink"
+                  onClick={close}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
 
           <div className="pub-mobile-nav__footer">
             <Link className="button" href={appHref} onClick={close}>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { track } from "@/lib/analytics/track";
+import { GUVEN_MADDELERI, URUN } from "@/lib/content/urun";
 import {
   CheckoutForm,
   ContractConsent,
@@ -46,14 +48,22 @@ type Props = {
   payload: SynastryOfferPayload;
 };
 
+// Ciftin gercekten sordugu seyler. Astrolojik basliklar ("Venus-Mars aci
+// yorumu") icindekiler listesinde duruyor; karar bu sorularda veriliyor.
+const SORULAR = [
+  "Neden hep aynı konuda tartışıyoruz?",
+  "Aramızdaki çekim neyle besleniyor, neyle sönüyor?",
+  "Birbirimize güvende hissettiriyor muyuz?",
+  "Bu ilişki uzun vadede neyle yoruluyor?",
+];
+
 const INCLUDED = [
-  "İki haritanın arasındaki tüm açılar tek tek: hangisi ne yapıyor, günlük hayatta nasıl görünüyor",
+  "Aranızdaki açılar tek tek: hangisi ne yapıyor, günlük hayatta nasıl görünüyor",
   "Duygusal ihtiyaçlar — kim neyle güvende hissediyor, nerede birbirinizi ıskalıyorsunuz",
   "Çekim: Venüs ve Mars yerleşimlerinden, neyle besleniyor ve neyle sönüyor",
   "İletişim biçimi ve tartışmanın nasıl büyüdüğü",
   "Sürtünme bölümü — yumuşatılmadan, ama her biri ne yapılabileceğiyle birlikte",
   "Uzun vade: bu bağı ne kalıcı kılar, ne yorar",
-  "PDF olarak e-postana — ödeme onayından sonra genellikle birkaç dakika içinde",
 ];
 
 function isDistinct(a: string, b: string) {
@@ -161,8 +171,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
     <section className="card offer-card" id="iliski-teklif">
       <div className="offer-card__head">
         <div>
-          <span className="eyebrow">İlişki raporu</span>
-          <h2 className="section-title">İki haritanın tam karşılaştırması</h2>
+          <span className="eyebrow">Kişiye özel</span>
+          <h2 className="section-title">{URUN.sinastri.ad}</h2>
+          <p className="offer-card__sub">{URUN.sinastri.ozet}</p>
         </div>
         <p className="offer-card__price">
           <strong>
@@ -173,10 +184,16 @@ export function SynastryReportOffer({ config, payload }: Props) {
         </p>
       </div>
 
+      <ul className="offer-questions">
+        {SORULAR.map((soru) => (
+          <li key={soru}>{soru}</li>
+        ))}
+      </ul>
+
       <p className="page-copy">
-        Yukarıdaki hesap aranızdaki açıları ve puanı veriyor. İlişki raporu bu açıların ne
-        anlama geldiğini anlatıyor: hangi ihtiyaç karşılanıyor, hangisi karşılanmıyor, tekrar
-        eden tartışmanın haritadaki karşılığı ne. İki kişiye özel yazılır, şablon değildir.
+        Yukarıdaki hesap aranızdaki açıları ve puanı veriyor. Analiz bu açıların ne anlama
+        geldiğini anlatıyor: hangi ihtiyaç karşılanıyor, hangisi karşılanmıyor, tekrar eden
+        tartışmanın haritadaki karşılığı ne. İki kişiye özel yazılır, şablon değildir.
       </p>
 
       <ul className="offer-card__list">
@@ -199,10 +216,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
       </a>
 
       <ul className="offer-trust">
-        <li>Tek seferlik ödeme — abonelik yok</li>
-        <li>Kart bilgilerin Shopier&apos;de kalır</li>
-        <li>PDF olarak e-postana</li>
-        <li>Hesaplama her zaman ücretsiz</li>
+        {GUVEN_MADDELERI.map((madde) => (
+          <li key={madde}>{madde}</li>
+        ))}
       </ul>
 
       {config.enabled && checkout ? (
@@ -286,12 +302,14 @@ export function SynastryReportOffer({ config, payload }: Props) {
 
           <div className="button-row">
             <button
-              className="button"
+              className="button button--block"
               type="button"
               onClick={handleBuy}
               disabled={busy || !accepted || namesMissing || emailMissing}
             >
-              {busy ? "Ödeme sayfasına gidiliyor…" : "İlişki raporunu al"}
+              {busy
+                ? "Ödeme sayfasına gidiliyor…"
+                : `${URUN.sinastri.cta} — ${symbol}${config.price}`}
             </button>
           </div>
 
@@ -307,10 +325,15 @@ export function SynastryReportOffer({ config, payload }: Props) {
             birkaç dakika, en geç 24 saat içinde e-postana PDF olarak gelir. Fiziksel kargo
             yoktur.
           </p>
+
+          <p className="tiny-copy">
+            Siparişini kaybettin mi? <Link href="/raporumu-bul">Raporunu buradan bulabilirsin</Link>
+            {" "}— sipariş numaran tarayıcında saklanıyor.
+          </p>
         </>
       ) : (
         <p className="message" role="status">
-          İlişki raporu <strong>çok yakında</strong> satışa çıkıyor. Yukarıdaki hesap ve açı
+          İlişki analizi <strong>çok yakında</strong> satışa çıkıyor. Yukarıdaki hesap ve açı
           listesi şimdiden ücretsiz; satış başladığında haber vermemizi istersen aşağıdaki
           listeye katılabilirsin.
         </p>

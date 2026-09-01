@@ -142,7 +142,6 @@ function PersonFields({
 export function SynastryForm({ paidReport }: Props) {
   const [first, setFirst] = useState<PersonState>(EMPTY_PERSON);
   const [second, setSecond] = useState<PersonState>(EMPTY_PERSON);
-  const [email, setEmail] = useState("");
   const [result, setResult] = useState<{ a: NatalChart; b: NatalChart } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -200,30 +199,16 @@ export function SynastryForm({ paidReport }: Props) {
           onStart={markStarted}
         />
 
+        {/* Uzun aciklama SSS'e birakildi: burada altisi da doldurulmus bir
+            formun onunde duruyordu ve "yanlis mi yapiyorum" hissi veriyordu. */}
         <p className="field-hint">
-          Saat bilinmiyorsa gezegen burçları ve aralarındaki açılar yine hesaplanır; ev
-          bindirmeleri — birinin gezegeninin diğerinin hayatının hangi alanına düştüğü —
-          hesaplanamaz, çünkü ev sistemi tamamen doğum saatine bağlıdır.
+          Saat bilinmiyorsa açılar yine hesaplanır; yalnızca ev bindirmeleri hesaplanamaz.
         </p>
 
-        <div className="field">
-          <label htmlFor="synastry-email">
-            E-posta adresin <span className="field-optional">(isteğe bağlı)</span>
-          </label>
-          <input
-            id="synastry-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="ornek@eposta.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <p className="field-hint">
-            Hesap adres vermeden de ekranda çıkar. Rapor satın alırsan teslimat bu adrese
-            yapılır.
-          </p>
-        </div>
+        {/* E-posta alani kaldirildi. Alti alanlik bir formun yedincisiydi ve
+            hicbir sey yapmiyordu: ucretsiz sonuc adres istemiyor, odemede adres
+            zaten Shopier'in sayfasinda yaziliyor. Odeme API'si yolunda satis
+            karti kendi alanini gosteriyor. */}
 
         {error ? (
           <p className="message--error" role="alert">
@@ -232,10 +217,16 @@ export function SynastryForm({ paidReport }: Props) {
         ) : null}
 
         <div className="button-row">
-          <button className="button" type="submit" disabled={!canSubmit}>
-            Uyumu hesapla
+          <button className="button button--block" type="submit" disabled={!canSubmit}>
+            Uyumumuzu Ücretsiz Hesapla
           </button>
         </div>
+
+        <ul className="form-trust">
+          <li>Ücretsiz ve eksiksiz</li>
+          <li>Üyelik yok</li>
+          <li>Sonuç birkaç saniyede</li>
+        </ul>
       </form>
 
       <div ref={resultRef} />
@@ -343,10 +334,28 @@ export function SynastryForm({ paidReport }: Props) {
             )}
           </section>
 
+          {/* Ucretsiz hesabi satistan ayiran esik.
+              Dogum haritasi tarafiyla ayni: ziyaretcinin o anda kafasindaki
+              soruyu sayfanin kendisi soruyor, boylece asagidaki kartin neden
+              var oldugu aciklanmis oluyor. */}
+          {paidReport.enabled ? (
+            <div className="natal-bridge">
+              <h2 className="natal-bridge__title">
+                Puanı gördünüz. Peki bu ilişkide ne anlama geliyor?
+              </h2>
+              <p className="page-copy">
+                Buraya kadarki her şey ücretsiz ve eksiksiz: uyum puanınız, açılarınızın
+                listesi ve ev bindirmeleri. Eksik olan tek şey bunların günlük hayatta neye
+                denk düştüğü — hangi ihtiyaç karşılanıyor, tekrar eden tartışmanın haritadaki
+                karşılığı ne.
+              </p>
+            </div>
+          ) : null}
+
           <SynastryReportOffer
             config={paidReport}
             payload={{
-              email: email.trim().toLowerCase(),
+              email: "",
               birthDate: first.birthDate,
               birthTime: first.timeUnknown ? "" : first.birthTime,
               cityName: findCity(first.cityName).name,
@@ -361,7 +370,7 @@ export function SynastryForm({ paidReport }: Props) {
           {paidReport.enabled ? (
             <StickyOfferCta
               targetId="iliski-teklif"
-              label="İlişki raporunuz"
+              label="İlişki analiziniz"
               price={paidReport.price}
               currency={paidReport.currency}
               calculator="synastry"

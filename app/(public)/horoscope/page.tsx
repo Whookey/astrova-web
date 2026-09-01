@@ -93,32 +93,10 @@ export default function HoroscopeHubPage() {
         </div>
       </section>
 
-      <section className="pub-section">
-        <h2 className="section-title">Astroloji araçları</h2>
-        <div className="tool-grid">
-          <Link href="/burc-hesaplama" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">🔎</span>
-            <strong className="tool-card__title">Burç Hesaplama</strong>
-            <span className="tool-card__text">Doğum tarihini gir, güneş burcunu ve özelliklerini anında öğren.</span>
-          </Link>
-          <Link href="/yukselen-burc-hesaplama" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">🌅</span>
-            <strong className="tool-card__title">Yükselen Burç Hesaplama</strong>
-            <span className="tool-card__text">Doğum tarihi, saati ve şehrinle yükselen burcunu hesapla.</span>
-          </Link>
-          <Link href="/compatibility" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">💞</span>
-            <strong className="tool-card__title">Burç Uyumu</strong>
-            <span className="tool-card__text">İki burcu seç, 100 üzerinden uyum puanını ve analizini gör.</span>
-          </Link>
-          <Link href="/zodiac" className="tool-card">
-            <span className="tool-card__icon" aria-hidden="true">✦</span>
-            <strong className="tool-card__title">Burç Rehberi</strong>
-            <span className="tool-card__text">12 burcun karakter, aşk, kariyer ve para eğilimleri.</span>
-          </Link>
-        </div>
-      </section>
-
+      {/* Dört kartlık araç ızgarası kaldırıldı: aynı dört sayfaya sayfanın
+          altındaki ToolLinks bloğu zaten gidiyordu ve ikisi arasında duran
+          köprü (ReportCta) iki listenin ortasında kalıyordu. Burcunu seçmeye
+          gelen ziyaretçinin bu sayfada göreceği tek çağrı, kendi haritası. */}
       <ReportCta />
 
       <FaqBlock faqs={faqs} />

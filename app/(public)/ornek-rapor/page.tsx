@@ -8,9 +8,10 @@ import {
   natalReportPrice,
 } from "@/lib/config/env";
 import { factsForOrder } from "@/lib/report/fulfil";
+import { GUVEN_MADDELERI, URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
-// Ürünün vitrini.
+// Sitenin asıl satış sayfası.
 //
 // Satılan şey yazının kendisi, ve müşteri onu görmeden ödüyordu. Bu sayfa o
 // boşluğu kapatıyor: gerçek üretim hattının yazdığı bir raporun tamamı,
@@ -18,15 +19,21 @@ import { withPublicMetadata } from "@/lib/seo/public-seo";
 // ikna eden şey metnin bu haritaya ne kadar özel olduğu, ve bu ancak tamamı
 // okununca görülüyor.
 //
+// Sayfanın kendisi "örnek rapor" diye tanıtılıyordu ve bu onu bir vitrin
+// dipnotu gibi gösteriyordu. Oysa buraya gelen kişi ürünü değerlendiriyor:
+// üstte ödemeden önce okuyabildiğini, altta ise ne için ödediğini söyleyen bir
+// kapanış olmalı. Metnin kendisi teknik ve öyle kalmalı — o teknik yoğunluk
+// ürünün kanıtı — ama satış argümanı ziyaretçinin kendi diliyle konuşuyor.
+//
 // Arama motorlarına açık: "doğum haritası raporu örneği" arayan kişi zaten
 // almayı düşünen kişidir.
 
 export const metadata = withPublicMetadata({
   pathname: "/ornek-rapor",
-  title: "Örnek Doğum Haritası Raporu — Baştan Sona",
+  title: "Örnek Doğum Haritası Raporu — Ödemeden Önce Tamamını Oku",
   description:
-    "Detaylı doğum haritası raporu nasıl bir şey? Gerçek bir haritanın raporu, on " +
-    "gezegen, açılar ve element dengesiyle birlikte baştan sona burada.",
+    "Kişiye özel doğum haritası analizi nasıl bir metin? Gerçek üretim hattından geçmiş " +
+    "bir raporun tamamı — on gezegen, açılar ve element dengesiyle, kısaltılmadan.",
   ogType: "article",
 });
 
@@ -48,23 +55,46 @@ export default function Page() {
 
       <article className="card page-stack">
         <span className="eyebrow">Örnek rapor</span>
-        <h1 className="page-title">Aldığın rapor tam olarak böyle görünüyor</h1>
+        <h1 className="page-title">Aldığın analiz tam olarak böyle görünüyor</h1>
+        {natalReportEnabled ? (
+          <p className="page-copy ornek-rapor__vaat">
+            {symbol}
+            {natalReportPrice} ödemeden önce alacağın metnin tamamını buradan okuyabilirsin.
+          </p>
+        ) : null}
         <p className="page-copy">
           Aşağıdaki metin kısaltılmadı, kilitlenmedi, tanıtım için yeniden yazılmadı. Kurgusal
           bir doğum verisi için — <strong>{facts.birthLabel}</strong>, {facts.cityName} — asıl
-          üretim hattından geçmiş bir raporun tamamı. Kendi raporun da bu yapıda olur; içindeki
+          üretim hattından geçmiş bir raporun tamamı. Kendi analizin de bu yapıda olur; içindeki
           her cümle senin haritandaki konumlardan yazılır.
         </p>
 
         <div className="inline-actions">
           <Link className="button" href="/dogum-haritasi">
-            Kendi haritamı hesapla
-          </Link>
-          <Link className="button--ghost" href="/raporumu-bul">
-            Raporumu bul
+            Kendi Haritamı Hesapla
           </Link>
         </div>
       </article>
+
+      {/* Metnin kendisi teknik: "12. evde yoğunlaşan Balık enerjisi", "Plüton
+          ile zorlayıcı bağlar". Doğru ve ürünün kanıtı, ama satın alma kararını
+          veren cümleler değil. Bu blok, aşağıdaki teknik metnin hangi insani
+          soruların cevabı olduğunu önden söylüyor — okuyucu aşağıyı o gözle
+          okuyor. */}
+      <section className="card page-stack">
+        <span className="eyebrow">Aşağıdaki metin neyi anlatıyor</span>
+        <h2 className="section-title">Analiz bu soruların cevabını yazıyor</h2>
+        <ul className="offer-questions">
+          <li>İlişkilerde neden hep aynı yere geliyorum?</li>
+          <li>Neden bazı şeyleri kafama bu kadar takıyorum?</li>
+          <li>Kariyerimde nereye doğru gidiyorum, neden bazı işler bana ağır geliyor?</li>
+          <li>Yakınlarımın gördüğü ben ile içeriden hissettiğim ben neden farklı?</li>
+        </ul>
+        <p className="tiny-copy">
+          Cevaplar astroloji diliyle yazılıyor — hangi gezegen, hangi ev, hangi açı. Aşağıda
+          gördüğün yoğunluk şablon olmadığının kanıtı: her cümle bir konumdan çıkıyor.
+        </p>
+      </section>
 
       <article className="card page-stack">
         <section className="report-triad">
@@ -178,18 +208,29 @@ export default function Page() {
 
       <section className="card report-cta">
         <span className="eyebrow">Sıra sende</span>
-        <h2 className="section-title">Bu rapor senin haritan için yazılsın</h2>
+        <h2 className="section-title">Bu analiz senin haritan için yazılsın</h2>
         <p className="page-copy">
-          Doğum tarihini, saatini ve şehrini gir; haritanı ücretsiz hesapla. Yukarıdaki gibi
-          gezegen gezegen yazılmış raporu istersen{" "}
+          Önce doğum tarihini, saatini ve şehrini gir; haritan ücretsiz ve eksiksiz ekrana
+          gelsin. Yukarıdaki gibi gezegen gezegen yazılmış{" "}
+          {URUN.natal.ad.toLocaleLowerCase("tr")} istersen{" "}
           {natalReportEnabled ? `${symbol}${natalReportPrice} karşılığında ` : ""}
           PDF olarak e-postana gönderiyoruz.
         </p>
+        {natalReportEnabled ? (
+          <ul className="offer-trust">
+            {GUVEN_MADDELERI.map((madde) => (
+              <li key={madde}>{madde}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className="inline-actions">
           <Link className="button" href="/dogum-haritasi">
-            Doğum haritamı ücretsiz hesapla
+            Haritamı Ücretsiz Hesapla
           </Link>
         </div>
+        <p className="tiny-copy">
+          Zaten satın aldıysan: <Link href="/raporumu-bul">raporunu buradan bulabilirsin</Link>.
+        </p>
         <p className="tiny-copy">
           Rapor gezegen konumlarını standart astronomik serilerle hesaplar; ev sistemi Tam Burç
           (Whole Sign). Bilgilendirme ve kişisel içgörü amaçlıdır; tıbbi, hukuki, finansal veya

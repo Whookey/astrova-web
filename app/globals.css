@@ -7098,14 +7098,6 @@ img[loading="lazy"] {
   color: var(--text);
 }
 
-/* Zorunlu olmayan alan etiketi. Ziyaretcinin adres birakmadan da devam
-   edebilecegini alanin kendi basliginda soyluyor; ipucu metnine inip okuyan
-   az oluyor. */
-.field-optional {
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
 /* Ana sayfa hero — form ilk ekranda durdugu icin baslik ve madde
    listesi dar tutuluyor; goz forma insin diye. */
 .home-hero__title {
@@ -7140,16 +7132,6 @@ img[loading="lazy"] {
   margin-top: 0.62em;
   border-radius: 999px;
   background: #f1c96e;
-}
-
-/* Ücretsiz okumayı satış kartından ayıran cümle.
-   Kart artık okumanın ardında; arada gözle görülür bir eşik olmazsa iki bölüm
-   birbirine karışıyor ve okuma da satış metni gibi okunuyor. */
-.natal-bridge {
-  margin-top: 28px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line, rgba(206, 196, 255, 0.16));
-  color: var(--text-muted, #aea8c8);
 }
 
 /* Telefonda teklife giden şerit (components/public/sticky-offer-cta.tsx).
@@ -7298,4 +7280,218 @@ body:has(.consent-banner) .sticky-cta {
   content: "✓";
   color: var(--success);
   font-weight: 700;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Sadeleştirme turu — tek birincil eylem, mobil öncelikli
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Telefonda birincil düğme satırın tamamını kaplar.
+   Yan yana duran iki eşit düğme, ziyaretçiye sayfanın ne istediğini
+   söylemiyordu; tek düğmenin tam genişlikte olması hem hedefi büyütüyor hem de
+   "burada yapılacak tek şey bu" diyor. Masaüstünde içeriğe göre daralıyor:
+   1200px genişliğinde bir düğme düğme gibi görünmüyor. */
+.button--block {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 560px) {
+  .button--block {
+    width: auto;
+    min-width: 260px;
+  }
+}
+
+/* Formun altındaki üç itiraz kapatıcı. Tek satır, küçük, tıklanamaz. */
+.form-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-trust li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.form-trust li::before {
+  content: "✓";
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* Ana sayfanın formdan sonraki her şeyi, harita hesaplanır hesaplanmaz
+   kapanıyor. Sonuç ekranı kendi köprüsünü, kendi satış kartını ve kendi
+   sonraki adımını taşıyor; altında duran ikinci bir "uyumunuzu hesaplayın"
+   düğmesi ile keşif listesi, satın alma kararının tam altında rakip seçenek
+   göstermek olurdu. Sunucu bunu bilemez (harita tarayıcıda hesaplanıyor), o
+   yüzden karar CSS'te: #sonuc yalnızca hesaplanmış bir harita varken var. */
+body:has(#sonuc) .home-below {
+  display: none;
+}
+
+/* Satış kartının başlığı altındaki tek cümlelik karşılık.
+   "₺249,99" tek başına bir katalog satırı; yanında ne alındığı yazmadıkça
+   fiyat bir soruya cevap vermiyor. */
+.offer-card__sub {
+  margin: 6px 0 0;
+  max-width: 46ch;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+/* Ziyaretçinin kendi soruları, ürün tarifinden önce.
+   Tırnak işareti kasıtlı: bunlar ürünün özellikleri değil, okuyanın kendi
+   cümleleri. Onay işaretiyle listelenselerdi vaat gibi okunurlardı. */
+.offer-questions {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-questions li {
+  position: relative;
+  padding: 12px 16px 12px 40px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.offer-questions li::before {
+  content: "“";
+  position: absolute;
+  left: 15px;
+  top: 8px;
+  font-family: var(--font-heading), serif;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0.6;
+}
+
+/* Ücretsiz okumayı satıştan ayıran eşik, artık bir başlık taşıyor.
+   Ziyaretçinin o anda kafasındaki soruyu sayfanın kendisi soruyor: bir sonraki
+   bölümün neden var olduğu böylece açıklanmış oluyor. */
+.natal-bridge {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.natal-bridge .page-copy {
+  color: var(--text-muted);
+}
+
+.natal-bridge__title {
+  margin: 0 0 10px;
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(1.25rem, 3.4vw, 1.7rem);
+  line-height: 1.25;
+  color: var(--text);
+}
+
+/* Sonucun altındaki tek yönlendirme kartı ve ana sayfadaki ikinci ürün.
+   .report-cta ile aynı ağırlıkta ama mor tarafta: altın vurgu ücretli ürüne
+   ayrıldı, bu kartların istediği tıklama ücretsiz bir araca gidiyor. */
+.next-step {
+  display: grid;
+  gap: 12px;
+  border-color: rgba(132, 101, 255, 0.26);
+  background: linear-gradient(150deg, rgba(132, 101, 255, 0.1), rgba(132, 101, 255, 0.03));
+}
+
+.next-step .eyebrow {
+  color: #b9a6ff;
+}
+
+.next-step .section-title {
+  margin: 0;
+}
+
+/* Örnek rapor sayfasının ilk vaadi: ödemeden önce okuyabildiğini söyleyen
+   satır. Sayfanın geri kalanı teknik; bu cümle kararı veren cümle. */
+.ornek-rapor__vaat {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+/* Telefon menüsünün ikinci katmanı.
+   Birinci katman üç büyük bağlantı; bunlar gezinilecek yerler, bir sonraki
+   adım değil. Görsel ağırlık farkı kasıtlı: sekiz eşit bağlantı menüyü bir
+   seçim listesine çeviriyordu. */
+.pub-mobile-nav__kesfet {
+  display: grid;
+  gap: 2px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.pub-mobile-nav__kesfet-title {
+  margin: 0 0 6px;
+  padding: 0 16px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.pub-mobile-nav__sublink {
+  display: block;
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.pub-mobile-nav__sublink:hover,
+.pub-mobile-nav__sublink:focus-visible {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ── Mobil form ───────────────────────────────────────────────────────────
+   iOS Safari, yazı tipi 16px'in altındaki bir alana dokunulduğunda sayfayı
+   kendiliğinden yakınlaştırıyor ve geri çıkmıyor: ziyaretçi doğum tarihini
+   yazdıktan sonra kendini yatay kaydırmalı bir sayfada buluyor. Alanlar
+   `font: inherit` ile gövdeden 16px alıyor, ama gövde ölçeği bir yerde
+   değişirse bu sessizce bozulur — bu yüzden telefonda açıkça sabitleniyor.
+   Dokunma hedefleri de burada 48px'e çıkıyor (WCAG 2.5.8 asgarisi 24px, Apple
+   ve Google'ın önerisi 44-48px). */
+@media (max-width: 720px) {
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+    min-height: 48px;
+  }
+
+  .checkbox-row {
+    min-height: 44px;
+  }
+
+  /* Tek sütuna düşen sayfada iki düğme yan yana sıkışmasın. */
+  .inline-actions .button,
+  .inline-actions .button--ghost {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }

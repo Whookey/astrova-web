@@ -70,8 +70,8 @@ export function SunSignCalculator() {
             />
           </div>
         </div>
-        <button className="button" type="submit">
-          Burcumu hesapla
+        <button className="button button--block" type="submit">
+          Burcumu Hesapla
         </button>
       </form>
 
@@ -102,19 +102,21 @@ export function SunSignCalculator() {
               haritanın tamamını ücretsiz görürsün.
             </p>
 
+            {/* Tek dugme. Ikinci bir "hayalet" dugme, ziyaretcinin gozunde
+                birinciyle esit agirlikta duruyor ve sonucu yeni gormus birine
+                iki yon birden gosteriyordu. Digerleri metin bagi olarak
+                asagida: kaybolmadilar, sadece secim olmaktan ciktilar. */}
             <div className="inline-actions">
               <Link
                 className="button"
                 href={haritaBaglantisi({ birthDate: value, birthTime: "", cityName: "" })}
               >
-                Doğum haritamı ücretsiz çıkar
-              </Link>
-              <Link className="button--ghost" href={`/horoscope/daily/${result}`}>
-                Bugünkü yorumun
+                Doğum Haritamı Ücretsiz Çıkar
               </Link>
             </div>
 
             <p className="tiny-copy">
+              <Link href={`/horoscope/daily/${result}`}>Bugünkü yorumun</Link> ·{" "}
               <Link href={`/zodiac/${result}`}>{signNameTr[result]} özellikleri</Link> ·{" "}
               <Link href={`/compatibility/${result}`}>uyum tablosu</Link>
             </p>

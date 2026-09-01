@@ -3,7 +3,7 @@ import type { PlanetKey } from "@/lib/astrology/ephemeris";
 import { signNameTr } from "@/lib/content/astro-basics";
 
 /**
- * Detaylı rapor teklifinin altındaki kancalar — ziyaretçinin kendi haritasından.
+ * Satış kartının altındaki kancalar — ziyaretçinin kendi haritasından.
  *
  * Teklif kartı herkese aynı cümleyi söylüyordu: "on gezegenin her birini kendi
  * burcu, evi ve açılarıyla ele alan uzun bir okuma". Doğru bir cümle ama
@@ -166,18 +166,18 @@ export function buildOfferLede(chart: NatalChart): string {
   if (gunes && ay && gunes.sign !== ay.sign) {
     return (
       `Yukarıdaki tablo Güneş'inin ${gunesAd}, Ay'ının ${ayAd} olduğunu söylüyor. ` +
-      "Detaylı rapor ikisinin aynı kişide nasıl çatıştığını, hangi durumda hangisinin " +
+      "Analiz ikisinin aynı kişide nasıl çatıştığını, hangi durumda hangisinin " +
       "devraldığını yazıyor — tablonun söylemediği kısım bu."
     );
   }
   if (gunes && ay) {
     return (
       `Güneş'in de Ay'ın da ${gunesAd} burcunda — haritalarda seyrek görülen bir yoğunlaşma. ` +
-      "Detaylı rapor bunun günlük hayatta neye benzediğini ve nerede seni zorladığını yazıyor."
+      "Analiz bunun günlük hayatta neye benzediğini ve nerede seni zorladığını yazıyor."
     );
   }
   return (
-    "Yukarıdaki tablo haritanın iskeletini veriyor. Detaylı rapor, bu yerleşimlerin " +
+    "Yukarıdaki tablo haritanın iskeletini veriyor. Analiz, bu yerleşimlerin " +
     "birbiriyle konuştuğunda ne anlama geldiğini yazıyor."
   );
 }

@@ -142,13 +142,12 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
         <p className="page-copy">{content.advice}</p>
       </section>
 
+      {/* Sayfanın tek birincil çağrısı, okunan içeriğin hemen altında.
+          Reklam kutusu buradaydı ve çağrı ile devamı arasına giriyordu;
+          ikincil gezinmenin içine alındı. */}
       <ReportCta signName={name} />
 
-      <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
-
       <NewsletterSignup source="daily" zodiacSign={sign} />
-
-      
 
       <section className="pub-section">
         <h2 className="section-title">Diğer burçların bugünkü yorumu</h2>
@@ -163,15 +162,17 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
 
       <section className="pub-section">
         <h2 className="section-title">{name} burcu için diğer rehberler</h2>
-        <div className="inline-actions">
-          <Link className="button--ghost" href={`/zodiac/${safeSign}`}>Burç Özellikleri</Link>
-          <Link className="button--ghost" href={`/zodiac/${safeSign}/love`}>Aşk Rehberi</Link>
-          <Link className="button--ghost" href={`/zodiac/${safeSign}/career`}>Kariyer Rehberi</Link>
-          <Link className="button--ghost" href={`/guides/${safeSign}/weekly`}>Haftalık Rehber</Link>
-          <Link className="button--ghost" href={`/guides/${safeSign}/monthly`}>Aylık Rehber</Link>
-          <Link className="button--ghost" href={`/compatibility/${safeSign}`}>Uyum Tablosu</Link>
+        <div className="chip-grid">
+          <Link className="chip-link" href={`/zodiac/${safeSign}`}>Burç Özellikleri</Link>
+          <Link className="chip-link" href={`/zodiac/${safeSign}/love`}>Aşk Rehberi</Link>
+          <Link className="chip-link" href={`/zodiac/${safeSign}/career`}>Kariyer Rehberi</Link>
+          <Link className="chip-link" href={`/guides/${safeSign}/weekly`}>Haftalık Rehber</Link>
+          <Link className="chip-link" href={`/guides/${safeSign}/monthly`}>Aylık Rehber</Link>
+          <Link className="chip-link" href={`/compatibility/${safeSign}`}>Uyum Tablosu</Link>
         </div>
       </section>
+
+      <AdSlot slot={publicAdSlotArticle} className="ad-slot--inline" />
 
       <FaqBlock faqs={faqs} />
 

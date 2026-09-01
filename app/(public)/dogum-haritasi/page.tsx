@@ -3,7 +3,6 @@ import { FaqBlock } from "@/components/public/faq-block";
 import { JsonLd } from "@/components/public/json-ld";
 import { NatalChartForm } from "@/components/public/natal-chart-form";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
-import { PremiumCtaLink } from "@/components/public/track-events";
 import {
   natalReportCurrency,
   natalReportEnabled,
@@ -12,6 +11,7 @@ import {
   publicSiteUrl,
   shopierPaymentApiEnabled,
 } from "@/lib/config/env";
+import { URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 const CURRENCY_SYMBOL: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
@@ -20,7 +20,7 @@ export const metadata = withPublicMetadata({
   pathname: "/dogum-haritasi",
   title: "Doğum Haritası Hesaplama — Ücretsiz Harita, Detaylı Yorum",
   description:
-    "Doğum tarihi, saati ve şehrini gir; gezegenlerinin burç ve ev yerleşimlerini, yükselen burcunu, açılarını ve element dengeni ücretsiz hesapla. Haritanın tamamını yorumlayan detaylı rapor PDF olarak e-postana gelir.",
+    "Doğum tarihi, saati ve şehrini gir; gezegenlerinin burç ve ev yerleşimlerini, yükselen burcunu, açılarını ve element dengeni ücretsiz hesapla. Haritanın sana ne anlattığını yazan kişiye özel analiz PDF olarak e-postana gelir.",
 });
 
 const faqs = [
@@ -50,12 +50,12 @@ const faqs = [
       "Tam Burç (Whole Sign) ev sistemi. Yükselen burcunun tamamı 1. ev sayılır, sonraki burç 2. ev olacak şekilde devam eder. Geleneksel astrolojinin kullandığı sistemdir ve ev sınırları burç sınırlarıyla örtüştüğü için yorumlaması en nettir.",
   },
   {
-    question: "Neden e-posta adresi isteniyor?",
+    question: "E-posta adresi vermem gerekiyor mu?",
     answer:
-      "Haritan ekranda ücretsiz ve eksiksiz görünür; e-posta adresi hesaplamanın önünde bir engel değildir. Adresi, haritanın bir kopyasını sana gönderebilmek için istiyoruz — sayfayı kapattığında sonuç kaybolur, e-postadaki kopya kalır. Ayrıca istersen günlük burç yorumunu da aynı adrese gönderiyoruz; ayrılmak için e-postayı yanıtlaman yeterli.",
+      "Hayır. Formda yalnızca doğum tarihi, saati ve şehri isteniyor; harita ekranda ücretsiz ve eksiksiz çıkıyor. Adres yalnızca sonucun altında, istersen haritanın bir kopyasını sana gönderebilmemiz için soruluyor — sayfayı kapattığında sonuç kaybolur, e-postadaki kopya kalır. Boş bırakabilirsin, hiçbir şey değişmez.",
   },
   {
-    question: "Detaylı rapor için ödeme nasıl yapılıyor?",
+    question: "Kişisel analiz için ödeme nasıl yapılıyor?",
     answer:
       "Ödeme Shopier üzerinden alınır; kart bilgilerin bize hiç uğramaz, ödeme sayfası Shopier'in kendi sayfasıdır. Tek seferlik ödemedir, abonelik değildir — sonradan yenilenen bir ücret çıkmaz.",
   },
@@ -75,9 +75,9 @@ const faqs = [
       "Shopier'in ödeme sayfasında yazdığın adrese. Not alman ya da ezberlemen gereken bir sipariş numarası yok: numara üretiliyor ama tarayıcında saklanıyor, siteye döndüğünde siparişin kendiliğinden bulunuyor. Rapor gelmezse önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç.",
   },
   {
-    question: "Ücretsiz harita ile rapor arasındaki fark ne?",
+    question: "Ücretsiz harita ile kişisel analiz arasındaki fark ne?",
     answer:
-      "Ücretsiz kısımda haritanın tamamını görürsün: on gezegenin burcu ve evi, yükselenin, tepe noktan, açıların ve element dengen. Kesilmiş ya da bulanıklaştırılmış bir bölüm yoktur. Rapor bunların ne anlama geldiğini yazar — hesaplama değil, yorum satılıyor.",
+      "Ücretsiz kısımda haritanın tamamını görürsün: on gezegenin burcu ve evi, yükselenin, tepe noktan, açıların ve element dengen. Kesilmiş ya da bulanıklaştırılmış bir bölüm yoktur. Analiz bunların sende ne anlama geldiğini yazar — hesaplama değil, yorum satılıyor.",
   },
   {
     question: "Doğum şehrim listede yoksa ne yapmalıyım?",
@@ -104,28 +104,24 @@ export default function DogumHaritasiPage() {
             aşağıdaki bölümde yine duruyor. */}
         <span className="eyebrow">
           {natalReportEnabled
-            ? `Ücretsiz harita · Detaylı rapor ${symbol}${natalReportPrice}`
+            ? `Ücretsiz harita · Kişisel analiz ${symbol}${natalReportPrice}`
             : "Ücretsiz araç"}
         </span>
-        <h1 className="page-title">Doğum Haritası Hesaplama ve Detaylı Yorum</h1>
+        <h1 className="page-title">Doğum Haritası Hesaplama</h1>
+        {/* Tek paragraf, tek düğme.
+            İki paragraf ve iki eşit düğme vardı; ikincisi ("Detaylı raporda ne
+            var?") ziyaretçiyi henüz haritasını görmeden fiyat bölümüne
+            yolluyordu. Ürünün tarifi aşağıda duruyor ve haritayı hesaplayan
+            kişi zaten oraya iniyor — bu sayfanın istediği tek şey hesaplama. */}
         <p className="page-copy">
           Doğum tarihini, saatini ve şehrini gir. On gezegenin hangi burçta ve hangi evde
-          olduğunu, yükselen burcunu, tepe noktanı, açılarını ve element dengeni saniyeler
-          içinde gör. Kayıt gerekmez, ücret yok.
-        </p>
-        <p className="page-copy">
-          Harita iskeleti verir, cevabı vermez. Gezegenlerinin tek tek ne anlattığını,
-          nerede zorlandığını ve önündeki dönemi okumak istersen{" "}
-          <strong>detaylı rapor</strong> senin haritan için yazılır ve PDF olarak
-          e-postana gelir.
+          olduğunu, yükselen burcunu, açılarını ve element dengeni saniyeler içinde gör.
+          Kayıt gerekmez, ücret yok.
         </p>
         <div className="inline-actions">
           <a className="button" href="#harita-formu">
-            Haritamı ücretsiz hesapla
+            Haritamı Ücretsiz Hesapla
           </a>
-          <PremiumCtaLink className="button button--ghost" href="#detayli-rapor" placement="hero">
-            Detaylı raporda ne var?
-          </PremiumCtaLink>
         </div>
       </header>
 
@@ -145,7 +141,7 @@ export default function DogumHaritasiPage() {
           sağlayıcısı hesabı incelerken gerçek bir ürün sayfası bulabilmeli ve
           fiyatı, kapsamı, teslimatı orada yazmalı. */}
       <section id="detayli-rapor" className="pub-section">
-        <h2 className="section-title">Ücretsiz olan ne, raporda ne var?</h2>
+        <h2 className="section-title">Ücretsiz olan ne, analizde ne var?</h2>
         <p className="pub-section__copy">
           Haritanın tamamı ücretsiz — kesilmiş bölüm, bulanık kutu, &ldquo;bu özellik
           ücretli sürümde&rdquo; yazısı yok. Ücretli olan hesaplama değil, yorum.
@@ -160,13 +156,16 @@ export default function DogumHaritasiPage() {
               <li>Yükselen burç ve tepe noktası (MC)</li>
               <li>Gezegenler arası açılar</li>
               <li>Element ve nitelik dengesi</li>
-              <li>Haritanın bir kopyası e-postana</li>
+              <li>İstersen haritanın bir kopyası e-postana</li>
             </ul>
           </div>
 
           <div className="card split-cards__item split-cards__item--paid">
-            <span className="eyebrow">Detaylı rapor · {symbol}{natalReportPrice}</span>
-            <h3 className="split-cards__title">Haritanın ne anlattığı</h3>
+            <span className="eyebrow">
+              {URUN.natal.ad} · {symbol}
+              {natalReportPrice}
+            </span>
+            <h3 className="split-cards__title">Haritanın sana ne anlattığı</h3>
             <ul className="offer-card__list">
               <li>On gezegenin her biri için burç, ev ve açı yorumu — özet değil, tek tek</li>
               <li>Yükselen ve tepe noktası üzerinden kariyer ve görünürlük okuması</li>
@@ -175,6 +174,9 @@ export default function DogumHaritasiPage() {
               <li>Satürn ve Jüpiter yerleşimlerine göre önümüzdeki dönem</li>
               <li>PDF olarak e-postana, tek seferlik ödeme</li>
             </ul>
+            <p className="tiny-copy">
+              <Link href="/ornek-rapor">Ödemeden önce tam örneği oku →</Link>
+            </p>
           </div>
         </div>
       </section>
@@ -271,7 +273,7 @@ export default function DogumHaritasiPage() {
             },
             {
               "@type": "Product",
-              name: "Astrova — Detaylı Doğum Haritası Raporu (PDF)",
+              name: `Astrova — ${URUN.natal.ad} (PDF)`,
               description:
                 "Doğum haritasındaki on gezegeni burcu, evi ve açılarıyla tek tek yorumlayan, kişiye özel yazılan ve PDF olarak e-postayla teslim edilen rapor.",
               brand: { "@type": "Brand", name: "Astrova" },
