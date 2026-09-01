@@ -276,7 +276,7 @@ export function renderAbandonedOrderEmail(args: {
     .join(" · ");
 
   const text = [
-    "Detaylı raporun için başlattığın sipariş yarım kaldı.",
+    "Kişisel analizin için başlattığın sipariş yarım kaldı.",
     "",
     `Harita: ${args.birthLabel} · ${args.cityName}`,
     `Yerleşimler: ${placements}`,
@@ -292,7 +292,7 @@ export function renderAbandonedOrderEmail(args: {
 
   const contentHtml = `
       <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#cfc9e6;">
-        Detaylı raporun için başlattığın sipariş tamamlanmamış görünüyor.
+        Kişisel analizin için başlattığın sipariş tamamlanmamış görünüyor.
         Haritan bizde duruyor, bilgilerini tekrar girmene gerek yok.
       </p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;">

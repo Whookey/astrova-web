@@ -96,7 +96,7 @@ export async function renderSynastryPdf(args: {
     margin: PAGE_MARGIN,
     bufferPages: true,
     info: {
-      Title: `İlişki Raporu — ${aName} & ${bName}`,
+      Title: `İlişki Analizi — ${aName} & ${bName}`,
       Author: "Astrova",
       Subject: "İki doğum haritasının karşılaştırması",
       Creator: "astro-va.com",
@@ -116,7 +116,7 @@ export async function renderSynastryPdf(args: {
   // ── Kapak ────────────────────────────────────────────────
   doc.font("bold").fontSize(9).fillColor(ACCENT).text("ASTROVA", { characterSpacing: 2 });
   doc.y += 6;
-  doc.font("bold").fontSize(24).fillColor(INK).text("İlişki Raporu", {
+  doc.font("bold").fontSize(24).fillColor(INK).text("İlişki Analizi", {
     width: contentWidth(doc),
   });
   doc.y += 2;

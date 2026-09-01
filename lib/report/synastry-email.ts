@@ -117,7 +117,7 @@ export function renderSynastryEmail(args: {
   }
 
   const text = [
-    `İlişki raporunuz — ${aName} & ${bName}`,
+    `İlişki analiziniz — ${aName} & ${bName}`,
     `${aName}: ${facts.a.facts.birthLabel} · ${facts.a.facts.cityName}`,
     `${bName}: ${facts.b.facts.birthLabel} · ${facts.b.facts.cityName}`,
     `Sipariş: ${args.referenceCode}`,

@@ -236,7 +236,7 @@ function renderNatal(
     referenceCode: order.reference_code,
   });
   return {
-    subject: `Doğum haritası raporun — ${order.reference_code}`,
+    subject: `Doğum haritası analizin — ${order.reference_code}`,
     html,
     text,
     filename: `astrova-dogum-haritasi-${order.reference_code}.pdf`,
@@ -257,7 +257,7 @@ function renderSynastry(
     referenceCode: order.reference_code,
   });
   return {
-    subject: `İlişki raporunuz — ${order.reference_code}`,
+    subject: `İlişki analiziniz — ${order.reference_code}`,
     html,
     text,
     filename: `astrova-iliski-raporu-${order.reference_code}.pdf`,

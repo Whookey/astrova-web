@@ -100,7 +100,9 @@ export async function POST(request: Request) {
   if (isSynastry ? !synastryReportEnabled : !natalReportEnabled) {
     return apiFailure(
       "NOT_FOR_SALE",
-      isSynastry ? "İlişki raporu şu anda satışta değil." : "Detaylı rapor şu anda satışta değil.",
+      isSynastry
+        ? "İlişki analizi şu anda satışta değil."
+        : "Kişisel analiz şu anda satışta değil.",
       503,
     );
   }
@@ -272,7 +274,7 @@ export async function POST(request: Request) {
           scope: "api_natal_order",
           hint: "20260828_synastry_orders.sql migration'ı çalıştırılmalı",
         });
-        return apiFailure("NOT_FOR_SALE", "İlişki raporu şu anda satışta değil.", 503);
+        return apiFailure("NOT_FOR_SALE", "İlişki analizi şu anda satışta değil.", 503);
       }
 
       // Code deployed ahead of 20260822_natal_order_buyer.sql. Losing the

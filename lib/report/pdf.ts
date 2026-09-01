@@ -99,7 +99,7 @@ export async function renderReportPdf(args: {
     margin: PAGE_MARGIN,
     bufferPages: true,
     info: {
-      Title: `Doğum Haritası Raporu — ${facts.birthLabel}`,
+      Title: `Doğum Haritası Analizi — ${facts.birthLabel}`,
       Author: "Astrova",
       Subject: "Kişiye özel doğum haritası yorumu",
       Creator: "astro-va.com",
@@ -119,7 +119,7 @@ export async function renderReportPdf(args: {
   // ── Cover block ──────────────────────────────────────────
   doc.font("bold").fontSize(9).fillColor(ACCENT).text("ASTROVA", { characterSpacing: 2 });
   doc.y += 6;
-  doc.font("bold").fontSize(24).fillColor(INK).text("Doğum Haritası Raporu", {
+  doc.font("bold").fontSize(24).fillColor(INK).text("Doğum Haritası Analizi", {
     width: contentWidth(doc),
   });
   doc.y += 2;
