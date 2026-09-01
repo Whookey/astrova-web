@@ -22,8 +22,20 @@ export function withPublicMetadata(args: {
   const imagePath = args.imagePath ?? `/opengraph-image`;
   const ogType = args.ogType ?? "article";
 
+  // Kok duzendeki sablon her basliga " | Astrova" ekliyor. Bu, basligi markayla
+  // baslamayan sayfalar icin dogru ("Dogum Haritasi Hesaplama | Astrova") ama
+  // marka adiyla acilan basliklarda ikinci kez yaziyordu:
+  //
+  //   <title>Astrova — Dogduğun anin haritasini kesfet | Astrova</title>
+  //
+  // Arama sonucunda gorunen sey buydu ve baslikta kalan yeri de yiyordu.
+  // Basligi zaten "Astrova" tasiyan sayfa sablonun disinda tutuluyor.
+  const title = /astrova/i.test(args.title)
+    ? { absolute: args.title }
+    : args.title;
+
   return {
-    title: args.title,
+    title,
     description: args.description,
     alternates: {
       canonical: args.pathname,
