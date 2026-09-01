@@ -135,13 +135,25 @@ export const natalReportPriceAmount = (() => {
 })();
 
 /** Turkish-formatted for display: 249 → "249", 249.99 → "249,99". */
+/**
+ * Fiyati Turk okuyucusunun bekledigi bicimde yazar.
+ *
+ * Kurusu olan bir fiyat her zaman iki hane gosterir. Onceden
+ * `minimumFractionDigits: 0` ile yaziliyordu ve "349,90" olarak girilen fiyat
+ * ekranda **349,9** cikiyordu -- sayisal olarak dogru, para olarak yanlis ve
+ * sayfadaki en cok bakilan sayida yazim hatasi gibi duruyordu. Tam sayi fiyat
+ * ise kurus gostermiyor: "249,00" degil "249".
+ */
+function fiyatYaz(tutar: number): string {
+  const kurusVar = !Number.isInteger(tutar);
+  return new Intl.NumberFormat("tr-TR", {
+    minimumFractionDigits: kurusVar ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(tutar);
+}
+
 export const natalReportPrice =
-  natalReportPriceAmount === null
-    ? rawNatalReportPrice
-    : new Intl.NumberFormat("tr-TR", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(natalReportPriceAmount);
+  natalReportPriceAmount === null ? rawNatalReportPrice : fiyatYaz(natalReportPriceAmount);
 
 export const natalReportCurrency =
   process.env.NATAL_REPORT_CURRENCY?.trim() || "TRY";
@@ -252,12 +264,7 @@ export const synastryReportPriceAmount = (() => {
 })();
 
 export const synastryReportPrice =
-  synastryReportPriceAmount === null
-    ? rawSynastryReportPrice
-    : new Intl.NumberFormat("tr-TR", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(synastryReportPriceAmount);
+  synastryReportPriceAmount === null ? rawSynastryReportPrice : fiyatYaz(synastryReportPriceAmount);
 
 export const synastryReportEnabled =
   synastryReportCheckoutUrl.length > 0 ||
