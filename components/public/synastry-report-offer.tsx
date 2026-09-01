@@ -320,10 +320,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
           ) : null}
 
           <p className="tiny-copy">
-            Ödeme güvenli ödeme sağlayıcısı üzerinden alınır; kart bilgilerin Astrova&apos;ya
-            hiçbir zaman ulaşmaz. Ödemen onaylanınca rapor otomatik hazırlanır; genellikle
-            birkaç dakika, en geç 24 saat içinde e-postana PDF olarak gelir. Fiziksel kargo
-            yoktur.
+            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödeme onaylanınca analiz
+            otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde. Dijital
+            ürün; fiziksel kargo yoktur.
           </p>
 
           <p className="tiny-copy">

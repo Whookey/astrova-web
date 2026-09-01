@@ -67,6 +67,7 @@ const INCLUDED = [
   "On gezegenin tamamı için burç, ev ve açı yorumu — özet değil, tek tek",
   "Yükselen ve tepe noktası üzerinden kariyer ve görünürlük okuması",
   "En sıkı beş açının ne anlama geldiği ve nasıl çalıştığı",
+  "Element ve nitelik dengenin günlük hayatta nereye denk düştüğü",
   "Satürn ve Jüpiter yerleşimlerine göre önümüzdeki dönem",
 ];
 
@@ -349,9 +350,8 @@ export function NatalReportOffer({ config, chart, payload }: Props) {
           ) : null}
 
           <p className="tiny-copy">
-            Ödeme sayfasında yazdığın e-posta adresine gönderilir; başka hiçbir bilgi
-            istenmiyor. Kart bilgilerin Astrova&apos;ya hiçbir zaman ulaşmaz. Ödeme onaylanınca
-            rapor otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde.
+            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödeme onaylanınca analiz
+            otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde.
           </p>
 
           {/* Odeme yapip sayfayi kapatan alicinin ilk sorusu "simdi ne olacak".
