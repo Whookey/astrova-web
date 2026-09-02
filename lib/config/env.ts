@@ -374,6 +374,22 @@ export const sellerTaxInfo = process.env.SELLER_TAX_INFO?.trim() ?? "";
 export const sellerIdentityComplete =
   sellerLegalName.length > 0 && sellerAddress.length > 0 && sellerEmail.length > 0;
 
+/**
+ * Musterinin yazabilecegi, gercekten okunan adres.
+ *
+ * SELLER_EMAIL bos birakilabilir, ve bos kaldiginda bu deger her yerde ayni
+ * olmali. Ayni yedek sabit dort dosyada ayri ayri yaziliydi; besinci kullanim
+ * yeri olan Reply-To basligi ise yedegi hic tasimiyor, dogrudan sellerEmail'i
+ * okuyordu. Degisken bir gun silinirse sonuc catallanirdi: sayfalar calisan
+ * bir adres gostermeye devam ederken giden e-postalarin Reply-To basligi
+ * sessizce dusdurulur, ve gonderen adres noreply@astro-va.com -- MX kaydi
+ * olmayan bir alan adi -- oldugu icin musterinin "cevapla" tusu bosluga
+ * giderdi. Uc ayri metin ona tam olarak bunu yapmasini soyluyor.
+ *
+ * Tek kaynak, bes kullanim yeri. Catallanacak bir sey kalmiyor.
+ */
+export const supportEmail = sellerEmail || "iletisim@emoftware.com";
+
 // Where new orders are announced. Without a webhook from the provider this is
 // how the seller learns a report is waiting to be written, so it is the one
 // piece that must not be forgotten when the checkout goes live.

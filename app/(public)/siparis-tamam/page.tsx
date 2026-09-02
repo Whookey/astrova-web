@@ -2,7 +2,7 @@ import Link from "next/link";
 import { OrderStatusWatcher } from "@/components/public/order-status-watcher";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { PurchaseSuccessBeacon } from "@/components/public/track-events";
-import { sellerEmail } from "@/lib/config/env";
+import { supportEmail } from "@/lib/config/env";
 import { siparisKoduOku, siparisKoduGecerli } from "@/lib/orders/siparis-kurabiyesi";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -101,7 +101,7 @@ export default async function Page({
 }: Readonly<{ searchParams: Promise<{ durum?: string; kod?: string }> }>) {
   const { durum, kod } = await searchParams;
   const outcome = (durum && OUTCOMES[durum]) || DEFAULT_OUTCOME;
-  const contact = sellerEmail || "iletisim@emoftware.com";
+  const contact = supportEmail;
   // Sipariş numarası iki yoldan gelebiliyor ve ikisinde de alıcı bir şey
   // yazmıyor: ödeme dönüşündeki adres parametresi, ya da sipariş verilirken
   // tarayıcıya yazılan kurabiye. İkincisi eklendiğinden beri, ödeme sağlayıcısı

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { sellerEmail } from "@/lib/config/env";
+import { supportEmail } from "@/lib/config/env";
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
 import { factsForOrder } from "@/lib/report/fulfil";
 import type { GeneratedReport } from "@/lib/report/generate";
@@ -41,7 +41,7 @@ type OrderRow = {
  * soylemez; bir de kimi durumda rapor gercekten yok degil, henuz uretilmemis
  * oluyor. Iki durumu ayirip ikisinde de ne yapilacagini yaziyoruz.
  */
-const destekAdresi = sellerEmail || "iletisim@emoftware.com";
+const destekAdresi = supportEmail;
 
 function BaglantiSorunu({ baslik, aciklama }: { baslik: string; aciklama: string }) {
   return (

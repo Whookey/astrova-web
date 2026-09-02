@@ -5,6 +5,7 @@ import {
   sellerEmail,
   sellerLegalName,
   sellerPhone,
+  supportEmail,
   sellerTaxInfo,
   synastryReportEnabled,
   synastryReportPrice,
@@ -64,7 +65,7 @@ const sellerPhoneSuffix = sellerPhone ? ` — Telefon: ${sellerPhone}` : "";
 // Astrova ve GTAViceNews birer Emoftware urunu, o yuzden destek adresi site
 // basina degil sirket kutusuna gider. Eski hello@astro-va.com adresi calismiyordu:
 // astro-va.com'da MX kaydi yok, oraya yazilan her mail gonderene geri donuyordu.
-const supportEmail = sellerEmail || "iletisim@emoftware.com";
+// Adres artık env.ts'te tanımlı; Reply-To başlığı da aynı yerden besleniyor.
 
 const CURRENCY_LABEL: Record<string, string> = { TRY: "TL", USD: "USD", EUR: "EUR" };
 const currencyLabel = CURRENCY_LABEL[natalReportCurrency] ?? natalReportCurrency;

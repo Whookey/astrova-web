@@ -1,4 +1,4 @@
-import { resendApiKey, resendFromEmail, sellerEmail } from "@/lib/config/env";
+import { resendApiKey, resendFromEmail, supportEmail } from "@/lib/config/env";
 
 // Thin Resend wrapper. Transactional email is optional infrastructure here:
 // when RESEND_API_KEY is absent every call reports "not configured" and the
@@ -18,7 +18,11 @@ export type EmailAttachment = {
 // yazılan her yanıt gönderene geri döner. Ürünü teslim eden postanın yanıtı
 // bir yere düşmüyorsa, müşterinin en doğal hamlesi -- "cevapla" -- sessizce
 // kaybolur. Reply-To, o yanıtı gerçekten okunan kutuya yönlendirir.
-const replyToAddress = sellerEmail;
+//
+// Adres doğrudan SELLER_EMAIL'den okunuyordu; sayfaların kullandığı yedek
+// buraya uğramıyordu. supportEmail yedeği de taşıyor, böylece yanıt yolu
+// değişkenin dolu olmasına bağlı kalmıyor.
+const replyToAddress = supportEmail;
 
 export async function sendEmail(args: {
   to: string;

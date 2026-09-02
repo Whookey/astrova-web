@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FindReportForm } from "@/components/public/find-report-form";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
-import { sellerEmail } from "@/lib/config/env";
+import { supportEmail } from "@/lib/config/env";
 import { siparisKoduOku } from "@/lib/orders/siparis-kurabiyesi";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -18,7 +18,7 @@ export default async function Page({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ kod?: string }> }>) {
   const { kod } = await searchParams;
-  const contact = sellerEmail || "iletisim@emoftware.com";
+  const contact = supportEmail;
   // Numara iki yerden gelebiliyor ve ikisi de aliciya hicbir sey yazdirmiyor:
   // siparis sayfasindaki baglanti (?kod=) ya da siparis verilirken tarayiciya
   // yazilan kurabiye. Sayfanin kendisi "numarani gir" diyordu, oysa alici o
