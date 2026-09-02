@@ -6,6 +6,7 @@ import {
   redeliverOrder,
 } from "@/lib/report/fulfil";
 import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
+import { sikisanSiparisleriBildir } from "@/lib/report/alarm";
 
 // Writes and delivers the report for a paid order.
 //
@@ -56,10 +57,20 @@ export async function POST(request: Request) {
     results.push(await fulfilOrder(id));
   }
 
+  // Son adim: bu turda kurtarilamayan siparisleri haber ver.
+  //
+  // Yukaridaki iki sorgu da `report_attempts < MAX_ATTEMPTS` filtresi tasiyor,
+  // yani hakki dolan siparis ikisinden de dusuyor ve bir daha hic denenmiyor.
+  // O ana kadar yalnizca bir `console.error` birakiliyordu; parasini odemis
+  // birinin siparisi icin bu yeterli degil. Alarm burada, akisin sonunda
+  // duruyor ki teslimat bir sey kurtardiysa o siparis listeye hic girmesin.
+  const alarm = await sikisanSiparisleriBildir();
+
   return apiSuccess({
     processed: results.length,
     redelivered: undelivered.length,
     delivered: results.filter((r) => r.ok && !r.skipped).length,
     failed: results.filter((r) => !r.ok).length,
+    alarm,
   });
 }
