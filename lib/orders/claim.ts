@@ -1,6 +1,8 @@
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isMissingColumnError, isMissingTableError } from "@/lib/api/db-errors";
-import { cronSecret } from "@/lib/config/env";
+import { cronSecret, orderNotifyEmail } from "@/lib/config/env";
+import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
+import { sendEmail } from "@/lib/email/resend";
 
 // Turning a payment notification into a paid order, once, whatever door it
 // came through.
@@ -17,6 +19,91 @@ export type ClaimOutcome = "delivered" | "already" | "unmatched" | "unavailable"
 type Matched = { id: string; status: string; email: string | null };
 
 const SELECTION = "id,status,reference_code,email";
+
+const AYLAR_TR = [
+  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+];
+
+/** "2 Ocak 2026, 16:30" — bildirim postasının okunur doğum satırı. */
+function dogumEtiketi(tarih: string | null, saat: string | null): string {
+  if (!tarih) return "—";
+  const [yil, ay, gun] = tarih.split("-").map(Number);
+  if (!yil || !ay || !gun) return tarih;
+  const govde = `${gun} ${AYLAR_TR[ay - 1] ?? ""} ${yil}`.trim();
+  return saat ? `${govde}, ${saat.slice(0, 5)}` : govde;
+}
+
+/**
+ * Satıcıya "ödeme alındı" haberini yollar.
+ *
+ * Bilerek burada, sipariş satırı yazılırken değil. Eski yerinde bu posta
+ * alıcı daha ödeme sayfasına gitmeden düşüyordu, yani ödenmeyen her deneme de
+ * bir "yeni sipariş" başlığı üretiyordu. Kutuda satış olmayan başlık birikince
+ * hepsi okunmaz olur -- gerçek satışınki de.
+ *
+ * Ödeme akışını asla düşürmez: para çoktan alınmış, bir e-posta hatası bunu
+ * geri almaz. Hatalar yutuluyor, çağrı beklenmiyor.
+ */
+async function satisBildir(
+  db: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
+  orderId: string,
+  paymentRef: string,
+  scope: string,
+): Promise<void> {
+  if (!orderNotifyEmail) return;
+
+  const { data, error } = await db
+    .from("natal_orders")
+    .select(
+      "reference_code,email,birth_date,birth_time,birth_city,has_birth_time," +
+        "sun_sign,moon_sign,rising_sign,product," +
+        "partner_name,partner_birth_date,partner_birth_time,partner_birth_city",
+    )
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (error || !data) {
+    console.warn("satış bildirimi: sipariş okunamadı", { scope, orderId });
+    return;
+  }
+
+  const row = data as unknown as Record<string, string | boolean | null>;
+  const isSynastry = row.product === "synastry";
+
+  const { html, text } = renderOrderNotificationEmail({
+    referenceCode: String(row.reference_code ?? ""),
+    email: String(row.email ?? "—"),
+    birthLabel: dogumEtiketi(row.birth_date as string | null, row.birth_time as string | null),
+    cityName: String(row.birth_city ?? "—"),
+    hasBirthTime: row.has_birth_time !== false,
+    sunSign: String(row.sun_sign ?? "—"),
+    moonSign: String(row.moon_sign ?? "—"),
+    risingSign: (row.rising_sign as string | null) ?? null,
+    partner: isSynastry
+      ? {
+          name: String(row.partner_name ?? "—"),
+          birthLabel: dogumEtiketi(
+            row.partner_birth_date as string | null,
+            row.partner_birth_time as string | null,
+          ),
+          cityName: String(row.partner_birth_city ?? "—"),
+        }
+      : null,
+    paymentRef: paymentRef || null,
+  });
+
+  const sonuc = await sendEmail({
+    to: orderNotifyEmail,
+    subject: `💰 Satış — ${isSynastry ? "İlişki raporu" : "Doğum haritası"} — ${row.reference_code}`,
+    html,
+    text,
+  });
+
+  if (!sonuc.ok) {
+    console.warn("satış bildirimi gönderilemedi", { scope, orderId, reason: sonuc.reason });
+  }
+}
 
 /**
  * Finds the order a payment belongs to.
@@ -293,6 +380,11 @@ export async function claimPaidOrder({
     });
     return "unavailable";
   }
+
+  // Satis bildirimi. Buraya yalnizca imzasi dogrulanmis bir odeme
+  // bildirimiyle, ve satir 'pending' iken tek seferde gelinebiliyor -- yani
+  // kutuya dusen her satir bir satis ve hicbiri iki kez dusmuyor.
+  void satisBildir(db, order.id, paymentRef, scope).catch(() => {});
 
   // Fire and abandon: writing a report takes a minute or more, while a
   // notification must be answered in seconds and a buyer may be sitting in

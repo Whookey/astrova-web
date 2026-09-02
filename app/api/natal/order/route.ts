@@ -10,12 +10,10 @@ import {
   type ParsedBirth,
 } from "@/lib/astrology/natal-request";
 import {
-  emailVerificationEnabled,
   natalReportCheckoutUrl,
   natalReportCurrency,
   natalReportEnabled,
   natalReportPriceAmount,
-  orderNotifyEmail,
   shopierApiKey,
   shopierApiSecret,
   shopierCallbackUrl,
@@ -26,9 +24,7 @@ import {
   synastryReportPriceAmount,
 } from "@/lib/config/env";
 import { signNameTr } from "@/lib/content/astro-basics";
-import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
 import { siparisKoduYaz } from "@/lib/orders/siparis-kurabiyesi";
-import { sendEmail } from "@/lib/email/resend";
 import { buildShopierCheckout, splitFullName } from "@/lib/payments/shopier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 
@@ -305,34 +301,17 @@ export async function POST(request: Request) {
     return apiFailure("ORDER_FAILED", "Sipariş kaydı oluşturulamadı. Birazdan tekrar dene.", 503);
   }
 
-  // Best-effort: the order is already stored, so a failed notification must not
-  // fail the request and strand the buyer before checkout.
-  if (emailVerificationEnabled && orderNotifyEmail) {
-    const { html, text } = renderOrderNotificationEmail({
-      referenceCode,
-      // Adres siparis aninda bilinmiyor olabilir; odeme bildirimiyle geliyor.
-      email: input.email ?? "(odemede belli olacak)",
-      birthLabel: input.birthLabel,
-      cityName: input.city.name,
-      hasBirthTime: input.hasBirthTime,
-      sunSign,
-      moonSign,
-      risingSign,
-      partner: partner
-        ? {
-            name: partnerName,
-            birthLabel: partner.birthLabel,
-            cityName: partner.city.name,
-          }
-        : null,
-    });
-    void sendEmail({
-      to: orderNotifyEmail,
-      subject: `${isSynastry ? "Yeni ilişki raporu siparişi" : "Yeni rapor siparişi"} — ${referenceCode}`,
-      html,
-      text,
-    }).catch(() => {});
-  }
+  // Satici bildirimi bilerek BURADA DEGIL.
+  //
+  // Bu satir, alici daha odeme sayfasina gitmeden yaziliyor -- odenmeyen her
+  // deneme de bir satir birakiyor. Bildirim burada gonderildiginde gelen
+  // kutusundaki "yeni siparis" basliklarinin cogu satis olmuyordu ve bir sure
+  // sonra hicbiri okunmaz oldu; yani gercek bir satisin haberi de okunmaz
+  // oldu. Artik bildirim, odeme bildirimi imzasiyla dogrulandiktan sonra
+  // lib/orders/claim.ts icinde gonderiliyor.
+  //
+  // Terk edilen sepetin kendi yolu zaten var: reminder_sent_at sutunu ve
+  // netlify/functions/remind-orders.mts.
 
   // ── Where the buyer goes next ───────────────────────────────────────────
   //

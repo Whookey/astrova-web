@@ -183,9 +183,18 @@ export function renderNatalChartEmail(args: {
   return { html, text };
 }
 
-// Sent to the seller, not the buyer: a hosted checkout reports an amount and an
-// address, never whose chart to write. Without this the reference code has
-// nothing to be matched against.
+// Satıcıya gider, alıcıya değil: ödemesi ALINMIŞ bir siparişin haberi.
+//
+// Bu posta bir zamanlar sipariş satırı yazılır yazılmaz, yani alıcı daha ödeme
+// sayfasına gitmeden gönderiliyordu. Ödeme yapılmayan her denemede de düştüğü
+// için gelen kutusundaki "yeni sipariş" başlıklarının çoğu satış değildi ve
+// bir süre sonra hiçbiri okunmaz oldu -- yani gerçek bir satışın haberi de
+// okunmaz oldu. Artık yalnızca ödeme bildirimi imzasıyla doğrulandıktan sonra
+// gönderiliyor: kutuya düşen her satır bir satış.
+//
+// Terk edilen sepetin ayrı bir yolu zaten var (natal_orders.reminder_sent_at
+// ve netlify/functions/remind-orders.mts); onu bu postanın taklit etmesine
+// gerek yok.
 export function renderOrderNotificationEmail(args: {
   referenceCode: string;
   email: string;
@@ -197,6 +206,8 @@ export function renderOrderNotificationEmail(args: {
   risingSign: string | null;
   /** İlişki raporu siparişlerinde ikinci kişi; doğum haritasında yok. */
   partner?: { name: string; birthLabel: string; cityName: string } | null;
+  /** Sağlayıcının kendi ödeme numarası — mutabakat için. */
+  paymentRef?: string | null;
 }) {
   const rows: Array<[string, string]> = [
     ["Referans", args.referenceCode],
@@ -209,6 +220,10 @@ export function renderOrderNotificationEmail(args: {
     ["Yükselen", args.risingSign ?? "—"],
   ];
 
+  if (args.paymentRef) {
+    rows.push(["Ödeme no", args.paymentRef]);
+  }
+
   if (args.partner) {
     rows.push([
       "İkinci kişi",
@@ -218,8 +233,9 @@ export function renderOrderNotificationEmail(args: {
 
   const contentHtml = `
       <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#cfc9e6;">
-        Detaylı rapor için yeni bir sipariş kaydı oluşturuldu. Ödeme onayı geldiğinde
-        raporu yazıp bu adrese gönder.
+        <strong style="color:#f5f2ff;">Ödeme alındı.</strong> Rapor otomatik olarak yazılıp
+        alıcının adresine gönderiliyor; senin yapman gereken bir şey yok. Bir aksilik
+        çıkarsa ayrıca uyarı gelir.
       </p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
         ${rows
@@ -233,13 +249,14 @@ export function renderOrderNotificationEmail(args: {
           .join("")}
       </table>`;
 
-  const text = rows.map(([label, value]) => `${label}: ${value}`).join("\n");
+  const text = ["Ödeme alındı. Rapor otomatik yazılıp gönderiliyor.", "", ...rows.map(([label, value]) => `${label}: ${value}`)].join("\n");
 
   return {
     html: renderEmailDocument({
-      heading: "Yeni rapor siparişi",
+      heading: "Ödeme alındı — rapor hazırlanıyor",
+      previewText: `${args.referenceCode} · ${args.partner ? "İlişki raporu" : "Doğum haritası"}`,
       contentHtml,
-      footnote: "Astrova sipariş bildirimi.",
+      footnote: "Astrova satış bildirimi. Yalnızca ödemesi onaylanan siparişler için gönderilir.",
     }),
     text,
   };
