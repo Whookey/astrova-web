@@ -38,8 +38,13 @@ export function PremiumCtaLink({
  * Odeme donusu sayfasinda bir kez calisir.
  *
  * "Basarili odeme" degil, "alici odeme sonrasi sayfaya dondu" demektir --
- * paranin gercekten alindigini soyleyen tek sey Shopier'in sunucumuza attigi
- * imzali bildirim. Bu olay huninin son adimini olcer, muhasebe kaydi degildir.
+ * paranin gercekten alindigini soyleyen tek sey siparisin 'paid' olmasi. Bu
+ * olay huninin son adimini olcer, muhasebe kaydi degildir.
+ *
+ * iyzilink yolunda geri donus adresi olmadigi icin buraya kimse
+ * kendiliginden gelmiyor: olay ancak alici devir ekranindaki baglantidan ya da
+ * /raporumu-bul uzerinden bu sayfaya ugrarsa dusuyor. Yani sayisi satis
+ * sayisiyla karsilastirilamaz -- oran degil, yalnizca yon gosterir.
  */
 export function PurchaseSuccessBeacon() {
   const sent = useRef(false);

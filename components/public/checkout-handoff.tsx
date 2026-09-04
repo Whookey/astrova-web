@@ -66,29 +66,49 @@ export function CheckoutForm({ checkout }: Readonly<{ checkout: Checkout }>) {
 }
 
 /**
- * Düz ürün bağlantısında yedek ekran.
+ * Ödeme sekmesi açıldıktan sonra bu sayfada kalan ekran.
  *
- * Artık asıl yol bu değil: satın al düğmesi doğrudan ödeme sayfasına götürüyor.
- * Bu ekran yalnızca o gidiş gerçekleşmediğinde görünüyor — eklenti engeli,
- * geri tuşuyla dönen bir sayfa, betiği durduran bir tarayıcı. Parasını vermeye
- * karar vermiş biri, kendini açıklamayı bırakmış bir ekranda kalmamalı.
+ * Ödeme artık yeni bir sekmede açılıyor ve bu ekranın işi ondan sonra
+ * başlıyor. Sebebi sağlayıcıda: iyzico'nun link yönteminde ödeme sonrası
+ * alıcıyı bize geri döndüren bir adres yok. Aynı sekmede gidilseydi
+ * ödemesini yapan alıcı sağlayıcının teşekkür sayfasında kalırdı — siteye,
+ * siparişine ya da raporuna dönecek hiçbir bağlantısı olmadan. Sekme burada
+ * durunca dönüş yolu da duruyor.
+ *
+ * İki hâli var ve ikisi birbirinin yerine geçmiyor. Sekme açıldıysa ekran
+ * "işin bitince buraya dön" diyor. Açılamadıysa (açılır pencere engeli) bu
+ * sayfa birazdan ödeme sayfasına gidiyor demektir ve aynı cümle alıcıyı
+ * olmayan bir sekmeyi aramaya gönderirdi; orada ekran yalnızca yedek düğmeyi
+ * gösteriyor.
  *
  * Eskiden burada iki şey daha vardı ve ikisi de kaldırıldı: "ödemeyi şu adresle
  * yap" uyarısı ve not edilecek bir sipariş numarası. Adres artık yalnızca
- * Shopier'de bir kez yazılıyor; numara ise tarayıcıda duruyor, alıcı geri
+ * ödeme sayfasında bir kez yazılıyor; numara ise tarayıcıda duruyor, alıcı geri
  * döndüğünde siparişi kendiliğinden bulunuyor.
  */
-export function LinkHandoff({ url }: Readonly<{ url: string }>) {
+export function LinkHandoff({
+  url,
+  yeniSekme = false,
+}: Readonly<{ url: string; yeniSekme?: boolean }>) {
   return (
     <div className="offer-card__handoff">
       <p className="message" role="status">
-        Ödeme sayfası açılmadıysa aşağıdaki düğmeye bas.
+        {yeniSekme
+          ? `Ödeme sayfası yeni bir sekmede açıldı. Ödemeni tamamlayınca bu sekmeye dönebilirsin — raporun e-posta adresine gelecek.`
+          : "Ödeme sayfası açılmadıysa aşağıdaki düğmeye bas."}
       </p>
       <div className="button-row">
-        <a className="button" href={url} rel="noopener">
-          Ödeme sayfasına git
+        <a className="button" href={url} target="_blank" rel="noopener noreferrer">
+          {yeniSekme ? "Ödeme sekmesini yeniden aç" : "Ödeme sayfasına git"}
         </a>
       </div>
+      {yeniSekme ? (
+        <p className="tiny-copy">
+          Ödemeni yaptıysan yapman gereken başka bir şey yok. Siparişin tarayıcında
+          saklanıyor; dilediğin zaman{" "}
+          <a href="/raporumu-bul">raporumu bul</a> sayfasından durumuna bakabilirsin.
+        </p>
+      ) : null}
     </div>
   );
 }

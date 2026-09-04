@@ -10,10 +10,14 @@ import {
   type ParsedBirth,
 } from "@/lib/astrology/natal-request";
 import {
+  elleOnayGerekiyor,
   natalReportCheckoutUrl,
   natalReportCurrency,
   natalReportEnabled,
+  natalReportPrice,
   natalReportPriceAmount,
+  odemeSaglayici,
+  orderNotifyEmail,
   shopierApiKey,
   shopierApiSecret,
   shopierCallbackUrl,
@@ -21,10 +25,15 @@ import {
   shopierWebsiteIndex,
   synastryReportCheckoutUrl,
   synastryReportEnabled,
+  synastryReportPrice,
   synastryReportPriceAmount,
 } from "@/lib/config/env";
 import { signNameTr } from "@/lib/content/astro-basics";
+import { renderPendingOrderEmail } from "@/lib/email/natal-report";
+import { sendEmail } from "@/lib/email/resend";
+import { dogumEtiketi } from "@/lib/orders/dogum-etiketi";
 import { siparisKoduYaz } from "@/lib/orders/siparis-kurabiyesi";
+import { teslimOnayBaglantisi } from "@/lib/orders/teslim-onayi";
 import { buildShopierCheckout, splitFullName } from "@/lib/payments/shopier";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 
@@ -301,17 +310,56 @@ export async function POST(request: Request) {
     return apiFailure("ORDER_FAILED", "Sipariş kaydı oluşturulamadı. Birazdan tekrar dene.", 503);
   }
 
-  // Satici bildirimi bilerek BURADA DEGIL.
+  // ── Satıcı bildirimi ───────────────────────────────────────────────────
   //
-  // Bu satir, alici daha odeme sayfasina gitmeden yaziliyor -- odenmeyen her
-  // deneme de bir satir birakiyor. Bildirim burada gonderildiginde gelen
-  // kutusundaki "yeni siparis" basliklarinin cogu satis olmuyordu ve bir sure
-  // sonra hicbiri okunmaz oldu; yani gercek bir satisin haberi de okunmaz
-  // oldu. Artik bildirim, odeme bildirimi imzasiyla dogrulandiktan sonra
-  // lib/orders/claim.ts icinde gonderiliyor.
+  // Normalde bu satır BURADA GÖNDERİLMEZ. Sipariş satırı alıcı daha ödeme
+  // sayfasına gitmeden yazılıyor, yani ödenmeyen her deneme de bir satır
+  // bırakıyor; bildirim burada gönderildiğinde gelen kutusundaki "yeni
+  // sipariş" başlıklarının çoğu satış olmuyordu ve bir süre sonra hiçbiri
+  // okunmaz oldu -- gerçek bir satışınki de. Bu yüzden asıl yeri, ödeme
+  // bildiriminin imzası doğrulandıktan sonrası: lib/orders/claim.ts.
   //
-  // Terk edilen sepetin kendi yolu zaten var: reminder_sent_at sutunu ve
+  // Tek istisna, imzalı bir ödeme bildiriminin HİÇ GELMEDİĞİ kurulum.
+  // iyzico'nun link yönteminde sunucumuza hiçbir şey ulaşmıyor (gerekçesi
+  // lib/config/env.ts içinde), yani "ödendi" diyen tek tanık satıcının
+  // kendisi. O kurulumda bu postayı göndermemek, siparişi kimsenin bakmadığı
+  // bir kuyruğa bırakmak olurdu: ödeme alınır, rapor hiç yazılmaz.
+  //
+  // Gürültü sorunu ortadan kalkmıyor, yer değiştiriyor. Bu posta bir alarm
+  // değil arama listesi: satıcı onu kendiliğinden okumuyor, iyzico'nun satış
+  // bildirimi geldiğinde aynı adresi bu kutuda aratıyor. Konu satırı bu yüzden
+  // "satış" demiyor -- gerçek satış bildirimi ayrı bir posta ve okunmadan
+  // geçilmemesi gereken o.
+  //
+  // Terk edilen sepetin kendi yolu ayrıca duruyor: reminder_sent_at sütunu ve
   // netlify/functions/remind-orders.mts.
+  if (elleOnayGerekiyor && orderNotifyEmail) {
+    const fiyatEtiketi = `${isSynastry ? synastryReportPrice : natalReportPrice} ${
+      natalReportCurrency === "TRY" ? "₺" : natalReportCurrency
+    }`;
+
+    const { html, text } = renderPendingOrderEmail({
+      referenceCode,
+      email: input.email ?? "",
+      birthLabel: dogumEtiketi(input.birthDate, input.hasBirthTime ? input.birthTime : null),
+      cityName: input.city.name,
+      priceLabel: fiyatEtiketi,
+      isSynastry,
+      buyerName: buyerName || null,
+      onayUrl: teslimOnayBaglantisi(referenceCode),
+      saglayici: odemeSaglayici,
+    });
+
+    // Beklenmiyor ve hatası yutuluyor: alıcı ödeme sayfasına gitmek üzere ve
+    // satıcıya haber verilememesi, onu bekletmek için bir sebep değil. Posta
+    // düşerse sipariş yine 'pending' duruyor ve kayıtlardan bulunabiliyor.
+    void sendEmail({
+      to: orderNotifyEmail,
+      subject: `⏳ Sipariş — ${isSynastry ? "İlişki analizi" : "Doğum haritası"} — ${referenceCode}`,
+      html,
+      text,
+    }).catch(() => {});
+  }
 
   // ── Where the buyer goes next ───────────────────────────────────────────
   //

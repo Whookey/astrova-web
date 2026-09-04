@@ -207,7 +207,7 @@ export function SynastryForm({ paidReport }: Props) {
 
         {/* E-posta alani kaldirildi. Alti alanlik bir formun yedincisiydi ve
             hicbir sey yapmiyordu: ucretsiz sonuc adres istemiyor, odemede adres
-            zaten Shopier'in sayfasinda yaziliyor. Odeme API'si yolunda satis
+            zaten saglayicinin sayfasinda yaziliyor. Odeme API'si yolunda satis
             karti kendi alanini gosteriyor. */}
 
         {error ? (

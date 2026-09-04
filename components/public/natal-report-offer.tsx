@@ -31,6 +31,16 @@ export type PaidReportConfig = {
    * asking for one would be a field with nothing behind it.
    */
   requiresBuyerDetails: boolean;
+  /**
+   * Teslimat süresi, kurulumun gerçekten tutabildiği hâliyle.
+   *
+   * Sunucudan geliyor çünkü cevabı ödeme sağlayıcısı belirliyor: imzalı bir
+   * "ödendi" bildirimi alabiliyorsak rapor dakikalar içinde yazılmaya başlıyor,
+   * alamıyorsak satıcının onayını bekliyor. Buraya sabit bir cümle yazılsaydı
+   * ikisinden biri her zaman yalan olurdu -- ve satın alma düğmesinin dibinde
+   * duran bir yalan, dijital üründe iade talebinin gerekçesi.
+   */
+  teslimatSozu: string;
 };
 
 type Props = {
@@ -98,14 +108,15 @@ export function NatalReportOffer({
   onAccepted,
   durum,
 }: Props) {
-  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, satinAl } = durum;
+  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, yeniSekme, satinAl } =
+    durum;
   const [buyerName, setBuyerName] = useState("");
   // Adres artık burada sorulmuyor.
   //
-  // Alıcı e-postasını Shopier'in ödeme sayfasında zaten yazıyor ve rapor oraya
-  // gidiyor. Aynı bilgiyi bir de burada istemek, iki adresin birbirini tutması
-  // şartını doğuruyordu; tutmadığında ödeme haritayla eşleşmiyor ve alıcı
-  // ödediği raporu alamıyordu.
+  // Alıcı e-postasını sağlayıcının ödeme sayfasında zaten yazıyor ve rapor
+  // oraya gidiyor. Aynı bilgiyi bir de burada istemek, iki adresin birbirini
+  // tutması şartını doğuruyordu; tutmadığında ödeme haritayla eşleşmiyor ve
+  // alıcı ödediği raporu alamıyordu.
   //
   // Tek istisna Shopier'in Ödeme API'si: o yol imzalı formda alıcının adresini
   // istiyor ve boş formu reddediyor. Anahtar çifti tanımlıysa alan geri geliyor.
@@ -219,7 +230,7 @@ export function NatalReportOffer({
 
       {/* Güven satırı, düğmenin hemen üstünde.
           Her maddesi doğrulanabilir: fiyat tek seferlik (abonelik altyapısı
-          yok), kart bilgisi Shopier'de kalıyor (bu siteye hiç uğramıyor),
+          yok), kart bilgisi sağlayıcıda kalıyor (bu siteye hiç uğramıyor),
           teslimat e-posta. Doğru olmayan hiçbir iddia buraya girmez. */}
       <ul className="offer-trust">
         {GUVEN_MADDELERI.map((madde) => (
@@ -234,12 +245,12 @@ export function NatalReportOffer({
            and a second click is a second order row for one buyer. */
         <CheckoutForm checkout={checkout} />
       ) : config.enabled && handoffUrl ? (
-        <LinkHandoff url={handoffUrl} />
+        <LinkHandoff url={handoffUrl} yeniSekme={yeniSekme} />
       ) : config.enabled ? (
         <>
           {/* Alan yalnızca Ödeme API'si yolunda çıkıyor: orada imzalı form
-              alıcının adresini istiyor. Düz ürün bağlantısında adres Shopier'in
-              kendi sayfasında alınıyor ve burada sorulmuyor. */}
+              alıcının adresini istiyor. Düz ürün bağlantısında adres
+              sağlayıcının kendi sayfasında alınıyor ve burada sorulmuyor. */}
           {config.requiresBuyerDetails && !EMAIL_PATTERN.test(payload.email) ? (
             <div className="offer-card__fields">
               <div className="field">
@@ -320,8 +331,8 @@ export function NatalReportOffer({
           ) : null}
 
           <p className="tiny-copy">
-            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödeme onaylanınca analiz
-            otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde.
+            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödemen alındıktan sonra
+            analizin hazırlanır — {config.teslimatSozu}.
           </p>
 
           {/* Odeme yapip sayfayi kapatan alicinin ilk sorusu "simdi ne olacak".

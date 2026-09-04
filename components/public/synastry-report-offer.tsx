@@ -28,6 +28,8 @@ export type SynastryOfferConfig = {
   price: string;
   currency: string;
   requiresBuyerDetails: boolean;
+  /** Bkz. PaidReportConfig.teslimatSozu — aynı gerekçe, aynı kaynak. */
+  teslimatSozu: string;
 };
 
 export type SynastryOfferPayload = {
@@ -76,18 +78,19 @@ export function SynastryReportOffer({ config, payload }: Props) {
   // Sipariş oluşturma ve ödeme sayfasına devir, doğum haritasıyla ortak
   // kancada. İki kopya vardı ve birinde düzeltilen bir kenar durum diğerinde
   // durmaya devam ediyordu.
-  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, satinAl } = useSatinAlma({
-    urun: "synastry",
-    fiyat: config.price,
-    currency: config.currency,
-  });
+  const { busy, error, setError, uyariSayaci, uyar, checkout, handoffUrl, yeniSekme, satinAl } =
+    useSatinAlma({
+      urun: "synastry",
+      fiyat: config.price,
+      currency: config.currency,
+    });
   const [buyerName, setBuyerName] = useState("");
   const [partnerName, setPartnerName] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [accepted, setAccepted] = useState(false);
 
   const symbol = CURRENCY_SYMBOL[config.currency] ?? config.currency;
-  // Adres artık burada sorulmuyor; Shopier'in ödeme sayfasında bir kez
+  // Adres artık burada sorulmuyor; sağlayıcının ödeme sayfasında bir kez
   // yazılıyor ve siparişe ödeme bildirimiyle geçiyor. Tek istisna Ödeme API'si:
   // imzalı form alıcının adresini istiyor.
   const needsEmail = config.requiresBuyerDetails && !EMAIL_PATTERN.test(payload.email);
@@ -181,7 +184,7 @@ export function SynastryReportOffer({ config, payload }: Props) {
       {config.enabled && checkout ? (
         <CheckoutForm checkout={checkout} />
       ) : config.enabled && handoffUrl ? (
-        <LinkHandoff url={handoffUrl} />
+        <LinkHandoff url={handoffUrl} yeniSekme={yeniSekme} />
       ) : config.enabled ? (
         <>
           <div className="offer-card__fields">
@@ -280,9 +283,9 @@ export function SynastryReportOffer({ config, payload }: Props) {
           ) : null}
 
           <p className="tiny-copy">
-            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödeme onaylanınca analiz
-            otomatik hazırlanır — genellikle birkaç dakika, en geç 24 saat içinde. Dijital
-            ürün; fiziksel kargo yoktur.
+            Ödeme sayfasında yazdığın e-posta adresine gönderilir. Ödemen alındıktan sonra
+            analiziniz hazırlanır — {config.teslimatSozu}. Dijital ürün; fiziksel kargo
+            yoktur.
           </p>
 
           <p className="tiny-copy">

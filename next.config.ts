@@ -40,6 +40,9 @@ const cspDirectives = [
   // hata konsolda kalıyor: alıcı düğmeye basıyor, hiçbir şey olmuyor.
   // Düz ürün linki bundan etkilenmediği için sorun ancak API anahtarı
   // girildiği gün ortaya çıkardı.
+  // iyzilink burada yok ve olmamalı: o yol form göndermiyor, sekmenin
+  // adresini değiştiriyor — form-action hiç devreye girmiyor. Kullanılmayan
+  // bir izin eklemek, politikanın neyi gerçekten koruduğunu okunmaz yapar.
   "form-action 'self' https://www.shopier.com https://shopier.com",
   "upgrade-insecure-requests",
 ].join("; ");

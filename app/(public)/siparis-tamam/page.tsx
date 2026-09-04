@@ -2,17 +2,30 @@ import Link from "next/link";
 import { OrderStatusWatcher } from "@/components/public/order-status-watcher";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { PurchaseSuccessBeacon } from "@/components/public/track-events";
-import { supportEmail } from "@/lib/config/env";
-import { siparisKoduOku, siparisKoduGecerli } from "@/lib/orders/siparis-kurabiyesi";
+import { elleOnayGerekiyor, supportEmail, teslimatSozu } from "@/lib/config/env";
+import { siparisKoduGecerli } from "@/lib/orders/siparis-kodu";
+import { siparisKoduOku } from "@/lib/orders/siparis-kurabiyesi";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
-// Where the buyer lands after Shopier.
+// Ödemeden sonra alıcının geldiği sayfa.
 //
 // Its job is to answer one question — "did that work, and what now?" — for
 // every outcome, including the ones that are our problem rather than theirs.
 // A payment that went through but could not be matched to a chart still shows
 // a calm page with a way to reach a human, because from the buyer's side the
 // money left their account either way.
+//
+// Buraya nasıl gelindiği sağlayıcıya göre değişiyor ve bu, sayfanın hangi
+// metninin asıl metin olduğunu belirliyor. Shopier'in barındırdığı ödeme
+// yolunda alıcı buraya kendiliğinden dönüyordu ve adres `durum` parametresini
+// taşıyordu -- aşağıdaki adlandırılmış sonuçlar o yolun cevapları ve o yol
+// hâlâ yapılandırılabilir olduğu için duruyorlar.
+//
+// iyzico'nun link yönteminde ödeme sonrası geri dönüş yok: alıcı ödeme
+// sekmesinde kalıyor ve buraya ancak kendi gelirse geliyor -- devir
+// ekranındaki bağlantıdan ya da "raporumu bul" üzerinden. Yani orada
+// `durum` hiç gelmiyor ve karşılanan metin DEFAULT_OUTCOME oluyor. Bu yüzden
+// o varsayılan bir yedek değil, asıl metin; ona göre yazılı.
 
 export const metadata = withPublicMetadata({
   pathname: "/siparis-tamam",
@@ -32,9 +45,9 @@ const OUTCOMES: Record<string, Outcome> = {
     tone: "success",
     heading: "Ödemen alındı — raporun yazılıyor",
     body: [
-      "Haritan şu anda hazırlanıyor. On gezegenin tamamı kendi burcu, evi ve açılarıyla tek tek ele alınıyor; bu birkaç dakika sürer.",
+      "Haritan şu anda hazırlanıyor. On gezegenin tamamı kendi burcu, evi ve açılarıyla tek tek ele alınıyor.",
       "Rapor hazır olduğunda PDF olarak e-posta adresine gelecek. Bu sayfayı kapatabilirsin — işlem arka planda devam ediyor.",
-      "Rapor genellikle birkaç dakika içinde gelir. Bir saat içinde ulaşmazsa önce spam klasörüne bak, sonra bize yaz; siparişini referans kodunla bulabiliyoruz.",
+      `Rapor ${teslimatSozu} gelir. Gelmezse önce spam klasörüne bak, sonra bize yaz; siparişini referans kodunla bulabiliyoruz.`,
     ],
   },
   beklemede: {
@@ -43,7 +56,7 @@ const OUTCOMES: Record<string, Outcome> = {
     body: [
       "Ödemen başarıyla gerçekleşti. Siparişini sistemimize işlerken geçici bir aksaklık oldu.",
       "Bu bizim tarafımızda çözülür ve raporun yine hazırlanır — tekrar ödeme yapman gerekmiyor.",
-      "Raporun genellikle birkaç dakika içinde gelir; en geç 24 saat içinde gelmezse aşağıdaki adresten bize ulaş.",
+      `Raporun ${teslimatSozu} gelir; gelmezse aşağıdaki adresten bize ulaş.`,
     ],
   },
   eslesmedi: {
@@ -82,13 +95,27 @@ const OUTCOMES: Record<string, Outcome> = {
   },
 };
 
-const DEFAULT_OUTCOME: Outcome = {
-  tone: "pending",
-  heading: "Siparişin alındı",
-  body: [
-    "Siparişinin durumu birazdan netleşecek. Ödemen tamamlandıysa raporun e-posta adresine PDF olarak gelecek.",
-  ],
-};
+// Adressiz gelen ziyaretçinin gördüğü metin — ve iyzico yolunda görülen tek
+// metin. Bu yüzden "birazdan netleşecek" demiyor: alıcının ödemeyi yapıp
+// yapmadığını bu sayfa bilmiyor ve ikisini de kapsayan dürüst cümle,
+// yapılacak bir şey kalmadığını söylemek.
+const DEFAULT_OUTCOME: Outcome = elleOnayGerekiyor
+  ? {
+      tone: "pending",
+      heading: "Siparişin alındı",
+      body: [
+        "Ödemeni tamamladıysan senin tarafında yapılacak bir şey kalmadı.",
+        `Siparişin doğrulandıktan sonra raporun yazılır ve PDF olarak e-posta adresine gelir — ${teslimatSozu}. Bu sayfayı kapatabilirsin; teslimat e-postayla yapılıyor.`,
+        "Ödemeni henüz yapmadıysan bir şey kaybolmadı: haritan kayıtlı, aşağıdaki bağlantıdan kaldığın yerden devam edebilirsin.",
+      ],
+    }
+  : {
+      tone: "pending",
+      heading: "Siparişin alındı",
+      body: [
+        "Siparişinin durumu birazdan netleşecek. Ödemen tamamlandıysa raporun e-posta adresine PDF olarak gelecek.",
+      ],
+    };
 
 const TONE_CLASS: Record<Outcome["tone"], string> = {
   success: "message--success",

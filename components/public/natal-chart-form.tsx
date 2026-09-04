@@ -68,7 +68,8 @@ export function NatalChartForm({ paidReport, submitLabel = "Haritamı hesapla" }
     currency: paidReport.currency,
   });
 
-  // Hızlı yol yalnızca ürün bağlantısı yolunda mümkün. Shopier'in Ödeme API'si
+  // Hızlı yol yalnızca ürün bağlantısı yolunda mümkün — iyzilink de o yol.
+  // Shopier'in Ödeme API'si
   // imzalı formda alıcının adını ve adresini istiyor; iki alanı bir şeride ya
   // da tek dokunuşluk bir düğmeye sığdırmak onu ikinci bir forma çevirirdi.
   const hizliSatisMumkun = paidReport.enabled && !paidReport.requiresBuyerDetails;

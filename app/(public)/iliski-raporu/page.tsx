@@ -10,8 +10,9 @@ import {
   synastryReportEnabled,
   synastryReportPrice,
   synastryReportPriceAmount,
+  teslimatSozu,
 } from "@/lib/config/env";
-import { URUN } from "@/lib/content/urun";
+import { ODEME_SAGLAYICI, URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 const CURRENCY_SYMBOL: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
@@ -57,7 +58,7 @@ const faqs = [
   {
     question: "Rapor ne zaman elime geçiyor?",
     answer:
-      "Ödeme onayı Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor iki haritanız için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra sipariş numaran ve doğum tarihinle 'raporumu bul' sayfasından kendin ulaşabilirsin.",
+      `Ödemeniz doğrulandıktan sonra rapor iki haritanız için yazılır ve PDF olarak e-postana düşer; bu ${teslimatSozu} olur. Sayfayı kapatman bir şeyi bozmaz: teslimat e-postayla yapılıyor. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra sipariş numaran ve doğum tarihinle 'raporumu bul' sayfasından kendin ulaşabilirsin.`,
   },
   {
     question: "Ücretsiz olan ne, raporda ne var?",
@@ -111,6 +112,7 @@ export default function IliskiRaporuPage() {
             price: synastryReportPrice,
             currency: natalReportCurrency,
             requiresBuyerDetails: shopierPaymentApiEnabled,
+            teslimatSozu,
           }}
         />
       </div>
@@ -165,13 +167,13 @@ export default function IliskiRaporuPage() {
             ve puan ekranda çıkar. Rapor bu hesaptan yazılacağı için önce bu adım gerekir.
           </li>
           <li>
-            <strong>Ödemeyi Shopier üzerinden yaparsın.</strong> Kart bilgilerin bize hiç
-            uğramaz; ödeme sayfası Shopier&apos;in kendi sayfasıdır.
+            <strong>Ödemeyi {ODEME_SAGLAYICI} üzerinden yaparsın.</strong> Ödeme sayfası
+            yeni bir sekmede açılır ve {ODEME_SAGLAYICI} tarafından barındırılır; kart
+            bilgilerin bize hiç uğramaz.
           </li>
           <li>
-            <strong>Rapor yazılır ve e-postana düşer.</strong> Ödeme onayı bize sunucudan
-            sunucuya gelir — sayfayı kapatsan da süreç işler. PDF genellikle birkaç dakika
-            içinde gelir.
+            <strong>Rapor yazılır ve e-postana düşer.</strong> Teslimat e-postayla yapılıyor,
+            yani sekmeyi kapatman bir şeyi bozmaz. PDF {teslimatSozu} gelir.
           </li>
         </ol>
         <p className="tiny-copy">

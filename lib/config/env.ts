@@ -104,13 +104,34 @@ export const emailVerificationEnabled = resendApiKey.length > 0;
 // Paid natal report
 //
 // Deliberately provider-agnostic: we never see a card number. The visitor
-// leaves for a hosted checkout and comes back, which is the only model
-// available to a seller without a registered company — Shopier and Gumroad both
-// onboard individuals, Shopify does not. Swapping providers is a URL change.
+// leaves for a hosted checkout, which is the only model available to a seller
+// without a registered company. Swapping providers is a URL change.
+//
+// Bugünkü sağlayıcı iyzico'nun "Link ile Ödeme" ürünü ve seçiminin bir bedeli
+// var, o yüzden burada yazılı: link yönteminde API ve güvenlik anahtarı
+// verilmiyor (iyzico'nun kendi ifadesiyle "Link Yöntemi'nde API, güvenlik
+// anahtarları bulunmaması sebebiyle internet sitesine entegre
+// edilememektedir"). Anahtar olmayınca üç şey birden olmuyor:
+//
+//   · sipariş numaramızı ödemeye iliştirmek,
+//   · ödendi bildirimini sunucudan sunucuya almak (webhook imzası aynı
+//     güvenlik anahtarıyla üretiliyor),
+//   · alıcıyı ödeme sonrası kendi sayfamıza geri döndürmek.
+//
+// Yani ödeme onayı bu kurulumda kendiliğinden gelmiyor; satıcı iyzico'nun
+// kendi satış bildirimini görüp onaylıyor. Aşağıdaki `elleOnay*` bayrakları
+// bunun sonucu, tercihi değil: anahtar çifti veren bir sağlayıcıya (Sanal POS)
+// geçildiği gün ikisi de kendiliğinden kapanıyor.
 //
 // With no URL set the product is not on sale: the page shows a waiting-list
 // card instead of a button that goes nowhere.
 // ---------------------------------------------------------------------------
+
+// Sağlayıcının adı bir ayar değil, metin — ve tarayıcıdaki bileşenler de
+// okuyor. Bu yüzden lib/content/urun.ts içinde duruyor; burada yalnızca
+// sunucu tarafındaki çağrı yerleri için yeniden dışa aktarılıyor.
+export { ODEME_SAGLAYICI as odemeSaglayici } from "@/lib/content/urun";
+import { SAGLAYICI_BILDIRIM_GONDERIYOR } from "@/lib/content/urun";
 
 export const natalReportCheckoutUrl =
   process.env.NATAL_REPORT_CHECKOUT_URL?.trim() ?? "";
@@ -394,6 +415,56 @@ export const supportEmail = sellerEmail || "iletisim@emoftware.com";
 // how the seller learns a report is waiting to be written, so it is the one
 // piece that must not be forgotten when the checkout goes live.
 export const orderNotifyEmail = process.env.ORDER_NOTIFY_EMAIL?.trim() ?? "";
+
+// ---------------------------------------------------------------------------
+// Elle onay — anahtar vermeyen bir sağlayıcıda teslimatın nasıl başladığı
+// ---------------------------------------------------------------------------
+
+/**
+ * Ödendi haberinin kendiliğinden gelmediği kurulum.
+ *
+ * İki koşulun herhangi biri yetiyor ve ikisi farklı şeyler soruyor:
+ *
+ *   · sağlayıcı bildirim gönderebiliyor mu (iyzico link yönteminde hayır --
+ *     bkz. SAGLAYICI_BILDIRIM_GONDERIYOR),
+ *   · gönderebiliyorsa, doğrulayacak sır tanımlanmış mı.
+ *
+ * Yalnızca ikincisine bakılsaydı hesapta kalmış eski bir sağlayıcı anahtarı
+ * siteye "bildirim geliyor" dedirtir ve elle onay yolunu sessizce kapatırdı:
+ * ödeme alınır, satıcıya haber gitmez, sipariş beklemede kalır.
+ */
+export const elleOnayGerekiyor =
+  !SAGLAYICI_BILDIRIM_GONDERIYOR || !paymentNotificationsEnabled;
+
+/**
+ * Elle onayın gerçekten yapılabildiği durum.
+ *
+ * İkisi de şart: satıcının haberi olmadan onaylayacağı bir şey yok
+ * (`orderNotifyEmail`), imzasız bir onay bağlantısı da onay değil bedava rapor
+ * kuponudur (`cronSecret`). Biri eksikken bağlantı hiç üretilmiyor — çalışmayan
+ * bir düğme göndermektense, satıcıya kurulumun eksik olduğunu söylemek yeğdir.
+ */
+export const elleOnayMumkun =
+  elleOnayGerekiyor && cronSecret.length > 0 && orderNotifyEmail.length > 0;
+
+/**
+ * Alıcıya verilen teslimat sözü, kurulumun gerçekten tutabildiği hâliyle.
+ *
+ * Otomatik bildirim varken rapor ödemeden saniyeler sonra yazılmaya başlıyor
+ * ve "birkaç dakika" doğru bir cümle. Elle onayda değil: teslimat, satıcının
+ * iyzico bildirimini görüp onaylamasını bekliyor. Bu satırlar sayfaların
+ * içine gömülü olsaydı sağlayıcı değişimi onları yerinde bırakır ve site,
+ * tutamayacağı bir söz vermeye devam ederdi -- dijital üründe alıcının haklı
+ * olarak şikâyet edebileceği tam olarak bu.
+ */
+export const teslimatSozu = elleOnayGerekiyor
+  ? "genellikle birkaç saat içinde, en geç 24 saat içinde"
+  : "genellikle birkaç dakika içinde, en geç 24 saat içinde";
+
+/** Aynı sözün cümle ortasına giren kısa hâli. */
+export const teslimatSozuKisa = elleOnayGerekiyor
+  ? "birkaç saat içinde"
+  : "birkaç dakika içinde";
 
 // IndexNow — pings Bing/Yandex the moment new content is published.
 export const indexNowKey = process.env.INDEXNOW_KEY?.trim() ?? "";

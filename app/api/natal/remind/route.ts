@@ -2,6 +2,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isMissingTableError } from "@/lib/api/db-errors";
 import { apiFailure, apiSuccess } from "@/lib/api/response";
 import {
+  elleOnayGerekiyor,
   natalReportCheckoutUrl,
   natalReportCurrency,
   natalReportEnabled,
@@ -10,6 +11,7 @@ import {
 import { renderAbandonedOrderEmail } from "@/lib/email/natal-report";
 import { sendEmail } from "@/lib/email/resend";
 import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
+import { dogumEtiketi } from "@/lib/orders/dogum-etiketi";
 
 // Recovers abandoned checkouts.
 //
@@ -21,12 +23,27 @@ import { isAuthorizedCronRequest } from "@/lib/api/cron-auth";
 // Three rules keep this a nudge rather than a nuisance:
 //
 //   - Only after MIN_AGE_HOURS, so it never races a buyer still typing their
-//     card number into Shopier.
+//     card number into the payment page.
 //   - Only before MAX_AGE_HOURS, because a reminder about a week-old impulse is
 //     a cold email to someone who has forgotten the site.
 //   - Once per order, enforced by claiming the row before sending.
 
-const MIN_AGE_HOURS = 2;
+// Kaç saat sonra hatırlatılacağı ödeme yoluna bağlı ve bu bir ayar değil,
+// bir yanlışı önleme.
+//
+// Otomatik bildirimli kurulumda 'pending' kalan satır gerçekten ödenmemiş
+// demek: ödeme olsaydı bildirim saniyeler içinde gelip satırı 'paid' yapardı.
+// İki saat orada güvenli.
+//
+// Elle onayda öyle değil. Ödemesi yapılmış bir sipariş, satıcı düğmeye basana
+// kadar 'pending' duruyor -- yani iki saatlik pencere, parasını ödemiş birine
+// "siparişin yarım kalmış, tamamla" yazan bir posta gönderirdi. Dijital üründe
+// alıcıya iki kez ödettirme riski taşıyan tek mesaj bu.
+//
+// Altı saat, satıcının iyzico bildirimini görüp onaylaması için fazlasıyla
+// yeterli; sıcak niyeti de aynı gün içinde yakalıyor. Kalan ihtimale karşı
+// postanın kendisi de "ödemeni yaptıysan yok say" satırını taşıyor.
+const MIN_AGE_HOURS = elleOnayGerekiyor ? 6 : 2;
 const MAX_AGE_HOURS = 72;
 const BATCH = 20;
 
@@ -45,15 +62,8 @@ type PendingRow = {
   rising_sign: string | null;
 };
 
-const MONTHS_TR = [
-  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-];
-
 function birthLabelOf(row: PendingRow) {
-  const [year, month, day] = row.birth_date.split("-").map(Number);
-  const time = row.has_birth_time && row.birth_time ? `, ${row.birth_time.slice(0, 5)}` : "";
-  return `${day} ${MONTHS_TR[month - 1]} ${year}${time}`;
+  return dogumEtiketi(row.birth_date, row.has_birth_time ? row.birth_time : null);
 }
 
 export async function POST(request: Request) {

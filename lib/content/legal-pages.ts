@@ -7,11 +7,12 @@ import {
   sellerPhone,
   supportEmail,
   sellerTaxInfo,
+  teslimatSozu,
   synastryReportEnabled,
   synastryReportPrice,
 } from "@/lib/config/env";
 import type { PublicLocale } from "./public-content";
-import { URUN } from "./urun";
+import { ODEME_SAGLAYICI, URUN } from "./urun";
 
 export const legalPageSlugs = [
   "about",
@@ -156,7 +157,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Özel mesajlar: yazdığın mesajların içeriği ve mesajda paylaştığın fotoğraflar. Mesajları okumuyoruz; yalnızca şikayet edilen bir mesaj incelemeye alınabilir.",
         "Bildirim verileri: bildirime izin verirsen cihazının bildirim adresi (push token), işletim sistemi, bildirim tercihlerin ve saat dilimin. İzin vermezsen bunların hiçbiri toplanmaz.",
         "Sitedeki hesaplama araçları: doğum tarihi, saati ve yeri. Bu bilgiler istediğin haritayı hesaplamak için kullanılır.",
-        "Satın alma: rapor sipariş edersen e-posta adresin ve sipariş kaydın. Ödeme Shopier üzerinden alınır; kart bilgilerin hiçbir aşamada bize ulaşmaz.",
+        `Satın alma: rapor sipariş edersen e-posta adresin ve sipariş kaydın. Ödeme ${ODEME_SAGLAYICI} üzerinden alınır; kart bilgilerin hiçbir aşamada bize ulaşmaz.`,
         "Teknik kayıtlar: isteklerin tarih damgası, IP adresi ve hata kayıtları. Kötüye kullanımı durdurmak ve arıza aramak için tutulur.",
 
         "## Neleri toplamıyoruz",
@@ -168,7 +169,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Hukuki dayanak; hizmetin işleyişi için gereken veriler bakımından sözleşmenin ifası, güvenlik kayıtları bakımından meşru menfaat, bildirimler bakımından senin açık iznindir. Bildirim iznini cihaz ayarlarından her an geri alabilirsin.",
 
         "## Kimlerle paylaşıyoruz",
-        "Yalnızca hizmeti çalıştıran sağlayıcılarla ve yalnızca gerektiği kadarıyla: Supabase (veritabanı, kimlik doğrulama, dosya depolama), Expo (bildirim iletimi), Netlify (barındırma), Resend (e-posta gönderimi), Shopier (ödeme). Bu sağlayıcıların sunucuları Türkiye dışında bulunabilir; bu durumda verilerin yurt dışına aktarımı söz konusu olur.",
+        `Yalnızca hizmeti çalıştıran sağlayıcılarla ve yalnızca gerektiği kadarıyla: Supabase (veritabanı, kimlik doğrulama, dosya depolama), Expo (bildirim iletimi), Netlify (barındırma), Resend (e-posta gönderimi), ${ODEME_SAGLAYICI} (ödeme). Bu sağlayıcıların sunucuları Türkiye dışında bulunabilir; bu durumda verilerin yurt dışına aktarımı söz konusu olur.`,
         "Bunun dışında verilerini yalnızca mevzuatın zorunlu kıldığı hâllerde ve yetkili makamların usulüne uygun talebi üzerine paylaşırız.",
 
         "## Ne kadar süre saklıyoruz",
@@ -201,7 +202,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Direct messages: message content and any photos you send in a conversation. We do not read messages; only a reported message may be reviewed.",
         "Notification data: if you grant permission, your device push token, platform, notification preferences and time zone. None of this is collected if you decline.",
         "Website tools: birth date, time and place, used to calculate the chart you asked for.",
-        "Purchases: your email address and order record. Payment is handled by Shopier; card details never reach us.",
+        `Purchases: your email address and order record. Payment is handled by ${ODEME_SAGLAYICI}; card details never reach us.`,
         "Technical logs: request timestamps, IP address and error records, kept to stop abuse and diagnose faults.",
 
         "## What we do not collect",
@@ -213,7 +214,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "The legal basis is performance of the contract for data the service needs to work, legitimate interest for security logs, and your explicit consent for notifications. You can withdraw notification consent at any time in your device settings.",
 
         "## Who we share it with",
-        "Only with the providers that run the service, and only as far as needed: Supabase (database, authentication, file storage), Expo (notification delivery), Netlify (hosting), Resend (email delivery), Shopier (payments). These providers may operate servers outside Türkiye, which means data is transferred abroad.",
+        `Only with the providers that run the service, and only as far as needed: Supabase (database, authentication, file storage), Expo (notification delivery), Netlify (hosting), Resend (email delivery), ${ODEME_SAGLAYICI} (payments). These providers may operate servers outside Türkiye, which means data is transferred abroad.`,
         "Beyond this we disclose data only where legislation requires it and upon a properly issued request from a competent authority.",
 
         "## How long we keep it",
@@ -350,11 +351,11 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         ),
         "Ürün niteliği: Elektronik ortamda teslim edilen gayrimaddi ürün (PDF dosyası). Fiziksel kargo veya teslimat yoktur.",
         "Ödeme tek seferliktir; abonelik veya tekrar eden tahsilat içermez.",
-        "Ödeme şekli: Ödeme, anlaşmalı ödeme kuruluşu Shopier altyapısı üzerinden kredi kartı veya banka kartı ile yapılır. SATICI hiçbir aşamada ALICI'nın kart bilgilerine erişmez ve bu bilgileri saklamaz.",
+        `Ödeme şekli: Ödeme, anlaşmalı ödeme kuruluşu ${ODEME_SAGLAYICI} altyapısı üzerinden kredi kartı veya banka kartı ile yapılır. SATICI hiçbir aşamada ALICI'nın kart bilgilerine erişmez ve bu bilgileri saklamaz.`,
 
         "## 4. Teslimat",
         "Ürün, ödemenin onaylanmasının ardından ALICI'nın sipariş sırasında bildirdiği e-posta adresine PDF dosyası olarak gönderilir.",
-        "Teslimat süresi azami 24 saattir. Uygulamada rapor, ödeme onayından sonra genellikle birkaç dakika içinde hazırlanır ve gönderilir.",
+        `Teslimat süresi azami 24 saattir. Uygulamada rapor ${teslimatSozu} hazırlanır ve gönderilir.`,
         "Teslimat için ALICI'nın geçerli bir e-posta adresi bildirmesi zorunludur. Hatalı, eksik veya erişilemez bir adres bildirilmesi hâlinde teslimatın gerçekleşmemesinden SATICI sorumlu tutulamaz; doğru adres bildirildiğinde teslimat ücretsiz olarak tekrarlanır.",
 
         "## 5. Cayma Hakkı ve İstisnası",
@@ -394,7 +395,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
 
         "## Teslimat nasıl yapılır?",
         `${soldProducts.map((product) => product.title).join(" ve ")}, ödemen onaylandıktan sonra sipariş sırasında bildirdiğin e-posta adresine PDF dosyası olarak gönderilir.`,
-        "Azami teslim süresi 24 saattir. Pratikte rapor, ödeme onayının ardından genellikle birkaç dakika içinde hazırlanıp gönderilir; süreç otomatiktir ve gece gündüz çalışır.",
+        `Azami teslim süresi 24 saattir. Pratikte rapor ${teslimatSozu} hazırlanıp gönderilir.`,
         "Rapor sana ulaşmadıysa önce spam ve tanıtım klasörlerini kontrol et. Orada da yoksa bize yaz — siparişini bulup ücretsiz olarak yeniden göndeririz.",
 
         "## Teslimat ücreti var mı?",

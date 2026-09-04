@@ -21,11 +21,16 @@ const YAZI: Record<State, { baslik: string; metin: string }> = {
     baslik: "Siparişin aranıyor",
     metin: "Kaydın birkaç saniye içinde görünür olur.",
   },
+  // Ödeme bildiriminin kendiliğinden gelmediği kurulumda (iyzico link yöntemi)
+  // bu hâl saatlerce sürebiliyor ve "birkaç dakika içinde eşleşir" cümlesi o
+  // alıcıya yalan söylüyordu: beşinci dakikada sayfayı yenileyip hâlâ aynı
+  // yazıyı gören kişi, ödemesinin kaybolduğunu düşünüyor. Metin artık süre
+  // vermiyor, ne olduğunu söylüyor -- kesin süre zaten teslimat sözünde var.
   unpaid: {
     baslik: "Ödemen bekleniyor",
     metin:
-      "Ödeme bildirimi henüz bize ulaşmadı. Ödemeyi yaptıysan genellikle birkaç dakika " +
-      "içinde eşleşir.",
+      "Ödemeni yaptıysan yapman gereken bir şey yok: siparişin doğrulanınca raporun " +
+      "yazılmaya başlar ve e-postana gelir.",
   },
   preparing: {
     baslik: "Raporun yazılıyor",

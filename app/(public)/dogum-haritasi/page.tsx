@@ -10,8 +10,9 @@ import {
   natalReportPriceAmount,
   publicSiteUrl,
   shopierPaymentApiEnabled,
+  teslimatSozu,
 } from "@/lib/config/env";
-import { URUN } from "@/lib/content/urun";
+import { ODEME_SAGLAYICI, URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 const CURRENCY_SYMBOL: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
@@ -57,12 +58,12 @@ const faqs = [
   {
     question: "Kişisel analiz için ödeme nasıl yapılıyor?",
     answer:
-      "Ödeme Shopier üzerinden alınır; kart bilgilerin bize hiç uğramaz, ödeme sayfası Shopier'in kendi sayfasıdır. Tek seferlik ödemedir, abonelik değildir — sonradan yenilenen bir ücret çıkmaz.",
+      `Ödeme ${ODEME_SAGLAYICI} üzerinden alınır; kart bilgilerin bize hiç uğramaz, ödeme sayfası ${ODEME_SAGLAYICI} tarafından barındırılır ve yeni bir sekmede açılır. Tek seferlik ödemedir, abonelik değildir — sonradan yenilenen bir ücret çıkmaz.`,
   },
   {
     question: "Rapor ne zaman elime geçiyor?",
     answer:
-      "Ödeme onayı bize Shopier'den sunucudan sunucuya gelir, yani ödemeyi yapıp sayfayı kapatsan bile süreç işler. Rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu genellikle birkaç dakika sürer. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç — siparişin tarayıcından tanınır, tek yapman gereken doğum tarihini yazmak.",
+      `Ödemen doğrulandıktan sonra rapor senin haritan için yazılır ve PDF olarak e-postana düşer; bu ${teslimatSozu} olur. Sayfayı kapatman bir şeyi bozmaz: teslimat e-postayla yapılıyor, tarayıcının açık kalmasına bağlı değil. Gelmediğini düşünüyorsan önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç — siparişin tarayıcından tanınır, tek yapman gereken doğum tarihini yazmak.`,
   },
   {
     question: "Rapor gerçekten kişiye özel mi, şablon mu?",
@@ -72,7 +73,7 @@ const faqs = [
   {
     question: "Raporum hangi e-posta adresine gelir?",
     answer:
-      "Shopier'in ödeme sayfasında yazdığın adrese. Not alman ya da ezberlemen gereken bir sipariş numarası yok: numara üretiliyor ama tarayıcında saklanıyor, siteye döndüğünde siparişin kendiliğinden bulunuyor. Rapor gelmezse önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç.",
+      `${ODEME_SAGLAYICI} ödeme sayfasında yazdığın adrese. Not alman ya da ezberlemen gereken bir sipariş numarası yok: numara üretiliyor ama tarayıcında saklanıyor, siteye döndüğünde siparişin kendiliğinden bulunuyor. Rapor gelmezse önce spam klasörüne bak, sonra 'raporumu bul' sayfasını aç.`,
   },
   {
     question: "Ücretsiz harita ile kişisel analiz arasındaki fark ne?",
@@ -132,6 +133,7 @@ export default function DogumHaritasiPage() {
             price: natalReportPrice,
             currency: natalReportCurrency,
             requiresBuyerDetails: shopierPaymentApiEnabled,
+            teslimatSozu,
           }}
         />
       </div>
@@ -193,13 +195,13 @@ export default function DogumHaritasiPage() {
             çıkar. Rapor bu haritadan yazılacağı için önce bu adım gerekir.
           </li>
           <li>
-            <strong>Ödemeyi Shopier üzerinden yaparsın.</strong> Kart bilgilerin bize hiç
-            uğramaz; ödeme sayfası Shopier&apos;in kendi sayfasıdır.
+            <strong>Ödemeyi {ODEME_SAGLAYICI} üzerinden yaparsın.</strong> Ödeme sayfası
+            yeni bir sekmede açılır ve {ODEME_SAGLAYICI} tarafından barındırılır; kart
+            bilgilerin bize hiç uğramaz.
           </li>
           <li>
-            <strong>Rapor yazılır ve e-postana düşer.</strong> Ödeme onayı bize sunucudan
-            sunucuya gelir — sayfayı kapatsan da süreç işler. PDF genellikle birkaç dakika
-            içinde gelir.
+            <strong>Rapor yazılır ve e-postana düşer.</strong> Teslimat e-postayla yapılıyor,
+            yani sekmeyi kapatman bir şeyi bozmaz. PDF {teslimatSozu} gelir.
           </li>
         </ol>
         <p className="tiny-copy">

@@ -10,6 +10,7 @@ import {
   shopierPaymentApiEnabled,
   synastryReportEnabled,
   synastryReportPrice,
+  teslimatSozu,
 } from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -75,6 +76,7 @@ export default function HomePage() {
           price: natalReportPrice,
           currency: natalReportCurrency,
           requiresBuyerDetails: shopierPaymentApiEnabled,
+          teslimatSozu,
         }}
       />
 

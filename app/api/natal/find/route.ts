@@ -96,8 +96,9 @@ export async function POST(request: Request) {
     return apiSuccess({
       state: "unpaid" as const,
       message:
-        "Siparişin duruyor ama ödemesi bize ulaşmamış görünüyor. Ödemeyi yaptıysan " +
-        "birkaç dakika içinde eşleşir; olmazsa bize yaz, elle tamamlayalım.",
+        "Siparişin duruyor ama henüz ödendi olarak işaretlenmemiş. Ödemeyi yaptıysan " +
+        "yapman gereken bir şey yok: doğrulandığı anda raporun yazılır ve e-postana " +
+        "gelir. Uzun sürdüğünü düşünüyorsan bize yaz, elle tamamlayalım.",
     });
   }
 

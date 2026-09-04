@@ -182,7 +182,7 @@ export function parseNatalRequest(body: unknown): ParseResult<ParsedNatalRequest
 
   // E-posta artık isteğe bağlı.
   //
-  // Alıcı adresini Shopier'in ödeme sayfasında zaten yazıyor; aynı bilgiyi bir
+  // Alıcı adresini sağlayıcının ödeme sayfasında zaten yazıyor; aynı bilgiyi bir
   // de burada istemek, iki adresin birbirini tutması şartını doğuruyordu ve
   // tutmadığında sipariş haritayla eşleşmiyordu. Adres artık ödeme bildirimiyle
   // geliyor. Yazılmışsa yine de alınıyor: haritanın ücretsiz kopyasını isteyen

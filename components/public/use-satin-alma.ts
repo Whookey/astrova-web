@@ -25,6 +25,39 @@ type Girdi = {
 
 export type SatinAlmaDurumu = ReturnType<typeof useSatinAlma>;
 
+/**
+ * Ödeme sayfası için boş bir sekme açar — tıklamanın kendi anında.
+ *
+ * Sıra kritik. Adres ancak `fetch` döndükten sonra biliniyor, ama o noktada
+ * tıklama çoktan bitmiş sayılıyor ve tarayıcılar kullanıcı hareketine
+ * bağlanamayan `window.open` çağrılarını engelliyor. Bu yüzden sekme boş
+ * açılıyor ve adresi sonra yazılıyor: engellenen bir açılış değil, bekleyen
+ * bir sekme.
+ *
+ * Neden yeni sekme: iyzico'nun link yönteminde ödeme sonrası alıcıyı bize geri
+ * döndüren bir adres yok (bkz. lib/config/env.ts). Aynı sekmede gidilseydi
+ * ödeme biter bitmez alıcı iyzico'nun teşekkür sayfasında kalırdı -- ne
+ * siparişine, ne raporuna, ne de siteye dönecek bir bağlantısı olurdu. Sekme
+ * bizde kalınca dönüş yolu da bizde kalıyor.
+ *
+ * `noopener` bilerek verilmiyor: özellik dizesine yazıldığında tarayıcı null
+ * döndürüyor ve sekmeye adres yazmak imkânsızlaşıyor. Aynı koruma bir satır
+ * aşağıda, `opener` elle koparılarak sağlanıyor.
+ */
+function odemeSekmesiAc(): Window | null {
+  if (typeof window === "undefined") return null;
+
+  const sekme = window.open("about:blank", "_blank");
+  if (sekme) {
+    try {
+      sekme.opener = null;
+    } catch {
+      // Bazı tarayıcılar yazmaya izin vermiyor; o hâlde zaten koparılmış.
+    }
+  }
+  return sekme;
+}
+
 export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +65,13 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   // Yedek ekran: doğrudan gidiş gerçekleşmezse görünür.
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
+  // Ödeme yeni bir sekmede mi açıldı, yoksa bu sekme mi devredildi.
+  //
+  // Devir ekranının söyleyeceği şey buna bağlı ve ikisi birbirinin yerine
+  // geçmiyor: sekme açıldıysa alıcıya "işin bitince buraya dön" denmeli,
+  // açılamadıysa (engelleyici eklenti) bu sayfa birazdan gidecek demektir ve
+  // aynı cümle onu olmayan bir sekmeyi aramaya gönderir.
+  const [yeniSekme, setYeniSekme] = useState(false);
   // Eksik bir şeyle satın almaya çalışan alıcının deneme sayısı.
   //
   // Boolean olmuyor: ikinci kez deneyen birine onay kutusunun animasyonu
@@ -47,6 +87,10 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
 
   const satinAl = useCallback(
     async (placement: string, govde: Record<string, unknown>) => {
+      // İlk iş, hâlâ tıklamanın içindeyken: ödeme sekmesini aç. Aşağıdaki
+      // `fetch` beklendikten sonra açmaya çalışmak, engellenmeyi garantiler.
+      const odemeSekmesi = odemeSekmesiAc();
+
       setBusy(true);
       setError(null);
 
@@ -80,23 +124,39 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
         const checkoutUrl = data.data?.checkoutUrl;
 
         if (!response.ok || !data.success || (!checkoutUrl && !nextCheckout?.action)) {
+          // Boş sekme kapanıyor: ekranda about:blank bırakmak, alıcıya ödeme
+          // sayfasının açılıp bozulduğunu düşündürür.
+          odemeSekmesi?.close();
           setError(data.error?.message ?? "Sipariş başlatılamadı. Birazdan tekrar dene.");
           setBusy(false);
           return;
         }
 
         if (nextCheckout?.action && nextCheckout.fields) {
-          // Form kendini gönderiyor; `busy` bilerek açık kalıyor ki düğme
+          // İmzalı form bu sekmede gönderiliyor -- alanlar bir POST gövdesi ve
+          // açılmış boş sekmeye taşınamaz. `busy` bilerek açık kalıyor ki düğme
           // ikinci bir siparişe izin vermesin.
+          odemeSekmesi?.close();
           setCheckout({ action: nextCheckout.action, fields: nextCheckout.fields });
           return;
         }
 
-        // Doğrudan ödeme sayfasına. Yedek ekran yine de yerinde duruyor:
-        // gidiş gerçekleşmezse (eklenti engeli, geri tuşu) görünür hale gelir.
+        // Ödeme sayfası bekleyen sekmeye yazılıyor. Yedek ekran her hâlde
+        // çiziliyor: sekme açılamadıysa bu sayfa birazdan gidiyor, açıldıysa
+        // burada kalıp alıcıya ne olduğunu anlatıyor.
         setHandoffUrl(checkoutUrl as string);
-        window.location.assign(checkoutUrl as string);
+        setYeniSekme(odemeSekmesi !== null);
+
+        if (odemeSekmesi) {
+          // `replace`, `assign` değil: boş sekmenin geçmişinde about:blank
+          // bırakmıyor, yani alıcının geri tuşu ödeme sayfasından boş bir
+          // sayfaya değil doğrudan kapanışa gidiyor.
+          odemeSekmesi.location.replace(checkoutUrl as string);
+        } else {
+          window.location.assign(checkoutUrl as string);
+        }
       } catch {
+        odemeSekmesi?.close();
         setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
         setBusy(false);
       }
@@ -115,6 +175,7 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
     uyar,
     checkout,
     handoffUrl,
+    yeniSekme,
     devrediliyor,
     satinAl,
   };

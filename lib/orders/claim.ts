@@ -3,6 +3,7 @@ import { isMissingColumnError, isMissingTableError } from "@/lib/api/db-errors";
 import { cronSecret, orderNotifyEmail } from "@/lib/config/env";
 import { renderOrderNotificationEmail } from "@/lib/email/natal-report";
 import { sendEmail } from "@/lib/email/resend";
+import { dogumEtiketi } from "./dogum-etiketi";
 
 // Turning a payment notification into a paid order, once, whatever door it
 // came through.
@@ -13,26 +14,21 @@ import { sendEmail } from "@/lib/email/resend";
 // signature checks out is identical in all three, so it lives here rather than
 // being written once per route and drifting apart. The routes differ only in
 // how they verify who is calling and what they must answer.
+//
+// Dördüncü kapı imzalı bir bildirim değil, satıcının kendi tıklaması
+// (app/api/natal/onay). iyzico'nun link yöntemi hiçbir bildirim göndermiyor,
+// o yüzden orada "ödeme geldi" diyen tek tanık satıcı. Kapının nasıl
+// doğrulandığı değişiyor; arkasındaki iş değişmiyor -- ve tam olarak bu yüzden
+// o rota da kendi teslimat kodunu yazmıyor, buraya geliyor. Yazsaydı, iki
+// teslimat yolundan yalnızca birinde düzeltilen bir kenar durum (iki kez
+// tıklama, yarım kalan rapor, satıcı bildirimi) diğerinde durmaya devam
+// ederdi.
 
 export type ClaimOutcome = "delivered" | "already" | "unmatched" | "unavailable";
 
 type Matched = { id: string; status: string; email: string | null };
 
 const SELECTION = "id,status,reference_code,email";
-
-const AYLAR_TR = [
-  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-];
-
-/** "2 Ocak 2026, 16:30" — bildirim postasının okunur doğum satırı. */
-function dogumEtiketi(tarih: string | null, saat: string | null): string {
-  if (!tarih) return "—";
-  const [yil, ay, gun] = tarih.split("-").map(Number);
-  if (!yil || !ay || !gun) return tarih;
-  const govde = `${gun} ${AYLAR_TR[ay - 1] ?? ""} ${yil}`.trim();
-  return saat ? `${govde}, ${saat.slice(0, 5)}` : govde;
-}
 
 /**
  * Satıcıya "ödeme alındı" haberini yollar.
@@ -235,6 +231,7 @@ async function findOrder(
 async function alreadyHandled(
   db: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
   paymentRef: string,
+  saglayici: string,
 ): Promise<boolean> {
   if (!paymentRef) return false;
 
@@ -254,7 +251,7 @@ async function alreadyHandled(
     const legacy = await db
       .from("natal_orders")
       .select("id")
-      .eq("note", `Shopier: ${paymentRef}`)
+      .eq("note", `${saglayici}: ${paymentRef}`)
       .limit(1)
       .maybeSingle();
     return Boolean(legacy.data);
@@ -281,6 +278,22 @@ export type ClaimInput = {
   requestUrl: string;
   /** Which door this came through, for log lines that can be told apart. */
   scope: string;
+  /**
+   * Ödemenin alındığı yerin adı — sipariş notuna yazılıyor.
+   *
+   * Varsayılan "Shopier", çünkü bu satırı yazan üç yol da Shopier'in kendi
+   * bildirimleri ve mutabakat notu geriye dönük okunabilir kalmalı: değeri
+   * değiştirmek, eski siparişlerin notunu okuyan aramaları bozardı.
+   */
+  saglayici?: string;
+  /**
+   * Satıcıya "satış oldu" postası atılsın mı.
+   *
+   * Yalnızca elle onay yolunda kapanıyor. Orada satıcı zaten iyzico'nun
+   * bildirimini görüp düğmeye basmış oluyor; ona aynı satışı üçüncü kez haber
+   * vermek, gerçekten okunması gereken postaların arasına gürültü katardı.
+   */
+  bildir?: boolean;
 };
 
 /**
@@ -298,6 +311,8 @@ export async function claimPaidOrder({
   product = null,
   requestUrl,
   scope,
+  saglayici = "Shopier",
+  bildir = true,
 }: ClaimInput): Promise<ClaimOutcome> {
   const db = createAdminSupabaseClient();
   if (!db) {
@@ -307,7 +322,7 @@ export async function claimPaidOrder({
 
   // Asked before searching, because the search cannot tell a redelivery apart
   // from a payment with no matching chart.
-  if (await alreadyHandled(db, paymentRef)) {
+  if (await alreadyHandled(db, paymentRef, saglayici)) {
     console.info("payment notification already handled", { scope, paymentRef });
     return "already";
   }
@@ -341,7 +356,7 @@ export async function claimPaidOrder({
   // payout against orders a query rather than a text search.
   const claim = {
     status: "paid",
-    note: paymentRef ? `Shopier: ${paymentRef}` : null,
+    note: paymentRef ? `${saglayici}: ${paymentRef}` : null,
     updated_at: new Date().toISOString(),
     // Sipariş adressiz açılmış olabilir; teslimat adresi ödeme bildiriminden
     // geliyor. Var olan bir adresin üzerine yazılmıyor: alıcı raporu bir
@@ -384,7 +399,9 @@ export async function claimPaidOrder({
   // Satis bildirimi. Buraya yalnizca imzasi dogrulanmis bir odeme
   // bildirimiyle, ve satir 'pending' iken tek seferde gelinebiliyor -- yani
   // kutuya dusen her satir bir satis ve hicbiri iki kez dusmuyor.
-  void satisBildir(db, order.id, paymentRef, scope).catch(() => {});
+  if (bildir) {
+    void satisBildir(db, order.id, paymentRef, scope).catch(() => {});
+  }
 
   // Fire and abandon: writing a report takes a minute or more, while a
   // notification must be answered in seconds and a buyer may be sitting in

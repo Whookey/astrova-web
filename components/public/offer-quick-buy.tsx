@@ -11,7 +11,7 @@ import type { PaidReportConfig } from "./natal-report-offer";
 // için yol şuydu: şeride bas, beş ekran aşağı in, kartı oku, kutuyu işaretle,
 // satın al. Kararını çoktan vermiş birine ödetilen dört adım.
 //
-// Şimdi ödeme buradan başlıyor: işaretle, bas, Shopier. Sözleşme onayı
+// Şimdi ödeme buradan başlıyor: işaretle, bas, ödeme sayfası. Sözleşme onayı
 // kalkmıyor ve kalkamaz — mesafeli satışta ödeme başlamadan önce olumlu bir
 // irade beyanı gerekiyor ve ön işaretli kutu bu beyan sayılmıyor. O yüzden
 // kutu görünür, boş ve düğmenin üstünde duruyor: mevzuatın istediği sıra da bu.
@@ -83,7 +83,7 @@ export function OfferQuickBuy({
       {durum.checkout ? (
         <CheckoutForm checkout={durum.checkout} />
       ) : durum.handoffUrl ? (
-        <LinkHandoff url={durum.handoffUrl} />
+        <LinkHandoff url={durum.handoffUrl} yeniSekme={durum.yeniSekme} />
       ) : (
         <>
           <ContractConsent

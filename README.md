@@ -5,7 +5,7 @@ Astrova tek bir şey satar: **doğum haritası raporu**. Ziyaretçi haritasını
 anlattığını yazan kişiye özel rapordur. Rapor PDF olarak e-postayla teslim edilir.
 
 Stack: Next.js 16 (App Router) · React 19 · TypeScript (strict) · Supabase (Postgres) ·
-Resend · Shopier · Netlify.
+Resend · iyzico · Netlify.
 
 > **Not.** Üyelik, topluluk, mesajlaşma, sosyal medya otomasyonu ve yönetim paneli
 > mimarisi kaldırıldı (`refactor: uyelik ve topluluk mimarisini kaldir`). Bu depoda
@@ -85,27 +85,60 @@ satırını doğrulanmış girdiden **yeniden** hesaplar; istemciden gelen sonuc
 
 ## Gelir — ücretli rapor, uçtan uca
 
-Satışın üç kapısı var ve hangisinin açılabildiği koda değil Shopier hesabına bağlı. Kod
-üçünü de tanır; kurulu olan hangisiyse odur.
+**Kullanılan yol: iyzico "Link ile Ödeme" (iyzilink).** Şirketi olmayan bir satıcının
+kullanabildiği tek kapı bu; iyzico'nun Sanal POS'u vergi levhası ve şirket kaydı istiyor.
 
-**Kullanılan yol: Otomatik Sipariş Bildirimi (OSB).** Tek anahtar istemeyen mekanizma bu.
-Ödeme API anahtarı çoğu yeni satıcı panelinde hiç görünmez, webhook token'ı ise yalnızca
-uygulama oluşturulurken bir kez gösterilir — OSB'de kullanıcı adı ve şifreyi satıcı kendi
-belirlediği için her hesapta açılabilir.
+Seçimin tek ama büyük bir bedeli var ve mimarinin yarısını o belirliyor: **link yönteminde
+API ve güvenlik anahtarı verilmiyor.** iyzico'nun kendi ifadesiyle *"Link Yöntemi'nde API,
+güvenlik anahtarları bulunmaması sebebiyle internet sitesine entegre edilememektedir."*
+Anahtar olmayınca üç şey birden olmuyor:
+
+- sipariş numaramızı ödemeye iliştirmek,
+- ödendi bildirimini sunucudan sunucuya almak (webhook imzası aynı anahtarla üretiliyor),
+- alıcıyı ödeme sonrası siteye geri döndürmek.
+
+Yani **ödemenin olduğunu bilen tek taraf satıcı.** Teslimat bir imzayla değil, bir tıklamayla
+başlıyor:
 
 ```
 /dogum-haritasi              ziyaretçi doğum verisini girer
   → ücretsiz harita           ekranda eksiksiz gösterilir + e-postayla gönderilir
   → NatalReportOffer          e-posta (yoksa) + sözleşme onayı + "Detaylı raporu al"
   → POST /api/natal/order     sipariş 'pending' yazılır, AST-XXXXXX kodu üretilir
-  → LinkHandoff               kod ekranda gösterilir, alıcı Shopier'e geçer
-  → Shopier ürün sayfası      alıcı öder
-  → POST /api/natal/bildirim  imza doğrulanır → 'paid'      (sunucudan sunucuya)
+                              satıcıya "Sipariş" postası + imzalı onay bağlantısı gider
+  → LinkHandoff               ödeme YENİ SEKMEDE açılır, site sekmesi yerinde kalır
+  → iyzilink sayfası          alıcı öder; iyzico satıcıya kendi satış bildirimini yollar
+  → GET  /api/natal/onay      satıcı iki postayı e-posta adresinden eşleştirir, ekranı görür
+  → POST /api/natal/onay      onaylar → 'paid'
   → POST /api/natal/fulfil    AI raporu yazar → doğrulanır → PDF → e-posta → 'delivered'
 ```
 
-OSB'nin diğer ikisine üstünlüğü, alıcının tarayıcısına hiç bağlı olmaması: ödemeyi yapıp
-sekmeyi kapatan, interneti kopan, siteye hiç dönmeyen müşteri de raporunu alır.
+Üç ayrıntı bu akışta bilerek böyle:
+
+- **Ödeme yeni sekmede açılıyor** (`odemeSekmesiAc`, `use-satin-alma.ts`). Geri dönüş adresi
+  olmadığı için aynı sekmede gidilseydi ödeyen alıcı iyzico'nun teşekkür sayfasında kalırdı —
+  siteye, siparişine ya da raporuna dönecek hiçbir bağlantısı olmadan. Sekme tıklamanın kendi
+  anında boş açılıp adresi sonra yazılıyor; `fetch` beklendikten sonra açmak engellenirdi.
+- **Onay iki adım: GET gösterir, POST teslim eder.** Tek adımlık bir GET, kurumsal posta
+  süzgeçlerinin ve bağlantı tarayıcılarının postadaki adresi kendiliğinden açması yüzünden
+  ödenmemiş siparişleri teslim ettirebilirdi.
+- **Onay bağlantısı imzalı** (`lib/orders/teslim-onayi.ts`, HMAC-SHA256, sır `CRON_SECRET`).
+  İmzasız hâlde bu uç, kendi sipariş kodunu adrese yazan herkese bedava rapor verirdi.
+
+Teslimatın kendisi doğrulama biçiminden bağımsız: her kapı `lib/orders/claim.ts` içine
+giriyor, yani iki kez tıklama, yarım kalan rapor ve satıcı bildirimi tek yerde çözülüyor.
+
+**Sağlayıcı değişimi tek satır.** `SAGLAYICI_BILDIRIM_GONDERIYOR` (`lib/content/urun.ts`)
+`true` olduğu gün elle onay kapanıyor, teslimat otomatiğe dönüyor ve alıcıya verilen süre
+sözü (`teslimatSozu`) kendiliğinden "birkaç dakika"ya iniyor. Bu bayrak bilerek ortam
+değişkeninden okunmuyor: önceki hâlinde hesapta unutulmuş tek bir `SHOPIER_WEBHOOK_TOKEN`
+satırı siteye "bildirim geliyor" dedirtiyor ve elle onay postasını sessizce kapatıyordu.
+
+### Shopier — şu an kapalı, kod yerinde
+
+Aşağıdaki üç kapı Shopier hesabına bağlıydı ve kod hepsini hâlâ tanıyor. Anahtarları
+girildiği gün otomatik teslimat geri geliyor; iyzico'ya geçerken silinmediler çünkü
+Sanal POS alınırsa çalışan yol bunlar.
 
 İmza:
 
@@ -122,8 +155,10 @@ zayıflatmaz — her aday aynı şifreyle hesaplanır. *(Gerçek panel testinde 
 isteğiyle gönderir; hem geçerli imzanın kabul edildiğini hem sahtesinin reddedildiğini
 kanıtlar.
 
-- **Satış `NATAL_REPORT_CHECKOUT_URL` ile açılır**, teslimat `SHOPIER_OSB_KULLANICI` +
-  `SHOPIER_OSB_SIFRE` ile. İkisi de boşsa sipariş alınır ama hiçbir şey onu `paid` yapmaz.
+- **Satış `NATAL_REPORT_CHECKOUT_URL` ile açılır.** iyzico yolunda teslimatı açan
+  `ORDER_NOTIFY_EMAIL` + `CRON_SECRET`; ikisinden biri boşsa sipariş alınır ama
+  onaylanacak bir düğme hiç üretilmez. Shopier yolunda karşılığı
+  `SHOPIER_OSB_KULLANICI` + `SHOPIER_OSB_SIFRE`.
 - **Sipariş eşleştirmesi iki kademelidir:** önce sipariş notundaki referans kodu (birebir),
   bulunamazsa alıcının e-postasıyla en yeni `pending` sipariş (tahmin). **Shopier ürün
   sayfasında sipariş notu alanı yok** (28.08.2026), yani düz link yolunda pratikte ikinci
@@ -149,7 +184,8 @@ gelen POST : base64( HMAC-SHA256( random_nr + platform_order_id, secret ) )
 ```
 
 Ödeme API'si açıldığında checkout, imzalı alanları Shopier'e POST eden gerçek bir formdur;
-bu yüzden CSP'de `form-action` Shopier'i de içerir.
+bu yüzden CSP'de `form-action` Shopier'i de içerir. iyzilink yolu form göndermiyor, adres
+değiştiriyor — `form-action` orada devreye girmiyor ve iyzico bilerek listeye eklenmedi.
 
 - **Terk edilen sepetler** saatlik taranır (`remind-orders.mts` → `/api/natal/remind`).
   2–72 saat arası `pending` kalan siparişe **bir kez** hatırlatma gider.
@@ -203,8 +239,8 @@ hiçbir şey basılmaz. Satış hunisindeki sayfalara reklam konmaz.
 Zorunlu: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`.
 
-Satış ve teslimat için: `NATAL_REPORT_CHECKOUT_URL`, `NATAL_REPORT_PRICE`,
-`SHOPIER_OSB_KULLANICI`, `SHOPIER_OSB_SIFRE`, `SHOPIER_URUN_ID`, `SELLER_LEGAL_NAME`,
+Satış ve teslimat için: `NATAL_REPORT_CHECKOUT_URL` (iyzilink adresi),
+`NATAL_REPORT_PRICE`, `ORDER_NOTIFY_EMAIL`, `SELLER_LEGAL_NAME`,
 `SELLER_ADDRESS`, `SELLER_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET` ve
 model anahtarlarından **en az biri**: `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` /
 `GOOGLE_AI_API_KEY`.
@@ -251,5 +287,6 @@ npm run build           # production build
 npm run verify:shopier  # Shopier imza formülleri PHP referansıyla tutuyor mu
 npm run verify:osb      # OSB ucunu ayakta sına (geçerli imza kabul, sahte imza ret)
 npm run verify:kopru    # hesaplayıcı → doğum haritası köprüsü (alan adları, biçim denetimi)
+npm run verify:onay     # elle teslim onayı: imza tutuyor mu, eksik kurulumda düğme çıkıyor mu
 npm run verify:all      # typecheck + lint + tüm doğrulamalar
 ```

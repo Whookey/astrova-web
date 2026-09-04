@@ -262,6 +262,105 @@ export function renderOrderNotificationEmail(args: {
   };
 }
 
+// Satıcıya: "biri sipariş verdi, ödemesi geldiyse onayla."
+//
+// Bu posta yalnızca ödeme bildirimi ALINAMAYAN kurulumda gönderiliyor
+// (lib/config/env.ts → elleOnayGerekiyor). iyzico'nun link yönteminde
+// sunucumuza hiçbir şey gelmiyor; ödemenin olduğunu bilen tek yer satıcının
+// iyzico bildirimi. O bildirimde alıcının adresi ve tutar var ama hangi
+// haritanın satıldığı yok -- bu posta tam olarak o eksik yarısı, ve iki
+// tarafı birleştiren şey alıcının e-posta adresi.
+//
+// Bir sipariş satırı ödemeden ÖNCE yazılıyor, yani bu postaların bir kısmı
+// hiç ödenmeyecek siparişler. Bunu bilerek göze alıyoruz: alarm değil,
+// arama listesi. Satıcı bu postayı kendiliğinden okumuyor -- iyzico bildirimi
+// geldiğinde aynı adresi bu kutuda aratıyor ve düğmeye basıyor. Konu satırı
+// bu yüzden "satış" demiyor: gerçek satış bildirimi (renderOrderNotificationEmail)
+// başka bir posta ve onun okunmadan geçilmemesi gerekiyor.
+export function renderPendingOrderEmail(args: {
+  referenceCode: string;
+  email: string;
+  birthLabel: string;
+  cityName: string;
+  priceLabel: string;
+  isSynastry: boolean;
+  buyerName: string | null;
+  /** İmzalı tek tıklık onay adresi; kurulum eksikse null. */
+  onayUrl: string | null;
+  saglayici: string;
+}) {
+  const rows: Array<[string, string]> = [
+    ["Referans", args.referenceCode],
+    ["Ürün", args.isSynastry ? "İLİŞKİ RAPORU" : "Doğum haritası"],
+    ["Tutar", args.priceLabel],
+    ["Alıcı", args.buyerName || "—"],
+    ["E-posta", args.email || "— (ödeme sayfasında yazacak)"],
+    ["Doğum", `${args.birthLabel} · ${args.cityName}`],
+  ];
+
+  const eslestirme = args.email
+    ? `${args.saglayici} bildirimindeki adres ${args.email} ise bu sipariş odur.`
+    : `Alıcı adresini bize vermedi; ${args.saglayici} bildirimindeki tutar ve saat bu siparişle uyuşuyorsa bu sipariş odur.`;
+
+  const dugmeHtml = args.onayUrl
+    ? `<p style="margin:0 0 22px;">
+        <a href="${escapeHtml(args.onayUrl)}"
+           style="display:inline-block;padding:13px 24px;border-radius:999px;background:#8465ff;color:#ffffff;font-weight:600;font-size:15px;text-decoration:none;">
+          Ödeme geldi — raporu gönder
+        </a>
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#8b86a6;">
+        Düğme bir onay ekranı açar, doğrudan göndermez. Ödemeyi göremiyorsan hiçbir şey
+        yapma: sipariş beklemede kalır ve alıcıya iki saat sonra kaldığı yerden devam
+        bağlantısı gider.
+      </p>`
+    : `<p style="margin:0;font-size:13px;line-height:1.6;color:#ff8a6b;">
+        Tek tıklık onay bağlantısı üretilemedi: CRON_SECRET tanımlı değil. Bu sipariş
+        onaylanamaz ve rapor hiç gönderilemez — ortam değişkenini tanımlayıp yeniden
+        dağıtman gerekiyor.
+      </p>`;
+
+  const contentHtml = `
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#cfc9e6;">
+        Biri sipariş oluşturdu ve ödeme sayfasına gitti. <strong style="color:#f5f2ff;">Bu
+        henüz bir satış değil</strong> — ${escapeHtml(args.saglayici)} link yönteminde ödeme
+        haberi bize ulaşmıyor, o yüzden onayı sen veriyorsun. ${escapeHtml(eslestirme)}
+      </p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;">
+        ${rows
+          .map(
+            ([label, value]) => `
+        <tr>
+          <td style="${CELL}color:#aea8c8;width:110px;">${escapeHtml(label)}</td>
+          <td style="${CELL}color:#f5f2ff;">${escapeHtml(value)}</td>
+        </tr>`,
+          )
+          .join("")}
+      </table>
+      ${dugmeHtml}`;
+
+  const text = [
+    `Yeni sipariş — ödeme bekliyor. ${eslestirme}`,
+    "",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    args.onayUrl
+      ? `Ödeme geldiyse onayla:\n${args.onayUrl}`
+      : "UYARI: CRON_SECRET tanımlı olmadığı için onay bağlantısı üretilemedi.",
+  ].join("\n");
+
+  return {
+    html: renderEmailDocument({
+      heading: "Yeni sipariş — ödeme bekliyor",
+      previewText: `${args.referenceCode} · ${args.priceLabel} · ${args.email || "adres yok"}`,
+      contentHtml,
+      footnote:
+        "Astrova sipariş bildirimi. Ödeme onayı otomatik alınamadığı için gönderiliyor.",
+    }),
+    text,
+  };
+}
+
 // The reminder for an order that started checkout and never finished.
 //
 // A 'pending' row two hours old is someone who wanted the report, entered their
@@ -302,7 +401,10 @@ export function renderAbandonedOrderEmail(args: {
     `Kaldığın yerden devam etmek istersen (${args.priceLabel}):`,
     args.checkoutUrl,
     "",
-    "Fikrini değiştirdiysen bu e-postayı yok sayabilirsin — bir daha hatırlatmayacağız.",
+    "Ödemeni yaptıysan bu e-postayı yok say: onay bazen bizim tarafımızda birkaç saat",
+    "gecikiyor ve raporun yine gelecek. İkinci kez ödeme yapman gerekmiyor.",
+    "",
+    "Fikrini değiştirdiysen de bir şey yapmana gerek yok — bir daha hatırlatmayacağız.",
     "Hesapladığın ücretsiz haritan zaten sende kalıyor.",
     "Astrova",
   ].join("\n");
@@ -332,8 +434,13 @@ export function renderAbandonedOrderEmail(args: {
           Siparişimi tamamla — ${escapeHtml(args.priceLabel)}
         </a>
       </p>
+      <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#cfc9e6;">
+        <strong style="color:#f5f2ff;">Ödemeni yaptıysan bu e-postayı yok say.</strong>
+        Onay bazen bizim tarafımızda birkaç saat gecikiyor; raporun yine gelecek ve ikinci
+        kez ödeme yapman gerekmiyor.
+      </p>
       <p style="margin:0;font-size:13px;line-height:1.6;color:#8b86a6;">
-        Fikrini değiştirdiysen hiçbir şey yapmana gerek yok; bu konuda seni bir daha
+        Fikrini değiştirdiysen de hiçbir şey yapmana gerek yok; bu konuda seni bir daha
         rahatsız etmeyeceğiz. Ücretsiz hesapladığın haritan her hâlükârda sende kalıyor.
       </p>`;
 
