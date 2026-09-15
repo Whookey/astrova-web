@@ -23,8 +23,16 @@ import {
 import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 import { ReportCta } from "@/components/public/report-cta";
+import { HizliBaslangic } from "@/components/public/hizli-baslangic";
 
 type PageProps = { params: Promise<{ sign: string; other: string }> };
+
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return zodiacSigns.flatMap((sign) =>
@@ -43,7 +51,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     pathname: `/compatibility/${sign}/${other}`,
     title: `${nameA} ve ${nameB} Uyumu — %${report.score}`,
     description: `${nameA} ve ${nameB} burçları uyumlu mu? Aşk, iletişim ve uzun vadeli ilişki uyumu, güçlü yönler ve dikkat edilmesi gerekenler.`,
-    imagePath: `/zodiac/${sign}/opengraph-image`,
   });
 }
 
@@ -89,6 +96,16 @@ export default async function CompatibilityPairPage({ params }: PageProps) {
           </span>
         </div>
       </header>
+
+      {/* Ziyaretci bu sayfaya "biz uyumlu muyuz" diye geldi ve cevabini
+          yukaridaki puanda gordu. Bir sonraki adim ayni sorunun gercek
+          hali; asagidaki ReportCta bunu uzun uzun anlatiyor, bu satir
+          yalnizca kapiyi ilk ekranda gosteriyor. Ayni yere gidiyorlar. */}
+      <HizliBaslangic
+        cumle={`Bu puan iki güneş burcuna bakar. İkinizin doğum saatini ve şehrini de girerseniz Ay, Venüs ve Mars açılarınızla birlikte gerçek haritanızı ücretsiz hesaplarız.`}
+        eylem="Uyumumuzu Ücretsiz Hesapla"
+        href="/iliski-raporu"
+      />
 
       {report.sections.map((section) => (
         <section key={section.heading} className="card page-stack">

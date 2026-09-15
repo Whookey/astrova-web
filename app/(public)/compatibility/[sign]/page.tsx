@@ -1,4 +1,5 @@
 import { ReportCta } from "@/components/public/report-cta";
+import { HizliBaslangic } from "@/components/public/hizli-baslangic";
 import { NewsletterSignup } from "@/components/public/newsletter-signup";
 import { ToolLinks } from "@/components/public/tool-links";
 import type { Metadata } from "next";
@@ -24,6 +25,13 @@ import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 type PageProps = { params: Promise<{ sign: string }> };
 
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return zodiacSigns.map((sign) => ({ sign }));
 }
@@ -37,7 +45,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     pathname: `/compatibility/${sign}`,
     title: `${name} Burcu Uyumu — Hangi Burçla Anlaşır?`,
     description: `${name} burcunun 12 burçla uyum puanları. ${name} burcu en çok hangi burçla anlaşır, hangi eşleşmeler çaba ister?`,
-    imagePath: `/zodiac/${sign}/opengraph-image`,
   });
 }
 
@@ -97,6 +104,14 @@ export default async function CompatibilitySignPage({ params }: PageProps) {
           vadeli ilişki başlıklarında detaylı analizi okuyabilirsin.
         </p>
       </header>
+
+      {/* Bu sayfa on iki esleşmeyi siraliyor; ziyaretcinin aradigi tek bir
+          ikili ve o ikilinin gercek hali iki haritada. */}
+      <HizliBaslangic
+        cumle="Bu sıralama güneş burçlarına bakar. İkinizin doğum saatini ve şehrini de girerseniz aranızdaki gerçek açıları ücretsiz görürsünüz."
+        eylem="Uyumumuzu Ücretsiz Hesapla"
+        href="/iliski-raporu"
+      />
 
       <section className="pub-section">
         <h2 className="section-title">{name} burcunun uyum tablosu</h2>

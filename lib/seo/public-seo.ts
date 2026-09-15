@@ -19,7 +19,21 @@ export function withPublicMetadata(args: {
    */
   noindex?: boolean;
 }): Metadata {
-  const imagePath = args.imagePath ?? `/opengraph-image`;
+  // Varsayilan paylasim gorseli.
+  //
+  // Bu adres dogruydu ama dosyasi yoktu: app/opengraph-image.tsx eklenene
+  // kadar sitedeki HER sayfanin og:image ve twitter:image etiketi 404'e
+  // isaret ediyordu, yani WhatsApp/Instagram/X'te paylasilan her baglanti
+  // gorselsiz bir kart olarak aciliyordu.
+  //
+  // Adresin saglama eki almamasi bir tesaduf degil, parametresiz olmasinin
+  // sonucu: Next yalnizca dinamik (params alan) gorsel rotalarina
+  // `-<hash>` ekliyor. Bu yuzden kok gorsele elle isaret etmek guvenli,
+  // burc basina uretilen bir gorsele degil.
+  //
+  // Not: metadata icinde openGraph tanimlandiginda Next dosya tabanli gorseli
+  // KENDILIGINDEN eklemiyor -- bu yuzden adres burada aciktan yaziliyor.
+  const imagePath = args.imagePath ?? "/opengraph-image";
   const ogType = args.ogType ?? "article";
 
   // Kok duzendeki sablon her basliga " | Astrova" ekliyor. Bu, basligi markayla

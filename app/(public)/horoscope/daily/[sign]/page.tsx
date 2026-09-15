@@ -24,11 +24,19 @@ import { zodiacSigns, type ZodiacSign } from "@/lib/domain/astrova";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 import { getDateKey } from "@/lib/time/date-key";
 import { ReportCta } from "@/components/public/report-cta";
+import { HizliBaslangic } from "@/components/public/hizli-baslangic";
 
 type PageProps = { params: Promise<{ sign: string }> };
 
 // Rebuild hourly so a page fetched at 00:05 doesn't serve yesterday's date.
 export const revalidate = 3600;
+
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return zodiacSigns.map((sign) => ({ sign }));
@@ -44,7 +52,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     pathname: `/horoscope/daily/${sign}`,
     title: `${name} Burcu Günlük Yorum — ${formatDateKeyTr(dateKey)}`,
     description: `${name} burcu için bugünün aşk, kariyer, para ve enerji yorumu. ${name} burcunun günlük şanslı sayısı, rengi ve uyumlu burcu.`,
-    imagePath: `/zodiac/${sign}/opengraph-image`,
   });
 }
 
@@ -103,6 +110,15 @@ export default async function DailyHoroscopePage({ params }: PageProps) {
         </div>
         <p className="page-copy">{content.summary}</p>
       </header>
+
+      {/* En cok Reels trafigi bu sayfa turune iniyor. Ziyaretci burcunun
+          gununu okumaya geldi; okudugu metin o burctaki herkes icin ayni.
+          Ucretsiz haritasi ise yalnizca onun -- ve uc alan uzakta. */}
+      <HizliBaslangic
+        cumle={`Bu yorum bütün ${name} burçları için aynı. Doğum tarihini, saatini ve şehrini gir; sana özel haritanı ücretsiz çıkar.`}
+        eylem="Doğum Haritamı Ücretsiz Çıkar"
+        href="/dogum-haritasi"
+      />
 
       <section className="lucky-strip" aria-label="Günün öne çıkanları">
         <div className="lucky-strip__item">

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicMobileMenu } from "@/components/public/public-mobile-menu";
-import { natalReportEnabled, publicSiteUrl } from "@/lib/config/env";
+import { natalReportEnabled, publicSiteUrl, supportEmail } from "@/lib/config/env";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,7 +68,15 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </nav>
 
           <div className="inline-actions inline-actions--tight">
-            <Link className="button--ghost" href="/dogum-haritasi">
+            {/* Telefonda gizleniyor (bkz. .public-header__cta).
+                Basligin icerigi tek satira sigmiyordu: marka, bu dugme ve
+                hamburger yan yana ~500px istiyor, 360px'lik bir ekranda
+                flex-wrap uculu bir yigin uretiyordu ve baslik 181px'e
+                cikiyordu -- ana sayfada dogum haritasi formunun ilk ekrandan
+                tamamen dusmesi demek. Ayni cagri telefonda kaybolmuyor:
+                hamburger menunun en ustunde ayni adres ve ayni metinle
+                duruyor (appHref/appLabel). */}
+            <Link className="button--ghost public-header__cta" href="/dogum-haritasi">
               Haritamı Ücretsiz Çıkar
             </Link>
             <PublicMobileMenu
@@ -171,13 +179,24 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           inLanguage: "tr",
         }}
       />
+      {/* Organization: Google'in "bu siteyi kim isletiyor" sorusunun cevabi.
+          sameAs bos bir dizi olarak duruyordu -- hicbir sey soylemeyen bir
+          alan. Logo ve iletisim noktasi ise gercekten var olan iki sey ve
+          bilgi panelinde kullanilabiliyor. Uydurma sosyal hesap eklenmedi:
+          olmayan bir profili bildirmek yapisal veriyi yanlis yapar. */}
       <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Astrova",
           url: publicSiteUrl.replace(/\/$/, ""),
-          sameAs: [],
+          logo: `${publicSiteUrl.replace(/\/$/, "")}/astrova-logo.png`,
+          contactPoint: {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: supportEmail,
+            availableLanguage: ["tr"],
+          },
         }}
       />
     </div>

@@ -35,6 +35,9 @@ export const metadata = withPublicMetadata({
   title: "Astrova — Doğum haritanı ücretsiz çıkar",
   description:
     "Doğum tarihini, saatini ve şehrini gir; gezegenlerinin burç ve ev yerleşimlerini, yükselen burcunu ve element dengeni ücretsiz gör. Haritanın sana ne anlattığını yazan kişiye özel analiz PDF olarak e-postana gelir.",
+  // Ana sayfa bir makale degil. Varsayilan "article" kalirsa paylasim
+  // onizlemesi sayfayi yayin tarihi olan bir yaziymis gibi tanitiyor.
+  ogType: "website",
 });
 
 const CURRENCY_SYMBOL: Record<string, string> = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { track } from "@/lib/analytics/track";
 import type { Checkout } from "./checkout-handoff";
 
@@ -60,6 +60,21 @@ function odemeSekmesiAc(): Window | null {
 
 export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
   const [busy, setBusy] = useState(false);
+  /**
+   * Ayni tiklamanin iki siparise donusmesini engelleyen kilit.
+   *
+   * `busy` bunu tek basina yapamiyor cunku o bir state: setBusy(true)
+   * cagrildiktan sonra bile, React yeniden cizene kadar olay isleyicisi
+   * kapanisindaki `busy` hala false. Hizli iki tiklama (ya da dokunmatikte
+   * tek bir dokunusun uretebildigi cift olay) ikisi de o eski degeri okuyor
+   * ve /api/natal/order iki kez cagriliyor: veritabaninda iki 'pending'
+   * satir, saticiya iki bildirim, aliciya iki ayri odeme sekmesi.
+   *
+   * Ref ayni anda degisiyor, yani ikinci tiklama ilkinin actigi kilidi
+   * gercekten goruyor. Cagiran taraflardaki `if (busy) return` kontrolu
+   * kaliyor -- o dugmenin gorunumunu yonetiyor; bu ise dogruluk kontrolu.
+   */
+  const kilit = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // İmzalı form yolu (Ödeme API'si). Ürün bağlantısı yolunda hiç oluşmuyor.
   const [checkout, setCheckout] = useState<Checkout | null>(null);
@@ -87,6 +102,11 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
 
   const satinAl = useCallback(
     async (placement: string, govde: Record<string, unknown>) => {
+      // Kilit sekme acilmadan once: engellenen ikinci tiklama bos bir sekme
+      // bile actirmamali.
+      if (kilit.current) return;
+      kilit.current = true;
+
       // İlk iş, hâlâ tıklamanın içindeyken: ödeme sekmesini aç. Aşağıdaki
       // `fetch` beklendikten sonra açmaya çalışmak, engellenmeyi garantiler.
       const odemeSekmesi = odemeSekmesiAc();
@@ -129,6 +149,8 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
           odemeSekmesi?.close();
           setError(data.error?.message ?? "Sipariş başlatılamadı. Birazdan tekrar dene.");
           setBusy(false);
+          // Sipariş alınamadı: alıcı tekrar deneyebilmeli.
+          kilit.current = false;
           return;
         }
 
@@ -159,6 +181,7 @@ export function useSatinAlma({ urun, fiyat, currency }: Girdi) {
         odemeSekmesi?.close();
         setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
         setBusy(false);
+        kilit.current = false;
       }
     },
     [urun, fiyat, currency],

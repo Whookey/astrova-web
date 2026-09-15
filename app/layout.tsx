@@ -61,12 +61,17 @@ export const metadata: Metadata = {
     url: publicSiteUrl,
     siteName: "Astrova",
     type: "website",
+    // Kart "summary_large_image" diyor; gorsel vermezse paylasim onizlemesi
+    // buyuk ve bos bir kutu olarak aciliyordu. Adres app/opengraph-image.tsx
+    // tarafindan uretiliyor.
+    images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Astrova | Doğum Haritası ve Burç Yorumları",
     description:
       "Doğum tarihini, saatini ve şehrini gir; doğum haritanı ücretsiz çıkar.",
+    images: ["/opengraph-image"],
   },
   verification: {
     google: publicGoogleSiteVerification || undefined,

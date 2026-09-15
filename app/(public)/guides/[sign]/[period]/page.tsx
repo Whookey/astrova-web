@@ -57,6 +57,13 @@ function isPeriod(value: string): value is GuidePeriod {
   return periods.includes(value as GuidePeriod);
 }
 
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return zodiacSigns.flatMap((sign) => periods.map((period) => ({ sign, period })));
 }
@@ -70,7 +77,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     pathname: `/guides/${sign}/${period}`,
     title: `${name} Burcu ${periodLabel[period]} Yorum ve Rehber`,
     description: `${name} burcu için ${periodLabel[period].toLowerCase()} rehber: aşk, kariyer ve para başlıklarında ${periodWindow[period]} öne çıkan temalar.`,
-    imagePath: `/zodiac/${sign}/opengraph-image`,
   });
 }
 

@@ -1257,6 +1257,21 @@ a.settings-item:hover {
   color: var(--text-muted);
 }
 
+/* Baslikta marka + cagri + hamburger yan yana ~500px istiyor. Bunun altinda
+   flex-wrap devreye giriyor ve baslik iki-uc satira cikiyor; olculen hali
+   360px'de 181px yukseklikti, yani ilk ekranin dortte biri. Cagri telefonda
+   hamburger menunun en ustunde zaten duruyor, o yuzden burada gizlenmesi bir
+   sey eksiltmiyor -- yalnizca ayni sey iki kez cizilmiyor. */
+.public-header__cta {
+  display: none;
+}
+
+@media (min-width: 560px) {
+  .public-header__cta {
+    display: inline-flex;
+  }
+}
+
 .public-main {
   padding: 28px 0 48px;
 }
@@ -7008,6 +7023,46 @@ img[loading="lazy"] {
    Given a warm border and a lift so it reads as an offer rather than as one
    more section of the article it interrupts — a card that looks identical to
    its neighbours gets scrolled past as body copy. */
+/* ── Hızlı başlangıç şeridi ────────────────────────────────────────────────
+   İçerik sayfasının ilk ekranındaki tek eylem (bkz.
+   components/public/hizli-baslangic.tsx). Kart değil şerit olması kasıtlı:
+   ziyaretçi o sayfaya okumaya geldi, şerit onun önüne geçmemeli. Telefonda
+   tek sütuna düşüyor ve düğme tam genişlik alıyor — 390px'de yan yana duran
+   bir cümle ve düğme, düğmeyi tıklanamayacak kadar daraltıyordu. */
+.hizli-baslangic {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(241, 201, 110, 0.28);
+  border-radius: var(--radius-md);
+  background: linear-gradient(140deg, rgba(132, 101, 255, 0.1), rgba(241, 201, 110, 0.05));
+}
+
+.hizli-baslangic__cumle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.hizli-baslangic__dugme {
+  justify-self: stretch;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .hizli-baslangic {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .hizli-baslangic__dugme {
+    justify-self: end;
+    white-space: nowrap;
+  }
+}
+
 .report-cta {
   display: grid;
   gap: 12px;

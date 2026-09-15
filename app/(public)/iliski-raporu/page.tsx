@@ -22,6 +22,8 @@ export const metadata = withPublicMetadata({
   title: "Burç Uyumu Hesaplama — İki Doğum Haritasının Karşılaştırması",
   description:
     "İki kişinin doğum tarihi, saati ve şehrini gir; aranızdaki gezegen açılarını, ev bindirmelerini ve hesaplanan uyum puanını ücretsiz gör. Ne anlama geldiğini anlatan kişiye özel ilişki analizi PDF olarak e-postana gelir.",
+  // Arac sayfasi; makale degil.
+  ogType: "website",
 });
 
 const faqs = [

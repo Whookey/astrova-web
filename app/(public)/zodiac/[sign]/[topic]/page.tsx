@@ -14,6 +14,13 @@ const topicLabels: Record<Topic, string> = { love: "Aşk", career: "Kariyer", mo
 
 type PageProps = { params: Promise<{ sign: string; topic: string }> };
 
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return zodiacSigns.flatMap((sign) => topics.map((topic) => ({ sign, topic })));
 }

@@ -22,6 +22,8 @@ export const metadata = withPublicMetadata({
   title: "Doğum Haritası Hesaplama — Ücretsiz Harita, Detaylı Yorum",
   description:
     "Doğum tarihi, saati ve şehrini gir; gezegenlerinin burç ve ev yerleşimlerini, yükselen burcunu, açılarını ve element dengeni ücretsiz hesapla. Haritanın sana ne anlattığını yazan kişiye özel analiz PDF olarak e-postana gelir.",
+  // Arac sayfasi; makale degil.
+  ogType: "website",
 });
 
 const faqs = [

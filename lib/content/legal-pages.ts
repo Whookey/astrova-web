@@ -41,6 +41,31 @@ const seller = {
   email: sellerEmail || MISSING,
 };
 
+// Gizlilik politikasinin "veri sorumlusu" satiri ayri, ve bilerek.
+//
+// `seller` alanlari MISSING isaretini tasiyor ve bu, satis sozlesmesinde dogru
+// karar: o sayfa satici kimligi tamamlanana kadar ne altbilgide ne site
+// haritasinda gorunuyor, yani isaret yalnizca isletmeciye gorunuyor.
+//
+// Gizlilik politikasi oyle degil. O sayfa her zaman altbilgide, her zaman site
+// haritasinda ve her zaman dizine aciliyor -- SELLER_* bos oldugu surece
+// "[EKSIK — SELLER_* ortam degiskenlerini doldur]" cumlesi sitenin en cok
+// denetlenen sayfasinda, arama sonuclarinda ve AdSense incelemesinde
+// gorunuyordu. Isletmeciye not birakmanin dogru yeri yayinlanmis bir gizlilik
+// politikasi degil.
+//
+// Eksikken satir bir sey uydurmuyor, daha azini soyluyor: kimin sorumlu
+// oldugunu iddia etmeden, yazilabilecek calisan bir adres veriyor
+// (supportEmail her zaman cozuluyor). SELLER_LEGAL_NAME girildigi gun tam
+// cumle kendiliginden geri geliyor.
+const privacyControllerTr = sellerLegalName
+  ? `Verilerden sorumlu taraf ${sellerLegalName}, iletişim adresi ${supportEmail}.`
+  : `Veri sorumlusuna ${supportEmail} adresinden ulaşabilirsin.`;
+
+const privacyControllerEn = sellerLegalName
+  ? `The data controller is ${sellerLegalName}; contact: ${supportEmail}.`
+  : `You can reach the data controller at ${supportEmail}.`;
+
 // A phone number the seller has chosen not to publish is an absence, not a gap.
 //
 // Printing MISSING here would put "[EKSİK — …]" on the one page buyers read
@@ -109,16 +134,59 @@ type LegalPage = {
 };
 
 const legalPages: Record<LegalSlug, LegalPage> = {
+  // Hakkimizda iki cumleydi ve ikisi de sitenin ne yaptigini soylemiyordu:
+  // "rehber platformudur" cumlesi herhangi bir siteyi anlatabilirdi ve sayfa
+  // 30 kelimeydi. Bir ziyaretcinin -- ve reklam agi incelemesinin -- burada
+  // aradigi sey bu: kim yaziyor, hesaplama nereden geliyor, ne satiliyor,
+  // neye guvenilmemeli.
+  //
+  // Asagidaki her cumle depodan dogrulanabilir: hesaplama yontemi ve ev
+  // sistemi lib/astrology/ephemeris.ts, icerik motorlarinin deterministik
+  // oldugu lib/content/*, raporun makine denetimi lib/report/verify.ts.
+  // Kurulus yili, ekip buyuklugu, kullanici sayisi ya da bir astrolog unvani
+  // gibi depodan okunamayan hicbir sey yazilmadi.
   about: {
     title: { tr: "Hakkımızda", en: "About" },
     body: {
       tr: [
-        "Astrova, astroloji içeriklerini sade bir dille sunan bir rehber platformudur.",
-        "Amacımız kullanıcıların günlük yorum, burç karakterleri ve uyum içeriklerine net şekilde ulaşmasını sağlamaktır.",
+        "Astrova, doğum haritanı ücretsiz hesaplayabildiğin ve astrolojinin ne anlattığını sade bir dille okuyabildiğin bir Türkçe astroloji sitesidir. Bir Emoftware ürünüdür.",
+
+        "## Ne yapıyoruz",
+        "Sitede iki tür içerik var. Birincisi araçlar: doğum haritası hesaplama, yükselen burç hesaplama, burç hesaplama ve iki haritayı karşılaştıran ilişki uyumu. İkincisi okuma içeriği: günlük burç yorumları, 12 burcun karakter rehberleri, 144 çiftin tamamı için uyum sayfaları, haftalık/aylık/yıllık rehberler ve terimleri açıklayan astroloji sözlüğü.",
+        "Bunların hepsi ücretsizdir ve kayıt istemez. Ücretli olan tek şey, çıkardığın haritanın senin için ne anlattığını anlatan kişiye özel analiz raporudur; PDF olarak e-postana gelir.",
+
+        "## Hesaplamayı nasıl yapıyoruz",
+        "Gezegen konumları tahmin ya da hazır tablo değil: Güneş ve Ay için Jean Meeus'un Astronomical Algorithms kitabındaki yöntemler, gezegenler için JPL'in yaklaşık Kepler elemanları kullanılıyor. Hesap tamamen tarayıcında çalışıyor, yani doğum bilgilerin bir sunucuya gitmeden harita ekranda çıkıyor.",
+        "Doğruluğu kontrol edilebilir olaylara karşı sınandı: üç tam güneş tutulmasında (1999, 2017, 2024) Güneş-Ay ayrımı 0,07 derecenin altında, 2020 büyük kavuşumunda 0,05 derecenin altında çıkıyor.",
+        "Ev sistemi olarak Tam Burç (Whole Sign) kullanılıyor. Bu bilinçli bir tercih: Tam Burç yapısı gereği kesin doğrudur, yanlış uygulanmış bir Placidus ise ev bölmesi hiç olmamasından kötü olurdu. Doğum saatini bilmiyorsan yükselen ve ev yerleşimleri hesaplanmaz — bilinmeyen bir şeyi varsaymak yerine söylenmez.",
+
+        "## İçerik nasıl üretiliyor",
+        "Günlük yorumlar, burç rehberleri ve uyum metinleri deterministik içerik motorlarından geliyor: aynı burç ve aynı tarih her zaman aynı metni üretir. Rastgelelik yok, yani dün okuduğun yorum bugün başka bir şey söylemiyor.",
+        "Ücretli rapor bir dil modeliyle yazılıyor ama serbest bırakılmıyor: gezegen konumlarını, evleri ve açıları biz veriyoruz, model yalnızca yorumu yazıyor. Dönen metin makineyle haritaya karşı denetleniyor — yanlış burç, yanlış ev, olmayan bir açı, doğum saati yokken yükselen iddiası, tıbbi veya finansal tavsiye ya da tarihli kehanet içeren bir rapor reddediliyor ve teslim edilmiyor.",
+
+        "## Neye güvenmemelisin",
+        "Astrova'daki hiçbir içerik profesyonel tavsiye değildir. Sağlık, ruh sağlığı, hukuk, yatırım veya kariyer kararlarını burada okuduğun bir metne dayandırma. Astroloji bu sitede bir kendini düşünme aracı olarak sunuluyor; geleceği bilen bir kaynak olarak değil.",
+        `Bir hata gördüysen ya da bir içeriğin düzeltilmesi gerektiğini düşünüyorsan ${supportEmail} adresine yazabilirsin.`,
       ],
       en: [
-        "Astrova is a guide platform that presents astrology content in a clear and practical format.",
-        "Our goal is to make daily insights, zodiac traits, and compatibility guides easy to access.",
+        "Astrova is a Turkish-language astrology site where you can calculate your birth chart for free and read what astrology says about it in plain language. It is an Emoftware product.",
+
+        "## What we do",
+        "There are two kinds of content here. Tools: birth chart calculation, rising sign calculation, sun sign calculation, and a relationship comparison of two charts. And reading material: daily horoscopes, character guides for all 12 signs, compatibility pages for all 144 pairs, weekly/monthly/yearly guides, and a glossary of astrological terms.",
+        "All of that is free and requires no sign-up. The only paid product is a personalised analysis of the chart you calculated, delivered as a PDF by email.",
+
+        "## How the calculation works",
+        "Planetary positions are neither guessed nor read from a shipped table: the Sun and Moon use the methods from Jean Meeus's Astronomical Algorithms, and the planets use JPL's approximate Kepler elements. The whole computation runs in your browser, so the chart appears without your birth details being sent to a server.",
+        "Accuracy was checked against verifiable events: across three total solar eclipses (1999, 2017, 2024) the Sun-Moon separation stays under 0.07 degrees, and under 0.05 degrees at the 2020 great conjunction.",
+        "Houses use the Whole Sign system. That is a deliberate choice: Whole Sign is exact by construction, whereas a badly implemented Placidus would be worse than having no house division at all. If you do not know your birth time, the ascendant and house placements are not calculated - rather than assuming something unknown.",
+
+        "## How the content is produced",
+        "Daily horoscopes, sign guides and compatibility texts come from deterministic content engines: the same sign on the same date always produces the same text. There is no randomness, so what you read yesterday does not say something different today.",
+        "The paid report is written by a language model, but it is not left to its own devices: we supply the planetary positions, houses and aspects, and the model writes only the interpretation. The returned text is then mechanically checked against the chart - a report claiming the wrong sign, the wrong house, an aspect that does not exist, an ascendant when no birth time was given, medical or financial advice, or a dated prediction is rejected and never delivered.",
+
+        "## What you should not rely on",
+        "Nothing on Astrova is professional advice. Do not base health, mental health, legal, investment or career decisions on anything you read here. Astrology is offered on this site as a tool for reflection, not as a source that knows the future.",
+        `If you spot an error or think a piece of content should be corrected, write to ${supportEmail}.`,
       ],
     },
   },
@@ -126,12 +194,40 @@ const legalPages: Record<LegalSlug, LegalPage> = {
     title: { tr: "İletişim", en: "Contact" },
     body: {
       tr: [
-        "İçerik, iş birliği veya teknik konular için bizimle e-posta üzerinden iletişime geçebilirsin.",
-        `E-posta: ${supportEmail}`,
+        `Bize e-posta ile ulaşabilirsin: ${supportEmail}`,
+        "Yazdığın her konu okunur. Aşağıdaki başlıklarda ne göndermen gerektiği yazılı, çünkü doğru bilgiyle gelen bir mesaj tek turda çözülüyor.",
+
+        "## Sipariş ve rapor desteği",
+        "Raporun gelmediyse önce Raporumu Bul sayfasını dene: sipariş numaran (AST- ile başlayan altı karakter) ve doğum tarihinle raporunu kendin açabilirsin. E-posta spam klasörüne düşmüş olabilir, oraya da bakmakta fayda var.",
+        "Yine de bulamıyorsan bize yaz ve sipariş numaranı ekle. Numaran yoksa ödemede kullandığın e-posta adresini yazman yeterli; siparişi onunla bulabiliyoruz.",
+
+        "## İçerik düzeltmeleri",
+        "Bir burç sayfasında, sözlükte veya bir rehberde hata gördüysen sayfanın adresini ve yanlış olduğunu düşündüğün cümleyi gönder. Düzeltmeler içerik motorunda yapılıyor, yani aynı hata başka sayfalarda da varsa hepsi birlikte düzeliyor.",
+
+        "## Kişisel verilerin",
+        "KVKK kapsamındaki taleplerini (hangi verilerinin işlendiğini öğrenme, düzeltme, silme) aynı adrese gönderebilirsin. Bu talepler en geç 30 gün içinde yanıtlanır. Ayrıntılar Gizlilik Politikası sayfasında.",
+        "Astrova mobil uygulamasındaki hesabını silmek istiyorsan Hesap Silme sayfasından talep gönderebilirsin.",
+
+        "## İş birliği ve basın",
+        "İş birliği, reklam veya basın taleplerin için de aynı adresi kullanabilirsin.",
       ],
       en: [
-        "For content, partnership, or technical topics, you can reach us by email.",
-        `Email: ${supportEmail}`,
+        `You can reach us by email: ${supportEmail}`,
+        "Everything you send is read. The headings below say what to include, because a message that arrives with the right details gets solved in one round.",
+
+        "## Order and report support",
+        "If your report has not arrived, try the Find My Report page first: with your order number (six characters beginning AST-) and your date of birth you can open the report yourself. It is also worth checking your spam folder.",
+        "If you still cannot find it, write to us and include your order number. If you do not have it, the email address you paid with is enough - we can find the order with that.",
+
+        "## Content corrections",
+        "If you spot an error on a sign page, in the glossary or in a guide, send the page address and the sentence you believe is wrong. Corrections are made in the content engine, so if the same error appears on other pages they are all fixed together.",
+
+        "## Your personal data",
+        "Requests under data protection law (finding out what data is processed, correcting it, deleting it) can be sent to the same address. These are answered within 30 days at the latest. Details are on the Privacy Policy page.",
+        "If you want to delete your account in the Astrova mobile app, you can submit a request from the Account Deletion page.",
+
+        "## Partnerships and press",
+        "The same address works for partnership, advertising and press enquiries.",
       ],
     },
   },
@@ -148,7 +244,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
     body: {
       tr: [
         "Son güncelleme: 31 Ağustos 2026",
-        `Bu politika hem astro-va.com sitesini hem de Astrova mobil uygulamasını kapsar. Verilerden sorumlu taraf ${seller.name}, iletişim adresi ${seller.email}.`,
+        `Bu politika hem astro-va.com sitesini hem de Astrova mobil uygulamasını kapsar. ${privacyControllerTr}`,
 
         "## Hangi verileri topluyoruz",
         "Hesap bilgileri: e-posta adresin, kullanıcı adın, görünen adın ve doğum tarihin. Doğum tarihini burcunu hesaplamak için istiyoruz. Şifren bize okunabilir hâlde ulaşmaz; kimlik doğrulama sağlayıcımızda şifrelenmiş özet olarak saklanır.",
@@ -161,8 +257,10 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Teknik kayıtlar: isteklerin tarih damgası, IP adresi ve hata kayıtları. Kötüye kullanımı durdurmak ve arıza aramak için tutulur.",
 
         "## Neleri toplamıyoruz",
-        "Konumunu istemiyoruz; uygulamada konum izni yok. Rehberine, arama geçmişine, takvimine veya diğer uygulamalarına erişmiyoruz. Reklam kimliği kullanmıyoruz, reklam göstermiyoruz ve uygulamanın içinde üçüncü taraf bir analiz ya da reklam yazılımı bulunmuyor.",
-        "Verilerini satmıyoruz ve reklam amacıyla kimseyle paylaşmıyoruz.",
+        "Konumunu istemiyoruz; uygulamada konum izni yok. Rehberine, arama geçmişine, takvimine veya diğer uygulamalarına erişmiyoruz.",
+        "Mobil uygulamada reklam kimliği kullanılmaz, reklam gösterilmez ve uygulamanın içinde üçüncü taraf bir analiz ya da reklam yazılımı bulunmaz.",
+        "Sitede durum farklıdır ve burada açıkça yazılması gerekir: astro-va.com, çerez izni verdiğin takdirde Google Analytics ve Microsoft Clarity ile ölçüm yapar, Google AdSense ile reklam gösterebilir. Bu araçlar tarayıcına çerez yazar ve Google reklam çerezlerini kişiselleştirilmiş reklam için kullanabilir. Hiçbiri sen \"Kabul Et\" demeden yüklenmez; \"Reddet\" dersen bu betiklerin hiçbiri sayfaya hiç eklenmez. Ayrıntılı döküm Çerez Politikası sayfasındadır.",
+        "Verilerini satmıyoruz. Reklam ağının yerleştirdiği çerezler dışında verilerini reklam amacıyla kimseyle paylaşmıyoruz.",
 
         "## Neden işliyoruz",
         "Hesabını açmak ve girişini sürdürmek, topluluğu ve mesajlaşmayı çalıştırmak, bildirimlerini göndermek, satın aldığın raporu üretip iletmek, kötüye kullanımı ve sahte hesapları engellemek, yasal yükümlülüklerimizi yerine getirmek için.",
@@ -193,7 +291,7 @@ const legalPages: Record<LegalSlug, LegalPage> = {
       ],
       en: [
         "Last updated: 31 August 2026",
-        `This policy covers both astro-va.com and the Astrova mobile app. The data controller is ${seller.name}; contact: ${seller.email}.`,
+        `This policy covers both astro-va.com and the Astrova mobile app. ${privacyControllerEn}`,
 
         "## What we collect",
         "Account data: your email address, username, display name and date of birth. The birth date is used to determine your zodiac sign. Your password never reaches us in readable form; it is stored as a hash by our authentication provider.",
@@ -206,8 +304,10 @@ const legalPages: Record<LegalSlug, LegalPage> = {
         "Technical logs: request timestamps, IP address and error records, kept to stop abuse and diagnose faults.",
 
         "## What we do not collect",
-        "We do not ask for your location — the app requests no location permission. We do not access your contacts, search history, calendar or other apps. We use no advertising identifier, show no ads, and the app contains no third-party analytics or advertising SDK.",
-        "We do not sell your data and do not share it for advertising.",
+        "We do not ask for your location — the app requests no location permission. We do not access your contacts, search history, calendar or other apps.",
+        "The mobile app uses no advertising identifier, shows no ads, and contains no third-party analytics or advertising SDK.",
+        "The website is different, and that difference belongs in writing: with your cookie consent, astro-va.com measures traffic with Google Analytics and Microsoft Clarity and may show ads via Google AdSense. These write cookies to your browser, and Google may use advertising cookies for personalised ads. None of them load before you press \"Accept\"; if you press \"Reject\", none of these scripts are added to the page at all. The full list is on the Cookie Policy page.",
+        "We do not sell your data. Apart from the cookies set by the ad network, we share nothing for advertising purposes.",
 
         "## Why we process it",
         "To create and maintain your account, run the community and messaging, deliver your notifications, produce and send reports you purchase, prevent abuse and fake accounts, and meet legal obligations.",
@@ -289,16 +389,66 @@ const legalPages: Record<LegalSlug, LegalPage> = {
       ],
     },
   },
+  // Cerez politikasi iki cumleydi: "cerez kullanilabilir" ve "tarayicindan
+  // yonetebilirsin". Ikisi de dogru ama hicbir soruyu cevaplamiyordu -- hangi
+  // cerez, kim yaziyor, ne kadar duruyor, nasil reddedilir. Hem KVKK/GDPR
+  // aydinlatma yukumlulugu hem de AdSense incelemesi bu dokumu aciktan
+  // istiyor, ve reklam cerezleri "kullanilabilir" diye gecistirilemez.
+  //
+  // Asagidaki liste uydurma degil, kodun gercekten yazdigi seyler:
+  // astrova_consent (lib/consent.ts), astrova_ilk / astrova_son
+  // (lib/analytics/atif.ts), astrova_siparis (lib/orders/siparis-kurabiyesi.ts)
+  // ve izin sonrasi yuklenen uc ucuncu taraf (components/ui/analytics-loader.tsx).
   "cookie-policy": {
     title: { tr: "Çerez Politikası", en: "Cookie Policy" },
     body: {
       tr: [
-        "Sitede temel işlevler, performans ve analiz amacıyla çerezler kullanılabilir.",
-        "Tarayıcı ayarlarından çerez tercihlerini yönetebilirsin.",
+        "Son güncelleme: 15 Eylül 2026",
+        "Bu sayfa astro-va.com'un tarayıcına ne yazdığını tek tek anlatır. Kısa cevap: izin vermeden hiçbir ölçüm veya reklam çerezi yüklenmez.",
+
+        "## Zorunlu çerezler",
+        "Bunlar sitenin çalışması için gereklidir ve izne bağlı değildir. Hiçbiri seni kişi olarak tanımlamaz.",
+        "astrova_consent — çerez bannerında verdiğin cevabı saklar (kabul ettin mi, reddettin mi). Olmasaydı banner her sayfada yeniden sorardı. Süre: 1 yıl.",
+        "astrova_siparis — ücretli rapor sipariş ettiğinde sipariş numaranı saklar; ödemeden döndüğünde siparişini hiçbir şey yazmadan bulabilmen için. Süre: 30 gün.",
+        "astrova_ilk / astrova_son — siteye hangi kampanya bağlantısından geldiğini tutar (örneğin bir video). İçinde \"bu tarayıcı şu bağlantıdan geldi\" yazar; kim olduğun yazmaz, IP veya gezdiğin sayfa tutulmaz. Süre: sırasıyla 180 ve 30 gün.",
+
+        "## İzne bağlı çerezler",
+        "Aşağıdakiler yalnızca bannerda \"Kabul Et\" dersen yüklenir. \"Reddet\" dersen bu betikler sayfaya hiç eklenmez — engellenmiş hâlde de durmazlar, hiç indirilmezler.",
+        "Google Analytics (_ga, _ga_*) — hangi sayfaların okunduğunu ve hangi yoldan gelindiğini ölçer. Sağlayıcı: Google. Süre: 2 yıla kadar.",
+        "Microsoft Clarity (_clck, _clsk) — sayfada nerede takılındığını anlamak için oturum kaydı ve ısı haritası üretir. Sağlayıcı: Microsoft. Süre: 1 yıla kadar.",
+        "Google AdSense / DoubleClick (__gads, __gpi, IDE ve benzerleri) — reklam gösterir, aynı reklamı tekrar tekrar göstermemek için sayar ve kişiselleştirilmiş reklam için kullanılabilir. Sağlayıcı: Google. Süre: 2 yıla kadar.",
+
+        "## Kararını nasıl değiştirirsin",
+        "Tarayıcının ayarlarından bu sitenin çerezlerini sildiğinde karar da silinir ve banner yeniden sorar; oradan farklı bir cevap verebilirsin.",
+        "Tarayıcı ayarlarından çerezleri tamamen de engelleyebilirsin. Zorunlu çerezleri engellersen site çalışmaya devam eder ama çerez bannerı her sayfada yeniden çıkar.",
+        "Google'ın reklam kişiselleştirmesini kendi hesabından kapatmak istersen: google.com/settings/ads.",
+
+        "## Kişisel verilerin",
+        "Çerezlerin topladığı verinin nasıl işlendiği, kimlerle paylaşıldığı ve haklarını nasıl kullanacağın Gizlilik Politikası sayfasında yazılıdır.",
       ],
       en: [
-        "Cookies may be used for core functionality, performance, and analytics.",
-        "You can manage cookie preferences through your browser settings.",
+        "Last updated: 15 September 2026",
+        "This page lists exactly what astro-va.com writes to your browser. Short answer: no measurement or advertising cookie loads before you consent.",
+
+        "## Strictly necessary cookies",
+        "These are required for the site to work and are not subject to consent. None of them identify you as a person.",
+        "astrova_consent — stores your answer to the cookie banner. Without it the banner would ask again on every page. Lifetime: 1 year.",
+        "astrova_siparis — when you order a paid report, stores your order number so you can find your order after returning from payment without typing anything. Lifetime: 30 days.",
+        "astrova_ilk / astrova_son — records which campaign link brought you here (for example a video). It says \"this browser came from that link\", not who you are; no IP address or browsing history is kept. Lifetime: 180 and 30 days respectively.",
+
+        "## Consent-based cookies",
+        "The following load only if you press \"Accept\". If you press \"Reject\", these scripts are never added to the page — they are not merely blocked, they are never downloaded.",
+        "Google Analytics (_ga, _ga_*) — measures which pages are read and where visitors arrive from. Provider: Google. Lifetime: up to 2 years.",
+        "Microsoft Clarity (_clck, _clsk) — session replay and heatmaps, used to find where people get stuck. Provider: Microsoft. Lifetime: up to 1 year.",
+        "Google AdSense / DoubleClick (__gads, __gpi, IDE and similar) — serve ads, cap how often the same ad is shown, and may be used for personalised advertising. Provider: Google. Lifetime: up to 2 years.",
+
+        "## How to change your mind",
+        "Deleting this site's cookies in your browser settings also deletes your choice; the banner will ask again and you can answer differently.",
+        "You can also block cookies entirely in your browser. Blocking the strictly necessary ones leaves the site working, but the cookie banner will reappear on every page.",
+        "To turn off Google's ad personalisation on your own Google account: google.com/settings/ads.",
+
+        "## Your personal data",
+        "How the data these cookies collect is processed, who it is shared with and how to exercise your rights is set out on the Privacy Policy page.",
       ],
     },
   },

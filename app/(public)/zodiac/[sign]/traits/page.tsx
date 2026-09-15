@@ -10,6 +10,13 @@ import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 type PageProps = { params: Promise<{ sign: string }> };
 
+// Listedeki parametreler burcun/konunun tamami; disinda kalan bir deger
+// gecerli bir sayfa degil. dynamicParams acikken Next bunlari istek aninda
+// uretmeye calisiyordu: sayfa notFound() cagirsa bile yanit 200 donuyor ve
+// arama motoru bunu "soft 404" olarak sayiyordu. Kapali olunca Next listede
+// olmayan her parametreye render'a hic girmeden gercek 404 veriyor.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return zodiacSigns.map((sign) => ({ sign }));
 }
