@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
   // production while working perfectly in local dev.
   outputFileTracingIncludes: {
     "/api/natal/fulfil": ["./assets/fonts/**"],
-    "/api/admin/orders": ["./assets/fonts/**"],
+    "/api/admin/pdf": ["./assets/fonts/**"],
   },
   // pdfkit ships with prebuilt binary-ish data files and expects to be required
   // at runtime rather than bundled.

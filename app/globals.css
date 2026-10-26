@@ -7744,3 +7744,188 @@ button.sticky-cta__inner:disabled {
 .button--kapali:hover {
   transform: none;
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Ekim 2026 — büyük ve okunur form, Instagram mesaj kartı
+   Sitenin asıl kitlesi Reels'ten gelen, çoğu yaşça büyük ziyaretçi. Takvim ve
+   saat kadranı yerine açılır listeler; dokunma hedefleri en az 52px, yazılar
+   bir kademe büyük.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.buyuk-form .field label {
+  font-size: 1.08rem;
+}
+
+.buyuk-form .field select,
+.buyuk-form .field input {
+  min-height: 54px;
+  font-size: 1.08rem;
+}
+
+.buyuk-form .field-hint,
+.buyuk-form .checkbox-row span {
+  font-size: 1rem;
+}
+
+.buyuk-form .button {
+  min-height: 58px;
+  font-size: 1.15rem;
+}
+
+.secici-satir {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.secici-satir--uc {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+/* Üç liste yan yana telefonda dar kalıyor; iç boşluk "Gün" yazısını kesmesin. */
+.secici-satir select {
+  padding-left: 12px;
+  padding-right: 6px;
+}
+
+.secici-satir select:disabled {
+  opacity: 0.45;
+}
+
+.dm-teklifi {
+  display: grid;
+  gap: 14px;
+  border-color: var(--line-strong);
+  background: linear-gradient(150deg, rgba(241, 201, 110, 0.1), rgba(132, 101, 255, 0.06));
+}
+
+.dm-teklifi .section-title {
+  margin: 0;
+}
+
+.dm-teklifi__adimlar,
+.nasil-adimlar {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.dm-teklifi__dugme {
+  min-height: 58px;
+  font-size: 1.15rem;
+}
+
+.dm-teklifi__bag {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.dm-teklifi__bag a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.kartla-al > summary {
+  cursor: pointer;
+  padding: 14px 4px;
+  color: var(--text-muted);
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.kartla-al[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* ── /admin ──────────────────────────────────────────────────────────────── */
+
+.admin-sayfa {
+  width: min(680px, 100%);
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.admin-giris {
+  margin-top: 12vh;
+}
+
+.admin-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-ust .section-title {
+  margin: 0;
+}
+
+.admin-sekmeler {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.admin-sekme {
+  min-height: 52px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-sekme--secili {
+  border-color: var(--gold);
+  color: var(--text);
+  background: rgba(241, 201, 110, 0.1);
+}
+
+.admin-kisi {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.admin-kisi legend {
+  padding: 0 6px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.admin-sonuc {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+}
+
+.admin-sonuc--hazir {
+  border-color: rgba(139, 226, 181, 0.4);
+}
+
+.admin-sonuc__baslik {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-sonuc__adres {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}

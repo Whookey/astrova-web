@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { supportEmail } from "@/lib/config/env";
 import { planetNameTr, planetSymbol } from "@/lib/astrology/natal";
-import { factsForOrder } from "@/lib/report/fulfil";
+import { genitive, possessed } from "@/lib/format/turkish";
+import { factsForOrder, synastryFactsForOrder } from "@/lib/report/fulfil";
 import type { GeneratedReport } from "@/lib/report/generate";
+import type { SynastryReport } from "@/lib/report/synastry-generate";
 import { PrintButton } from "@/components/public/print-button";
 
 // The customer's own copy of a paid report.
@@ -30,8 +32,15 @@ type OrderRow = {
   birth_time: string | null;
   birth_city: string;
   has_birth_time: boolean;
-  report_json: GeneratedReport | null;
+  report_json: GeneratedReport | SynastryReport | null;
   delivered_at: string | null;
+  product?: string | null;
+  buyer_name?: string | null;
+  partner_name?: string | null;
+  partner_birth_date?: string | null;
+  partner_birth_time?: string | null;
+  partner_birth_city?: string | null;
+  partner_has_birth_time?: boolean | null;
 };
 
 /** Raporun yerine gecen aciklama.
@@ -87,7 +96,7 @@ export default async function ReportPage({ params }: Props) {
   const { data, error } = await db
     .from("natal_orders")
     .select(
-      "reference_code,birth_date,birth_time,birth_city,has_birth_time,report_json,delivered_at",
+      "reference_code,birth_date,birth_time,birth_city,has_birth_time,report_json,delivered_at,product,buyer_name,partner_name,partner_birth_date,partner_birth_time,partner_birth_city,partner_has_birth_time",
     )
     .eq("access_token", token)
     .maybeSingle();
@@ -103,13 +112,21 @@ export default async function ReportPage({ params }: Props) {
       <BaglantiSorunu
         baslik="Raporunuz hazırlanıyor"
         aciklama={
-          "Doğum haritanız hesaplandı, yorumu yazılıyor. Hazır olduğunda bağlantı " +
-          "e-postanıza gelecek — bu sayfayı birkaç dakika sonra yenileyebilirsiniz."
+          "Doğum haritanız hesaplandı, yorumu yazılıyor. Bu sayfayı birkaç dakika " +
+          "sonra yenilediğinizde raporunuz burada olacak."
         }
       />
     );
   }
 
+  // İlişki analizi de bu bağlantıdan okunuyor: Instagram mesajı PDF eki
+  // taşımıyor ve /admin'den hazırlanan ilişki analizinin müşteriye giden tek
+  // kopyası bu sayfa.
+  if (order.product === "synastry" && order.partner_birth_date) {
+    return <IliskiRaporu order={order} report={report as SynastryReport} />;
+  }
+
+  const natal = report as GeneratedReport;
   const facts = factsForOrder(order);
 
   return (
@@ -147,10 +164,10 @@ export default async function ReportPage({ params }: Props) {
         ) : null}
       </section>
 
-      <p className="report-lead">{report.opening}</p>
+      <p className="report-lead">{natal.opening}</p>
 
       <h2 className="report-h2">Gezegenlerin</h2>
-      {report.planets.map((section) => {
+      {natal.planets.map((section) => {
         const fact = facts.planets.find((p) => p.planet === section.planet);
         if (!fact) return null;
         return (
@@ -168,7 +185,7 @@ export default async function ReportPage({ params }: Props) {
         );
       })}
 
-      {report.angles && facts.ascendant && facts.midheaven ? (
+      {natal.angles && facts.ascendant && facts.midheaven ? (
         <>
           <h2 className="report-h2">Yükselen ve tepe noktası</h2>
           <article className="report-block">
@@ -181,15 +198,15 @@ export default async function ReportPage({ params }: Props) {
                   : ""}
               </span>
             </h3>
-            <p>{report.angles}</p>
+            <p>{natal.angles}</p>
           </article>
         </>
       ) : null}
 
-      {report.aspects.length > 0 ? (
+      {natal.aspects.length > 0 ? (
         <>
           <h2 className="report-h2">Açıların</h2>
-          {report.aspects.map((aspect) => {
+          {natal.aspects.map((aspect) => {
             const fact = facts.aspects.find(
               (a) =>
                 (a.a === aspect.a && a.b === aspect.b) || (a.a === aspect.b && a.b === aspect.a),
@@ -222,11 +239,11 @@ export default async function ReportPage({ params }: Props) {
           </span>
         ))}
       </div>
-      <p>{report.balance}</p>
+      <p>{natal.balance}</p>
 
       <h2 className="report-h2">Öne çıkanlar</h2>
       <ul className="report-list">
-        {report.closing.map((item) => (
+        {natal.closing.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
@@ -242,6 +259,105 @@ export default async function ReportPage({ params }: Props) {
           Gezegen konumları standart astronomik serilerle hesaplanmıştır; ev sistemi Tam Burç
           (Whole Sign). Bu rapor bilgilendirme ve kişisel içgörü amaçlıdır; tıbbi, hukuki,
           finansal veya psikolojik tavsiye yerine geçmez.
+        </p>
+        <p>astro-va.com</p>
+      </footer>
+    </main>
+  );
+}
+
+function IliskiRaporu({ order, report }: { order: OrderRow; report: SynastryReport }) {
+  const facts = synastryFactsForOrder({
+    id: "",
+    email: "",
+    status: "",
+    report_generated_at: null,
+    report_attempts: 0,
+    access_token: null,
+    ...order,
+  });
+  const a = facts.a.name;
+  const b = facts.b.name;
+
+  const bolumler: Array<[string, string]> = [
+    ["Duygusal ihtiyaçlar", report.emotional],
+    ["Çekim", report.attraction],
+    ["İletişim", report.communication],
+    ["Sürtünme", report.friction],
+    ["Uzun vade", report.longTerm],
+  ];
+
+  return (
+    <main className="report-page">
+      <header className="report-head">
+        <div>
+          <p className="report-eyebrow">Astrova · İlişki Analizi</p>
+          <h1 className="report-title">
+            {a} &amp; {b}
+          </h1>
+        </div>
+        <PrintButton />
+      </header>
+
+      <section className="report-triad">
+        <div className="report-triad__item">
+          <span className="report-label">Uyum puanı</span>
+          <strong>{facts.score}</strong>
+        </div>
+        <div className="report-triad__item">
+          <span className="report-label">Destekleyen</span>
+          <strong>{facts.harmony}</strong>
+        </div>
+        <div className="report-triad__item">
+          <span className="report-label">Zorlayan</span>
+          <strong>{facts.tension}</strong>
+        </div>
+      </section>
+
+      <p className="report-lead">{report.opening}</p>
+
+      {report.dynamics.length > 0 ? (
+        <>
+          <h2 className="report-h2">Aranızdaki temaslar</h2>
+          {report.dynamics.map((item) => {
+            const fact = facts.aspects.find((x) => x.a === item.a && x.b === item.b);
+            return (
+              <article key={`${item.a}-${item.b}`} className="report-block">
+                <h3 className="report-h3">
+                  {genitive(a)} {possessed(planetNameTr[item.a])} – {genitive(b)}{" "}
+                  {possessed(planetNameTr[item.b])}
+                  <span className="report-placement">
+                    {fact ? fact.kindTr.toLocaleLowerCase("tr") : ""}
+                  </span>
+                </h3>
+                <p>{item.text}</p>
+              </article>
+            );
+          })}
+        </>
+      ) : null}
+
+      {bolumler.map(([baslik, metin]) => (
+        <section key={baslik}>
+          <h2 className="report-h2">{baslik}</h2>
+          <p>{metin}</p>
+        </section>
+      ))}
+
+      <h2 className="report-h2">Ne yapılabilir</h2>
+      <ul className="report-list">
+        {report.advice.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+
+      <footer className="report-foot">
+        <p>
+          Sipariş numaranız: <strong>{order.reference_code}</strong>
+        </p>
+        <p>
+          Puan, iki harita arasındaki açıların ağırlıklı toplamıdır — bir ölçüm, bir kader değil.
+          Bu rapor bilgilendirme ve kişisel içgörü amaçlıdır; profesyonel tavsiye yerine geçmez.
         </p>
         <p>astro-va.com</p>
       </footer>

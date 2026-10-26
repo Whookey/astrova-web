@@ -12,6 +12,7 @@ import {
   shopierPaymentApiEnabled,
   teslimatSozu,
 } from "@/lib/config/env";
+import { INSTAGRAM_HESABI, MESAJ_KELIMESI } from "@/lib/content/iletisim";
 import { ODEME_SAGLAYICI, URUN } from "@/lib/content/urun";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
@@ -55,7 +56,12 @@ const faqs = [
   {
     question: "E-posta adresi vermem gerekiyor mu?",
     answer:
-      "Hayır. Formda yalnızca doğum tarihi, saati ve şehri isteniyor; harita ekranda ücretsiz ve eksiksiz çıkıyor. Adres yalnızca sonucun altında, istersen haritanın bir kopyasını sana gönderebilmemiz için soruluyor — sayfayı kapattığında sonuç kaybolur, e-postadaki kopya kalır. Boş bırakabilirsin, hiçbir şey değişmez.",
+      "Hayır. Formda yalnızca doğum tarihi, saati ve şehri isteniyor; harita ekranda ücretsiz ve eksiksiz çıkıyor. Üyelik ya da e-posta istenmiyor.",
+  },
+  {
+    question: "Kart kullanmadan yorum alabilir miyim?",
+    answer:
+      `Evet. Instagram'dan @${INSTAGRAM_HESABI} hesabına "${MESAJ_KELIMESI}" yazman yeterli. Doğum günün, saatin ve şehrin sorulur; hazırlanan yorumun bağlantısı mesajla sana gelir. Ödemeyi mesajda birlikte konuşuruz, kart bilgisi girmen gerekmez.`,
   },
   {
     question: "Kişisel analiz için ödeme nasıl yapılıyor?",
@@ -160,7 +166,6 @@ export default function DogumHaritasiPage() {
               <li>Yükselen burç ve tepe noktası (MC)</li>
               <li>Gezegenler arası açılar</li>
               <li>Element ve nitelik dengesi</li>
-              <li>İstersen haritanın bir kopyası e-postana</li>
             </ul>
           </div>
 

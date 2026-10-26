@@ -4,6 +4,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/public/json-ld";
 import { PublicMobileMenu } from "@/components/public/public-mobile-menu";
 import { natalReportEnabled, publicSiteUrl, supportEmail } from "@/lib/config/env";
+import { INSTAGRAM_HESABI, INSTAGRAM_MESAJ_ADRESI } from "@/lib/content/iletisim";
 import { withPublicMetadata } from "@/lib/seo/public-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -105,6 +106,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <p className="tiny-copy" style={{ maxWidth: "34ch", lineHeight: "1.65" }}>
               Doğum haritası hesaplama, burç yorumları ve astroloji rehberleri. İçerikler
               bilgilendirme amaçlıdır.
+            </p>
+            {/* Soru ve sipariş için tek kapı: Instagram mesajı. */}
+            <p className="tiny-copy">
+              <a href={INSTAGRAM_MESAJ_ADRESI} target="_blank" rel="noopener noreferrer">
+                Instagram&apos;dan yaz: @{INSTAGRAM_HESABI}
+              </a>
             </p>
           </div>
 
